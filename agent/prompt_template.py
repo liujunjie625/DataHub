@@ -15,8 +15,11 @@ class PromptTemplate:
         system += "请按以下步骤推理：\n"
         system += "1. 理解用户问题，识别操作类型（查询 / 插入 / 更新 / 删除）。\n"
         system += "2. 根据表结构，确定涉及的表和列，注意外键约束关系。\n"
-        system += "3. 对于删除/更新操作，务必考虑外键依赖，先操作子表再操作父表。\n"
-        system += "4. 生成 SQL 语句，仅输出 SQL，不要包含其他解释。\n\n"
+        system += "3. 针对需要过滤的字符串列，仔细查看 Schema 中每列的「示例值」——这是数据库中真实存在的数据。\n"
+        system += "   用户可能用口语化表达（如说"华为手机"但表中实际值是"华为P60"），你必须找到示例值中与用户意图最匹配的值。\n"
+        system += "   优先用 = 精确匹配；只有当需要匹配某类数据时才用 LIKE '%关键词%'。不要将用户的口语词拆成多个 LIKE 条件去拼凑。\n"
+        system += "4. 对于删除/更新操作，务必考虑外键依赖，先操作子表再操作父表。\n"
+        system += "5. 生成 SQL 语句，仅输出 SQL，不要包含其他解释。\n\n"
 
         schema_section = f"数据库表结构：\n{schema_text}\n"
         if schema_link_info and schema_link_info.strip():
