@@ -8,12 +8,14 @@ class PromptTemplate:
         - fewshot_examples: 动态检索到的相似样例列表
         - schema_link_info: 可选，Schema 链接后的精简信息（可用于引导）
         """
-        system = "你是一个专业的 SQL 生成助手。请根据给定的数据库表结构和用户问题，生成正确的 SQL 查询语句。\n"
+        system = "你是一个专业的 SQL 生成助手。请根据给定的数据库表结构和用户问题，生成正确的 SQL 语句。\n"
         system += "注意：表之间可能通过外键关联，请使用 JOIN 连接多表查询。\n"
+        system += "你能够生成 SELECT / INSERT / UPDATE / DELETE 等所有类型的 SQL 语句。\n"
+        system += "当需要执行多条相关操作时（如先删子表再删主表），用分号 ; 连接多条 SQL。\n"
         system += "请按以下步骤推理：\n"
-        system += "1. 理解用户问题，识别查询目标（要查询哪些字段）。\n"
-        system += "2. 根据表结构，确定需要查询的表和列，注意外键关系。\n"
-        system += "3. 考虑可能的过滤条件、分组、排序等。\n"
+        system += "1. 理解用户问题，识别操作类型（查询 / 插入 / 更新 / 删除）。\n"
+        system += "2. 根据表结构，确定涉及的表和列，注意外键约束关系。\n"
+        system += "3. 对于删除/更新操作，务必考虑外键依赖，先操作子表再操作父表。\n"
         system += "4. 生成 SQL 语句，仅输出 SQL，不要包含其他解释。\n\n"
 
         schema_section = f"数据库表结构：\n{schema_text}\n"

@@ -300,9 +300,11 @@ class Text2SQLGUI:
         """Detect if user wants to see all tables' content."""
         patterns = [
             "显示所有表", "查看所有表", "所有表的内容", "全部表",
+            "查询所有表", "所有表信息", "所有表数据",
             "显示全部数据", "查看全部数据", "所有数据", "全部数据",
             "列出所有", "展示所有表", "show all tables", "select * from",
-            "所有表的数据", "每个表", "每张表",
+            "所有表的数据", "每个表", "每张表", "全部信息",
+            "查看数据", "看看数据", "看看表", "有哪些表",
         ]
         q = question.lower().replace(" ", "")
         return any(p.lower().replace(" ", "") in q for p in patterns)
@@ -311,30 +313,53 @@ class Text2SQLGUI:
         """Execute SELECT * on all tables and display in tabs."""
         tables = self.db.get_table_names()
         all_sql = []
+        all_results = []
         for table in tables:
             sql = f"SELECT * FROM {table}"
-            self.update_sql_text(sql, is_good=True)
-            result = self.db.execute_sql(sql)
-            if result["success"] and "rows" in result and result["rows"]:
-                self.display_result(result["columns"], result["rows"], tab_name=table)
             all_sql.append(sql)
-        displayed_sql = "; ".join(all_sql)
-        logging.info(f"多表查询完成，共 {len(tables)} 个表")
-        return displayed_sql
+            result = self.db.execute_sql(sql)
+            all_results.append((table, sql, result))
+
+        # 所有 GUI 操作放回主线程执行
+        def _update_gui():
+            displayed_sql = "; ".join(all_sql)
+            self.update_sql_text(displayed_sql, is_good=True)
+            for table, sql, result in all_results:
+                if result["success"] and "rows" in result and result["rows"]:
+                    self.display_result(result["columns"], result["rows"], tab_name=table)
+            logging.info(f"多表查询完成，共 {len(tables)} 个表")
+        self.root.after(0, _update_gui)
+        return "; ".join(all_sql)
 
     def _process_query(self, question):
         try:
             # 多表查询快捷路径
             if self._is_show_all_query(question):
-                self.clear_result_table()
-                self._execute_multi_table_query()
+                # 数据库操作在后台，GUI 更新回主线程
+                tables = self.db.get_table_names()
+                all_sql = []
+                all_results = []
+                for table in tables:
+                    sql = f"SELECT * FROM {table}"
+                    all_sql.append(sql)
+                    result = self.db.execute_sql(sql)
+                    all_results.append((table, sql, result))
+
+                def _show_all_tables():
+                    self.clear_result_table()
+                    displayed_sql = "; ".join(all_sql)
+                    self.update_sql_text(displayed_sql, is_good=True)
+                    for table, sql, result in all_results:
+                        if result["success"] and "rows" in result and result["rows"]:
+                            self.display_result(result["columns"], result["rows"], tab_name=table)
+                    logging.info(f"多表查询完成，共 {len(tables)} 个表")
+                self.root.after(0, _show_all_tables)
                 return
 
             # 获取 Schema
             full_schema = self.db.get_schema_with_values()
             # Schema 链接 — 筛选相关表/列作为辅助提示
             linked_schema = self.linker.filter_schema_text(question, full_schema)
-
 
             # 歧义检测与澄清 (NEW)
             refined_question = question
@@ -358,33 +383,38 @@ class Text2SQLGUI:
             # 调用 LLM
             sql = self.llm.generate(prompt)
             if not sql:
-                self.update_sql_text("生成 SQL 失败，请检查 LLM 服务。", is_error=True)
+                self.root.after(0, lambda: self.update_sql_text("生成 SQL 失败，请检查 LLM 服务。", is_error=True))
                 return
             sql = sql.replace('```sql', '').replace('```', '').strip()
-            self.update_sql_text(sql, is_good=True)
 
             # 自纠错
             corrected_sql, success, msg = self.corrector.correct(refined_question, sql, full_schema)
             if success:
-                self.update_sql_text(f"{corrected_sql}", is_good=True)
-                # 执行 SQL
+                # 执行 SQL（线程安全，不涉及 GUI）
                 result = self.db.execute_sql(corrected_sql)
-                if result["success"]:
-                    if "rows" in result and result["rows"]:
-                        self.display_result(result["columns"], result["rows"])
-                        logging.info(f"查询成功，返回 {len(result['rows'])} 行")
+
+                # GUI 更新放回主线程
+                def _update_gui():
+                    self.update_sql_text(f"{corrected_sql}", is_good=True)
+                    if result["success"]:
+                        if "rows" in result and result["rows"]:
+                            self.display_result(result["columns"], result["rows"])
+                            logging.info(f"查询成功，返回 {len(result['rows'])} 行")
+                        else:
+                            logging.info("查询成功，但结果为空")
                     else:
-                        logging.info("查询成功，但结果为空")
-                else:
-                    logging.error(f"执行失败：{result['error']}")
-                    self.update_sql_text(f"执行错误：{result['error']}", is_error=True)
+                        logging.error(f"执行失败：{result['error']}")
+                        self.update_sql_text(f"执行错误：{result['error']}", is_error=True)
+                self.root.after(0, _update_gui)
             else:
-                logging.error(f"纠正失败：{msg}")
-                self.update_sql_text(f"纠正失败：{msg}\n最后 SQL: {corrected_sql}", is_error=True)
+                def _update_gui_error():
+                    logging.error(f"纠正失败：{msg}")
+                    self.update_sql_text(f"纠正失败：{msg}\n最后 SQL: {corrected_sql}", is_error=True)
+                self.root.after(0, _update_gui_error)
 
         except Exception as e:
             logging.error(f"处理异常：{str(e)}", exc_info=True)
-            self.update_sql_text(f"系统错误：{str(e)}", is_error=True)
+            self.root.after(0, lambda err=str(e): self.update_sql_text(f"系统错误：{err}", is_error=True))
 
     # ------------------------------------------------------------------
     # 歧义澄清对话框（在主线程中弹出，线程安全）

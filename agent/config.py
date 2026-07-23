@@ -18,8 +18,8 @@ DB_PATH = "example.db"                          # SQLite 数据库文件路径
 MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
 MYSQL_PORT = os.getenv("MYSQL_PORT", "3306")
 MYSQL_USER = os.getenv("MYSQL_USER", "root")
-MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "你的密码")
-MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "数据库名称")
+MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "1111")
+MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "student_course_db")
 
 # LLM 后端选择
 LLM_PROVIDER = "deepseek"   # 或 "ollama"

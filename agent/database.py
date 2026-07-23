@@ -1,5 +1,6 @@
 # database.py
 import logging
+from urllib.parse import quote_plus
 from sqlalchemy import create_engine, inspect, MetaData, text
 from sqlalchemy.exc import SQLAlchemyError
 from config import DB_TYPE, DB_PATH, MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
@@ -26,7 +27,7 @@ class Database:
             return create_engine(f"sqlite:///{DB_PATH}")
         elif DB_TYPE == "mysql":
             url = (
-                f"mysql+pymysql://{MYSQL_USER}:{MYSQL_PASSWORD}"
+                f"mysql+pymysql://{MYSQL_USER}:{quote_plus(MYSQL_PASSWORD)}"
                 f"@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}"
                 f"?charset=utf8mb4"
             )
@@ -159,24 +160,54 @@ class Database:
         inspector = inspect(self.engine)
         return inspector.get_columns(table_name)
 
+    @staticmethod
+    def _split_statements(sql):
+        """将多语句 SQL 拆分为独立语句列表。"""
+        return [s.strip() for s in sql.split(';') if s.strip()]
+
     def execute_sql(self, sql):
         try:
             with self.engine.connect() as conn:
-                result = conn.execute(text(sql))
-                if result.returns_rows:
-                    rows = result.fetchall()
-                    return {"success": True, "rows": rows, "columns": result.keys()}
+                statements = self._split_statements(sql)
+                all_rows, all_columns = [], []
+                for stmt in statements:
+                    result = conn.execute(text(stmt))
+                    if result.returns_rows:
+                        rows = result.fetchall()
+                        all_rows.extend(rows)
+                        if not all_columns:
+                            all_columns = list(result.keys())
+                conn.commit()
+                if all_rows:
+                    return {"success": True, "rows": all_rows, "columns": all_columns}
                 else:
-                    conn.commit()
                     return {"success": True, "message": "Query executed successfully."}
         except SQLAlchemyError as e:
             logger.error(f"SQL execution error: {e}")
             return {"success": False, "error": str(e)}
 
-    def validate_sql_syntax(self, sql):
+    def test_sql(self, sql):
+        """在事务中测试执行 SQL 并立即回滚，用于纠错器验证而无副作用。"""
         try:
             with self.engine.connect() as conn:
-                conn.execute(text(f"EXPLAIN {sql}"))
+                trans = conn.begin()
+                try:
+                    for stmt in self._split_statements(sql):
+                        conn.execute(text(stmt))
+                    trans.rollback()
+                    return True, None
+                except Exception as e:
+                    trans.rollback()
+                    return False, str(e)
+        except Exception as e:
+            return False, str(e)
+
+    def validate_sql_syntax(self, sql):
+        """逐条验证多语句 SQL 的语法。"""
+        try:
+            with self.engine.connect() as conn:
+                for stmt in self._split_statements(sql):
+                    conn.execute(text(f"EXPLAIN {stmt}"))
             return True, None
         except SQLAlchemyError as e:
             return False, str(e)

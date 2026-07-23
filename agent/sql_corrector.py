@@ -29,15 +29,14 @@ class SQLCorrector:
                 attempt += 1
                 continue
 
-            # 执行测试
-            exec_result = self.db.execute_sql(current_sql)
-            if exec_result["success"]:
+            # 执行测试（事务+回滚，不产生副作用）
+            test_ok, test_err = self.db.test_sql(current_sql)
+            if test_ok:
                 logger.info("SQL executed successfully after correction.")
                 return current_sql, True, None
             else:
-                error_msg = exec_result.get("error", "Unknown execution error")
-                logger.info(f"Execution error, attempt {attempt+1}: {error_msg}")
-                prompt = PromptTemplate.build_correction_prompt(question, current_sql, error_msg, schema_text)
+                logger.info(f"Execution error, attempt {attempt+1}: {test_err}")
+                prompt = PromptTemplate.build_correction_prompt(question, current_sql, test_err, schema_text)
                 new_sql = self.llm.generate(prompt)
                 if not new_sql:
                     break
@@ -48,15 +47,18 @@ class SQLCorrector:
         return current_sql, False, "Failed to correct SQL."
 
     def _extract_sql(self, llm_output):
-        # 提取 SQL 代码块
+        # 提取 SQL 代码块（支持多语句）
         pattern = r"```sql\s*(.*?)\s*```"
         match = re.search(pattern, llm_output, re.DOTALL)
         if match:
             return match.group(1).strip()
-        # 尝试查找以 SELECT/INSERT/UPDATE/DELETE/WITH 开头的行
+        # 查找以 SQL 关键字开头的所有行（支持多语句，如两个 DELETE）
+        sql_keywords = ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'WITH')
         lines = llm_output.split('\n')
-        for line in lines:
-            line = line.strip()
-            if line.upper().startswith(('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'WITH')):
-                return line
+        sql_lines = [
+            line.strip() for line in lines
+            if line.strip().upper().startswith(sql_keywords)
+        ]
+        if sql_lines:
+            return '\n'.join(sql_lines)
         return llm_output.strip()
