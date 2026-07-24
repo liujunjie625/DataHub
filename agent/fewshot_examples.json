@@ -23,5 +23,10 @@
     "question": "数学的平均分是多少",
     "sql": "SELECT AVG(sc.score) as avg_score\nFROM score sc\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学'",
     "schema": ""
+  },
+  {
+    "question": "查询分数大于 90 分的学生姓名",
+    "sql": "SELECT DISTINCT s.sname\nFROM student s\nJOIN sc ON s.sno = sc.sno\nWHERE sc.score > 90;",
+    "schema": ""
   }
 ]

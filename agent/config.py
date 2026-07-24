@@ -6,14 +6,7 @@ os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 # ============================================================
-# 数据库配置 — 选择 sqlite 或 mysql
-# ============================================================
-DB_TYPE = "mysql"                              # "sqlite" 或 "mysql"
-DB_PATH = "example.db"                          # SQLite 数据库文件路径
-
-# ============================================================
-# MySQL 配置 — 只需填写密码和数据库名即可使用
-# （主机、端口、用户名默认适用大多数本地 MySQL 环境）
+# MySQL 数据库配置
 # ============================================================
 MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
 MYSQL_PORT = os.getenv("MYSQL_PORT", "3306")
@@ -51,10 +44,13 @@ FEWSHOT_DATA_PATH = "fewshot_examples.json"
 # Schema 链接参数
 TOP_K_TABLES = 5
 TOP_K_COLUMNS = 10
-SCHEMA_LINK_THRESHOLD = 0.01  # 相似度阈值（降低以避免误杀关键表）
+SCHEMA_LINK_THRESHOLD = 0.01  # 相似度阈值
 
-# 自纠错次数
-MAX_CORRECTION_ATTEMPTS = 3
+# ============================================================
+# Agent 模式配置
+# ============================================================
+AGENT_MAX_ITERATIONS = 15       # ReAct 循环最大迭代次数
+AGENT_TOOL_TIMEOUT = 30         # 单个工具调用超时秒数
 
 # 日志级别
 LOG_LEVEL = "INFO"

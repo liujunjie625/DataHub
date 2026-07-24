@@ -11,9 +11,8 @@ from database import Database
 from llm_api import LLMAPI
 from dynamic_fewshot import DynamicFewShot
 from schema_linker import SchemaLinker
-from sql_corrector import SQLCorrector
-from prompt_template import PromptTemplate
 from clarifier import Clarifier
+from agent import Agent
 from config import (
     LLM_PROVIDER, DEEPSEEK_API_KEY, DEEPSEEK_MODEL,
     OLLAMA_MODEL, TEMPERATURE, MAX_TOKENS
@@ -51,7 +50,6 @@ class Text2SQLGUI:
         self.llm = LLMAPI()
         self.fewshot = DynamicFewShot()
         self.linker = SchemaLinker(self.db)
-        self.corrector = SQLCorrector(self.db, self.llm)
         self.clarifier = Clarifier(self.llm)
 
         # 历史查询记录（最多10条）
@@ -251,7 +249,6 @@ class Text2SQLGUI:
         LLM_PROVIDER = model
         # 重新创建 LLM 实例
         self.llm = LLMAPI()
-        self.corrector = SQLCorrector(self.db, self.llm)
         self.clarifier = Clarifier(self.llm)
         self.update_model_status()
         logging.info(f"已切换模型为 {model}")
@@ -332,89 +329,63 @@ class Text2SQLGUI:
         return "; ".join(all_sql)
 
     def _process_query(self, question):
+        """Agent 模式查询处理（后台线程运行）。"""
+        # 多表查询快捷路径
+        if self._is_show_all_query(question):
+            tables = self.db.get_table_names()
+            all_sql = []
+            all_results = []
+            for table in tables:
+                sql = f"SELECT * FROM {table}"
+                all_sql.append(sql)
+                result = self.db.execute_sql(sql)
+                all_results.append((table, sql, result))
+
+            def _show_all_tables():
+                self.clear_result_table()
+                displayed_sql = "; ".join(all_sql)
+                self.update_sql_text(displayed_sql, is_good=True)
+                for table, sql, result in all_results:
+                    if result["success"] and "rows" in result and result["rows"]:
+                        self.display_result(result["columns"], result["rows"], tab_name=table)
+                logging.info(f"多表查询完成，共 {len(tables)} 个表")
+            self.root.after(0, _show_all_tables)
+            return
+
+        agent = Agent(self.db, self.llm, self.linker, self.fewshot, self.clarifier)
+
+        def _gui_clarify(prompt: str, options: list) -> str | None:
+            answers = self._show_clarification_dialog([{
+                "prompt": prompt, "options": options,
+            }])
+            return answers[0][1] if answers else None
+
         try:
-            # 多表查询快捷路径
-            if self._is_show_all_query(question):
-                # 数据库操作在后台，GUI 更新回主线程
-                tables = self.db.get_table_names()
-                all_sql = []
-                all_results = []
-                for table in tables:
-                    sql = f"SELECT * FROM {table}"
-                    all_sql.append(sql)
-                    result = self.db.execute_sql(sql)
-                    all_results.append((table, sql, result))
+            result = agent.run(question, clarification_callback=_gui_clarify)
 
-                def _show_all_tables():
-                    self.clear_result_table()
-                    displayed_sql = "; ".join(all_sql)
-                    self.update_sql_text(displayed_sql, is_good=True)
-                    for table, sql, result in all_results:
-                        if result["success"] and "rows" in result and result["rows"]:
-                            self.display_result(result["columns"], result["rows"], tab_name=table)
-                    logging.info(f"多表查询完成，共 {len(tables)} 个表")
-                self.root.after(0, _show_all_tables)
-                return
-
-            # 获取 Schema
-            full_schema = self.db.get_schema_with_values()
-            # Schema 链接 — 筛选相关表/列作为辅助提示
-            linked_schema = self.linker.filter_schema_text(question, full_schema)
-
-            # 歧义检测与澄清 (NEW)
-            refined_question = question
-            ambiguity = self.clarifier.check_ambiguity(question, full_schema)
-            if ambiguity["is_ambiguous"] and ambiguity["clarifications"]:
-                logging.info(f"检测到 {len(ambiguity['clarifications'])} 条歧义，弹出澄清对话框...")
-                answers = self._show_clarification_dialog(ambiguity["clarifications"])
-                if answers:
-                    refined_question = self.clarifier.apply_clarification(question, answers)
-                    logging.info(f"用户已澄清: {refined_question}")
+            def _update():
+                if result["success"]:
+                    if result.get("sql"):
+                        self.update_sql_text(result["sql"], is_good=True)
+                    msg = result.get("result", {}).get("message", "Done.")
+                    logging.info(f"Agent done ({result['iterations']} iterations): {msg[:100]}")
+                    r = result.get("result", {})
+                    if "rows" in r and r["rows"] and "columns" in r:
+                        self.display_result(r["columns"], r["rows"])
                 else:
-                    logging.info("用户跳过澄清，使用原始查询。")
-
-            # 检索 Few-Shot
-            examples = self.fewshot.retrieve(refined_question, top_k=3)
-            # 构建 Prompt
-            prompt = PromptTemplate.build_prompt(refined_question, full_schema, examples,
-                                                 schema_link_info=linked_schema)
-            logging.debug("Prompt 预览：\n" + prompt[:200] + "...")
-
-            # 调用 LLM
-            sql = self.llm.generate(prompt)
-            if not sql:
-                self.root.after(0, lambda: self.update_sql_text("生成 SQL 失败，请检查 LLM 服务。", is_error=True))
-                return
-            sql = sql.replace('```sql', '').replace('```', '').strip()
-
-            # 自纠错
-            corrected_sql, success, msg = self.corrector.correct(refined_question, sql, full_schema)
-            if success:
-                # 执行 SQL（线程安全，不涉及 GUI）
-                result = self.db.execute_sql(corrected_sql)
-
-                # GUI 更新放回主线程
-                def _update_gui():
-                    self.update_sql_text(f"{corrected_sql}", is_good=True)
-                    if result["success"]:
-                        if "rows" in result and result["rows"]:
-                            self.display_result(result["columns"], result["rows"])
-                            logging.info(f"查询成功，返回 {len(result['rows'])} 行")
-                        else:
-                            logging.info("查询成功，但结果为空")
-                    else:
-                        logging.error(f"执行失败：{result['error']}")
-                        self.update_sql_text(f"执行错误：{result['error']}", is_error=True)
-                self.root.after(0, _update_gui)
-            else:
-                def _update_gui_error():
-                    logging.error(f"纠正失败：{msg}")
-                    self.update_sql_text(f"纠正失败：{msg}\n最后 SQL: {corrected_sql}", is_error=True)
-                self.root.after(0, _update_gui_error)
+                    err = result.get("error", "Unknown error")
+                    logging.error(f"Agent failed: {err}")
+                    self.update_sql_text(
+                        f"Agent error ({result['iterations']} iterations): {err}",
+                        is_error=True,
+                    )
+            self.root.after(0, _update)
 
         except Exception as e:
-            logging.error(f"处理异常：{str(e)}", exc_info=True)
-            self.root.after(0, lambda err=str(e): self.update_sql_text(f"系统错误：{err}", is_error=True))
+            logging.error(f"Agent exception: {e}", exc_info=True)
+            self.root.after(0, lambda: self.update_sql_text(
+                f"Agent error: {str(e)}", is_error=True
+            ))
 
     # ------------------------------------------------------------------
     # 歧义澄清对话框（在主线程中弹出，线程安全）
@@ -611,20 +582,13 @@ class Text2SQLGUI:
             messagebox.showerror("错误", f"导出失败：{str(e)}")
 
     def reset_database(self):
-        """重置数据库（删除并重新创建表）"""
-        if messagebox.askyesno("确认", "重置数据库将删除所有现有数据，确定继续？"):
-            import os
-            from config import DB_PATH
-            if os.path.exists(DB_PATH):
-                os.remove(DB_PATH)
-                 # 重新初始化后端组件
+        """重新连接数据库"""
+        if messagebox.askyesno("确认", "将重新连接 MySQL 数据库，确定继续？"):
             self.db = Database()
             self.linker = SchemaLinker(self.db)
-            self.corrector = SQLCorrector(self.db, self.llm)
             self.clarifier = Clarifier(self.llm)
-            logging.info("数据库已重置")
-            messagebox.showinfo("提示", "数据库重置成功")
-             # 清空结果表格
+            logging.info("数据库已重新连接")
+            messagebox.showinfo("提示", "数据库重新连接成功")
             self.clear_result_table()
 
     def copy_cell(self, event):

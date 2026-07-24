@@ -32,6 +32,9 @@ class LLMAPI:
             self.model = OLLAMA_MODEL
             self.base_url = OLLAMA_BASE_URL
 
+    # ------------------------------------------------------------------
+    # 原有 generate() — Pipeline 模式用，不动
+    # ------------------------------------------------------------------
     def generate(self, prompt):
         if self.provider == "deepseek":
             return self._generate_deepseek(prompt)
@@ -70,3 +73,90 @@ class LLMAPI:
         except Exception as e:
             logger.error(f"Ollama API error: {e}")
             return None
+
+    # ------------------------------------------------------------------
+    # 新增 chat() — Agent 模式用，支持 function calling
+    # ------------------------------------------------------------------
+    def chat(self, messages, tools=None, tool_choice="auto"):
+        """Send a chat completion request with optional function calling.
+
+        Args:
+            messages: List of message dicts (system/user/assistant/tool roles)
+            tools: List of OpenAI function tool definitions, or None
+            tool_choice: "auto", "none", or a specific tool dict
+
+        Returns:
+            The full ChatCompletion response object. Caller inspects
+            response.choices[0].message for content and/or tool_calls.
+        """
+        if self.provider == "deepseek":
+            return self._chat_deepseek(messages, tools, tool_choice)
+        else:
+            return self._chat_ollama_fallback(messages)
+
+    def _chat_deepseek(self, messages, tools, tool_choice):
+        kwargs = dict(
+            model=self.model,
+            messages=messages,
+            temperature=self.temperature,
+            max_tokens=self.max_tokens,
+        )
+        if tools:
+            kwargs["tools"] = tools
+            kwargs["tool_choice"] = tool_choice
+        try:
+            logger.debug("Calling DeepSeek chat with %d messages%s",
+                         len(messages),
+                         " + tools" if tools else "")
+            return self.client.chat.completions.create(**kwargs)
+        except Exception as e:
+            logger.error(f"DeepSeek chat error: {e}")
+            raise
+
+    def _chat_ollama_fallback(self, messages):
+        """Ollama fallback: concatenate messages into one prompt.
+        Returns a pseudo-response mimicking the OpenAI structure.
+        """
+        prompt_parts = []
+        tool_results = []
+        for msg in messages:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            if role == "system":
+                prompt_parts.append(f"## 系统指令\n{content}")
+            elif role == "tool":
+                tool_id = msg.get("tool_call_id", "")
+                prompt_parts.append(f"[工具返回 id={tool_id}]\n{content}")
+                tool_results.append(content)
+            elif role == "assistant":
+                if content:
+                    prompt_parts.append(f"[助手] {content}")
+                tc = msg.get("tool_calls", [])
+                if tc:
+                    for t in tc:
+                        fn = t.get("function", {})
+                        prompt_parts.append(
+                            f"[助手调用工具] {fn.get('name', '?')}"
+                            f"({fn.get('arguments', '')})"
+                        )
+            else:
+                prompt_parts.append(content)
+
+        # 如果上一轮有工具结果，在 prompt 末尾强调
+        if tool_results:
+            prompt_parts.append(
+                "\n请根据上面的工具返回结果，生成最终回答（仅输出自然语言，不要调用工具）。"
+            )
+
+        combined = "\n\n".join(prompt_parts)
+        text = self.generate(combined)
+        # 构造兼容 OpenAI response 的伪对象
+        from types import SimpleNamespace
+        return SimpleNamespace(
+            choices=[SimpleNamespace(
+                message=SimpleNamespace(
+                    content=text,
+                    tool_calls=None
+                )
+            )]
+        )
