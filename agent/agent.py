@@ -113,7 +113,8 @@ class Agent:
             dict: {
                 success: bool,
                 sql: str | None,
-                result: dict | None,
+                result: dict | None,   # {message, rows, columns} —
+                                       # rows/columns 来自 execute_sql 的实际返回数据
                 error: str | None,
                 iterations: int,
             }
@@ -126,6 +127,7 @@ class Agent:
         ]
 
         last_sql = None
+        last_execution_result = None   # 保存最后一次 execute_sql 的结果（含 rows/columns）
         iteration = 0
 
         logger.info("Agent start: '%s'", question)
@@ -163,7 +165,11 @@ class Agent:
                 return {
                     "success": True,
                     "sql": last_sql,
-                    "result": {"message": msg.content},
+                    "result": {
+                        "message": msg.content,
+                        "rows": last_execution_result.get("rows") if last_execution_result else None,
+                        "columns": last_execution_result.get("columns") if last_execution_result else None,
+                    },
                     "error": None,
                     "iterations": iteration,
                 }
@@ -189,6 +195,10 @@ class Agent:
                     # 跟踪最后生成的 SQL
                     if tool_name in ("execute_sql", "validate_and_test_sql"):
                         last_sql = tool_args.get("sql")
+
+                    # 保存 execute_sql 的实际查询结果（含 rows/columns）
+                    if tool_name == "execute_sql" and tool_result.get("success"):
+                        last_execution_result = tool_result
 
                     # 执行成功后自动保存示例
                     if tool_name == "execute_sql" and tool_result.get("success"):
