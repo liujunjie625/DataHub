@@ -4,19 +4,14 @@ from tkinter import ttk, messagebox, scrolledtext, filedialog
 import threading
 import logging
 import csv
-import re
 import json
-from datetime import datetime
 from database import Database
 from llm_api import LLMAPI
 from dynamic_fewshot import DynamicFewShot
 from schema_linker import SchemaLinker
 from clarifier import Clarifier
 from agent import Agent
-from config import (
-    LLM_PROVIDER, DEEPSEEK_API_KEY, DEEPSEEK_MODEL,
-    OLLAMA_MODEL, TEMPERATURE, MAX_TOKENS
-)
+from config import LLM_PROVIDER
 
 # ========== 日志重定向到 GUI 文本控件 ==========
 class TextHandler(logging.Handler):

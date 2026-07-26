@@ -29,22 +29,8 @@ class Database:
         )
         return create_engine(url)
 
-    # ---------- 以下方法 ----------
-    def get_schema(self):
-        inspector = inspect(self.engine)
-        schema_text = ""
-        for table_name in inspector.get_table_names():
-            columns = inspector.get_columns(table_name)
-            col_defs = ", ".join([f"{col['name']} ({col['type']})" for col in columns])
-            fks = inspector.get_foreign_keys(table_name)
-            fk_text = ""
-            if fks:
-                fk_text = ", foreign keys: " + ", ".join(
-                    [f"{fk['constrained_columns']} -> {fk['referred_table']}.{fk['referred_columns']}" for fk in fks]
-                )
-            schema_text += f"Table {table_name}: {col_defs}{fk_text}\n"
-        return schema_text
 
+    # ---------- Schema 方法 ----------
     def get_schema_with_values(self, max_samples=10):
         """获取 Schema，附带每列 distinct 样本值（仅字符串类型列），让 LLM 了解数据域。"""
         if not self.connected:

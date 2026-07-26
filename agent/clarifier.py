@@ -44,15 +44,6 @@ class Clarifier:
             return result
         return heuristic
 
-    def apply_clarification(self, original_question: str, answers: list) -> str:
-        """Append user's clarification choices to the original question."""
-        parts = [original_question]
-        for prompt, choice in answers:
-            parts.append(f"[补充说明：{prompt} -> {choice}]")
-        refined = "。".join(parts)
-        logger.info("Refined question: %s", refined)
-        return refined
-
     # ------------------------------------------------------------------
     # LLM-based detection
     # ------------------------------------------------------------------

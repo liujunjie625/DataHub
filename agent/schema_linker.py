@@ -57,5 +57,3 @@ class SchemaLinker:
                 linked_info.append(f"Table {table}: columns {', '.join(cols)}")
         return "\n".join(linked_info) if linked_info else "未找到相关表。"
 
-    def filter_schema_text(self, question, full_schema_text):
-        return self.link(question)
