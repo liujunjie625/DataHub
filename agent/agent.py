@@ -154,7 +154,8 @@ class Agent:
             dict: {
                 success: bool,
                 sql: str | None,
-                result: dict | None,
+                result: dict | None,   # {message, rows, columns} —
+                                       # rows/columns 来自 execute_sql 的实际返回数据
                 error: str | None,
                 iterations: int,
                 steps: list[ThinkingStep],  # 完整思考过程
@@ -186,6 +187,7 @@ class Agent:
         ]
 
         last_sql = None
+        last_execution_result = None   # 保存最后一次 execute_sql 的结果（含 rows/columns）
         iteration = 0
         consecutive_errors = 0  # 连续错误计数，用于触发自我反思
 
@@ -243,7 +245,11 @@ class Agent:
                 return {
                     "success": True,
                     "sql": last_sql,
-                    "result": {"message": msg.content},
+                    "result": {
+                        "message": msg.content,
+                        "rows": last_execution_result.get("rows") if last_execution_result else None,
+                        "columns": last_execution_result.get("columns") if last_execution_result else None,
+                    },
                     "error": None,
                     "iterations": iteration,
                     "steps": steps,
@@ -282,51 +288,9 @@ class Agent:
                     if tool_name in ("execute_sql", "validate_and_test_sql"):
                         last_sql = tool_args.get("sql")
 
-                    # 发射工具结果步骤
-                    tool_success = tool_result.get("success", True)
-                    tool_error = tool_result.get("error")
-                    result_type = StepType.ERROR if (tool_error and tool_name != "validate_and_test_sql") else StepType.TOOL_RESULT
-
-                    _emit(ThinkingStep(
-                        type=result_type,
-                        content=f"{tool_name} 结果",
-                        detail={
-                            "success": tool_success,
-                            "error": tool_error,
-                            "summary": self._summarize_tool_result(tool_name, tool_result),
-                        },
-                        iteration=iteration,
-                    ))
-
-                    # --- 自我反思：SQL 验证/测试失败时 ---
-                    if tool_name == "validate_and_test_sql" and not tool_result.get("test_passed", True):
-                        consecutive_errors += 1
-                        if consecutive_errors >= 2:
-                            # 触发自我反思
-                            _emit(ThinkingStep(
-                                type=StepType.REFLECTION,
-                                content=f"SQL 连续 {consecutive_errors} 次验证失败，正在反思修正...",
-                                detail={
-                                    "last_error": tool_result.get("error", ""),
-                                    "last_sql": last_sql,
-                                },
-                                iteration=iteration,
-                            ))
-                            # 在消息中注入反思提示
-                            messages.append({
-                                "role": "user",
-                                "content": (
-                                    f"你的 SQL 验证失败了：{tool_result.get('error', '')}\n"
-                                    f"请仔细分析错误原因，检查以下方面：\n"
-                                    f"1. 表名和列名是否正确（参考 schema 中的实际名称）\n"
-                                    f"2. JOIN 条件是否正确\n"
-                                    f"3. 字符串值是否与数据库中的示例值匹配\n"
-                                    f"4. 聚合函数和 GROUP BY 是否正确\n"
-                                    f"请修正 SQL 后重新用 validate_and_test_sql 验证。"
-                                ),
-                            })
-                    elif tool_name == "validate_and_test_sql" and tool_result.get("test_passed"):
-                        consecutive_errors = 0  # 重置错误计数
+                    # 保存 execute_sql 的实际查询结果（含 rows/columns）
+                    if tool_name == "execute_sql" and tool_result.get("success"):
+                        last_execution_result = tool_result
 
                     # 执行成功后自动保存示例
                     if tool_name == "execute_sql" and tool_result.get("success"):
