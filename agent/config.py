@@ -115,7 +115,7 @@ TEMPERATURE = 0.1
 MAX_TOKENS = 512
 
 EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
-FEWSHOT_DATA_PATH = "fewshot_examples.json"
+FEWSHOT_DATA_PATH = os.path.join(os.path.dirname(__file__), "fewshot_examples.json")
 
 TOP_K_TABLES = 5
 TOP_K_COLUMNS = 10

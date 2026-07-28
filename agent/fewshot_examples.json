@@ -1,0 +1,217 @@
+[
+  {
+    "question": "查询所有学生的姓名和年龄",
+    "sql": "SELECT name, age FROM student",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "查询数学成绩大于80分的学生",
+    "sql": "SELECT s.name, sc.score FROM student s JOIN score sc ON s.id = sc.student_id JOIN course c ON sc.course_id = c.id WHERE c.name = '数学' AND sc.score > 80",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "统计每个学生的平均分",
+    "sql": "SELECT s.name, AVG(sc.score) as avg_score FROM student s JOIN score sc ON s.id = sc.student_id GROUP BY s.id, s.name",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "查询每个老师教了多少学生",
+    "sql": "SELECT c.teacher, COUNT(DISTINCT sc.student_id) as student_count FROM course c JOIN score sc ON c.id = sc.course_id GROUP BY c.id, c.teacher",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "数学的平均分是多少",
+    "sql": "SELECT AVG(sc.score) as avg_score\nFROM score sc\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学'",
+    "schema": ""
+  },
+  {
+    "question": "查询分数大于 90 分的学生姓名",
+    "sql": "SELECT DISTINCT s.sname\nFROM student s\nJOIN sc ON s.sno = sc.sno\nWHERE sc.score > 90;",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有表的内容\n\n## 当前问题\n每个客户花了多少钱？按金额排序",
+    "sql": "SELECT \n    c.customer_id,\n    c.full_name AS 客户姓名,\n    SUM(o.final_amount) AS 总花费\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总花费 DESC",
+    "schema": ""
+  },
+  {
+    "question": "每个客户花了多少钱？按金额排序",
+    "sql": "SELECT \n    c.customer_id,\n    c.full_name AS 客户姓名,\n    SUM(o.final_amount) AS 总花费\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总花费 DESC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有表的内容\n用户: 每个客户花了多少钱？按金额排序\n系统: 查询完成！共找到 3 条结果。\n\n| customer_id | 客户姓名 | 总花费 |\n| --- | --- | --- |\n| 1 | Alice Wang | 22046.00 |\n| 2 | Bob Li | 9014.00 |\n| 3 | Charlie Zhang | 367.00 |\n\n## 当前问题\n给我几个比较便宜的商品",
+    "sql": "SELECT product_id, product_name, price, unit, description, stock_quantity, sales_count\nFROM products\nORDER BY price ASC\nLIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "给我几个比较便宜的商品",
+    "sql": "SELECT product_id, product_name, price, unit, description, stock_quantity, sales_count\nFROM products\nORDER BY price ASC\nLIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT MIN(rating), MAX(rating), AVG(rating) FROM reviews",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, ROUND(AVG(r.rating), 2) AS avg_rating\nFROM products p\nLEFT JOIN reviews r ON p.product_id = r.product_id\nGROUP BY p.product_id, p.product_name\nHAVING AVG(r.rating) < 4 OR AVG(r.rating) IS NULL\nORDER BY avg_rating ASC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n用户: 评分低于4的产品有哪些？\n\n## 当前问题\n每个客户花了多少钱？按金额排序",
+    "sql": "SELECT c.customer_id, c.full_name AS 客户姓名, COALESCE(SUM(o.final_amount), 0) AS 总消费金额\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总消费金额 DESC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, ROUND(AVG(r.rating), 2) AS avg_rating\nFROM products p\nLEFT JOIN reviews r ON p.product_id = r.product_id\nGROUP BY p.product_id, p.product_name\nHAVING AVG(r.rating) < 4\nORDER BY avg_rating ASC",
+    "schema": ""
+  },
+  {
+    "question": "每个客户花了多少钱？按金额排序",
+    "sql": "SELECT c.customer_id, c.full_name AS 客户姓名, COALESCE(SUM(o.final_amount), 0) AS 总消费金额\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总消费金额 DESC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT s.supplier_id, s.supplier_name, s.rating\nFROM suppliers s\nWHERE s.rating < 4",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, s.supplier_name, s.rating AS supplier_rating\nFROM products p\nJOIN suppliers s ON p.supplier_id = s.supplier_id\nWHERE s.rating < 4",
+    "schema": ""
+  },
+  {
+    "question": "评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, s.supplier_name, s.rating AS supplier_rating\nFROM products p\nJOIN suppliers s ON p.supplier_id = s.supplier_id\nWHERE s.rating < 4",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n用户: 评分低于4的产品有哪些？\n用户: 每个客户花了多少钱？按金额排序\n系统: 查询完成！共找到 3 条结果。\n\n| customer_id | 客户姓名 | 总消费金额 |\n| --- | --- | --- |\n| 1 | Alice Wang | 22046.00 |\n| 2 | Bob Li | 9014.00 |\n| 3 | Charlie Zhang | 367.00 |\n系统: 查询完成！共找到 2 条结果。\n\n| product_id | product_name | supplier_name | supplier_rating |\n| --- | --- | --- | --- |\n| 4 | 男士休闲T恤 | 服装供应商A | 3.9 |\n| 5 | 女士连衣裙 | 服装供应商A | 3.9 |\n\n## 当前问题\n推荐几个价格比较低的产品",
+    "sql": "SELECT product_id, product_name, price, description, stock_quantity, sales_count FROM products ORDER BY price ASC LIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n用户: 评分低于4的产品有哪些？\n用户: 每个客户花了多少钱？按金额排序\n系统: 查询完成！共找到 3 条结果。\n\n| customer_id | 客户姓名 | 总消费金额 |\n| --- | --- | --- |\n| 1 | Alice Wang | 22046.00 |\n| 2 | Bob Li | 9014.00 |\n| 3 | Charlie Zhang | 367.00 |\n系统: 查询完成！共找到 2 条结果。\n\n| product_id | product_name | supplier_name | supplier_rating |\n| --- | --- | --- | --- |\n| 4 | 男士休闲T恤 | 服装供应商A | 3.9 |\n| 5 | 女士连衣裙 | 服装供应商A | 3.9 |\n\n## 当前问题\n推荐几个价格比较低的产品",
+    "sql": "SELECT product_id, product_name, price, description, stock_quantity, sales_count FROM products ORDER BY price ASC LIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n\n## 当前问题\n女性Gold会员下了多少单？",
+    "sql": "SELECT COUNT(*) AS order_count FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE c.gender = 'Female' AND c.membership_level = 'Gold'",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n\n## 当前问题\n女性Gold会员下了多少单？",
+    "sql": "SELECT c.full_name, c.gender, c.membership_level, COUNT(o.order_id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nWHERE c.gender = 'Female' AND c.membership_level = 'Gold'\nGROUP BY c.customer_id",
+    "schema": ""
+  },
+  {
+    "question": "女性Gold会员下了多少单？",
+    "sql": "SELECT COUNT(*) AS order_count FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE c.gender = 'Female' AND c.membership_level = 'Gold'",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n用户: 女性Gold会员下了多少单？\n系统: 查询完成！共找到 1 条结果。\n\n| full_name | gender | membership_level | order_count |\n| --- | --- | --- | --- |\n| Alice Wang | Female | Gold | 2 |\n\n## 当前问题\n我们有什么产品",
+    "sql": "SELECT product_id, product_name, price, stock_quantity, unit, status, sales_count, description FROM products ORDER BY product_id",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n用户: 女性Gold会员下了多少单？\n系统: 查询完成！共找到 1 条结果。\n\n| full_name | gender | membership_level | order_count |\n| --- | --- | --- | --- |\n| Alice Wang | Female | Gold | 2 |\n用户: 我们有什么产品\n系统: 查询完成！共找到 5 条结果。\n\n| product_id | product_name | price | stock_quantity | unit | status | sales_count | description |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 华为P60 Pro | 5999.00 | 500 | \n\n## 当前问题\n哪几个卖得好",
+    "sql": "SELECT product_id, product_name, price, sales_count, stock_quantity\nFROM products\nORDER BY sales_count DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "哪几个卖得好",
+    "sql": "SELECT product_id, product_name, price, sales_count, stock_quantity\nFROM products\nORDER BY sales_count DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT MIN(created_at) AS earliest_order, MAX(created_at) AS latest_order FROM orders",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT COUNT(*) AS total_orders FROM orders",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT \n    o.order_id,\n    o.order_number,\n    c.full_name AS customer_name,\n    o.order_status,\n    o.total_amount,\n    o.discount_amount,\n    o.shipping_fee,\n    o.final_amount,\n    o.payment_status,\n    o.created_at,\n    o.updated_at\nFROM orders o\nLEFT JOIN customers c ON o.customer_id = c.customer_id\nORDER BY o.created_at DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT \n    o.order_id,\n    o.order_number,\n    c.full_name AS customer_name,\n    o.order_status,\n    o.total_amount,\n    o.discount_amount,\n    o.shipping_fee,\n    o.final_amount,\n    o.payment_status,\n    GROUP_CONCAT(DISTINCT p.product_name SEPARATOR ', ') AS products,\n    s.shipment_status,\n    s.carrier_name,\n    s.tracking_number\nFROM orders o\nLEFT JOIN customers c ON o.customer_id = c.customer_id\nLEFT JOIN order_items oi ON o.order_id = oi.order_id\nLEFT JOIN products p ON oi.product_id = p.product_id\nLEFT JOIN shipments s ON o.order_id = s.order_id\nGROUP BY o.order_id, o.order_number, c.full_name, o.order_status, o.total_amount, \n         o.discount_amount, o.shipping_fee, o.final_amount, o.payment_status,\n         s.shipment_status, s.carrier_name, s.tracking_number\nORDER BY o.order_id DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT \n    o.order_id,\n    o.order_number,\n    c.full_name AS customer_name,\n    o.order_status,\n    o.total_amount,\n    o.discount_amount,\n    o.shipping_fee,\n    o.final_amount,\n    o.payment_status,\n    GROUP_CONCAT(DISTINCT p.product_name SEPARATOR ', ') AS products,\n    s.shipment_status,\n    s.carrier_name,\n    s.tracking_number\nFROM orders o\nLEFT JOIN customers c ON o.customer_id = c.customer_id\nLEFT JOIN order_items oi ON o.order_id = oi.order_id\nLEFT JOIN products p ON oi.product_id = p.product_id\nLEFT JOIN shipments s ON o.order_id = s.order_id\nGROUP BY o.order_id, o.order_number, c.full_name, o.order_status, o.total_amount, \n         o.discount_amount, o.shipping_fee, o.final_amount, o.payment_status,\n         s.shipment_status, s.carrier_name, s.tracking_number\nORDER BY o.order_id DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM categories LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM customers LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM suppliers LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM products LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM orders LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM order_items LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM payments LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM shipments LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM reviews LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM coupons LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM customer_addresses LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM shopping_cart LIMIT 20",
+    "schema": ""
+  }
+]

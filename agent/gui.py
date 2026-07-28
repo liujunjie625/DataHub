@@ -1,4 +1,5 @@
 # gui.py
+import os
 import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext, filedialog
 import threading
@@ -6,13 +7,14 @@ import logging
 import csv
 import json
 import time
-from database import Database
-from llm_api import LLMAPI
-from dynamic_fewshot import DynamicFewShot
-from schema_linker import SchemaLinker
-from clarifier import Clarifier
-from agent import Agent
-from config import LLM_PROVIDER
+from agent.database import Database
+from agent.llm_api import LLMAPI
+from agent.dynamic_fewshot import DynamicFewShot
+from agent.schema_linker import SchemaLinker
+from agent.clarifier import Clarifier
+from agent.agent import Agent
+from agent.config import LLM_PROVIDER
+from agent.trace_logger import save_trace as trace_save, get_stats
 
 
 class TextHandler(logging.Handler):
@@ -32,12 +34,14 @@ class TextHandler(logging.Handler):
 
 class ChatBubbleFrame(ttk.Frame):
     """One question+answer bubble in the conversation."""
-    def __init__(self, parent, question, sql, answer, rows, columns, index):
+    def __init__(self, parent, question, sql, answer, rows, columns, index, on_feedback=None):
         super().__init__(parent, style='Card.TFrame')
         self.index = index
         self.sql = sql
         self.rows = rows
         self.columns = columns
+        self.on_feedback = on_feedback
+        self.feedback_given = False
         self._build(question, answer)
 
     def _build(self, question, answer):
@@ -86,11 +90,28 @@ class ChatBubbleFrame(ttk.Frame):
         ans_label.pack(anchor='w')
 
         ans_text = tk.Text(ans_frame, height=3, font=('Microsoft YaHei', 11),
-                           wrap=tk.WORD, bg='#E8F5E9', fg='#1B5E20',
-                           relief='flat', padx=10, pady=8, bd=0)
+                        wrap=tk.WORD, bg='#E8F5E9', fg='#1B5E20',
+                        relief='flat', padx=10, pady=8, bd=0)
         ans_text.insert('1.0', answer)
         ans_text.config(state='disabled')
         ans_text.pack(fill=tk.X, pady=(2, 0))
+
+        # ---- Feedback buttons ----
+        fb_frame = ttk.Frame(self)
+        fb_frame.pack(fill=tk.X, padx=8, pady=(4, 0))
+
+        ttk.Label(fb_frame, text="这个回答有帮助吗？",
+                font=('Microsoft YaHei', 8), foreground='#999').pack(side=tk.LEFT, padx=(0, 8))
+
+        self.good_btn = tk.Button(fb_frame, text="👍 有帮助", font=('Microsoft YaHei', 8),
+                                bg='#E8F5E9', fg='#2E7D32', relief='flat', padx=8, pady=2,
+                                  cursor='hand2', command=lambda: self._feedback("good"))
+        self.good_btn.pack(side=tk.LEFT, padx=2)
+
+        self.bad_btn = tk.Button(fb_frame, text="👎 需要改进", font=('Microsoft YaHei', 8),
+                                 bg='#FFEBEE', fg='#C62828', relief='flat', padx=8, pady=2,
+                                 cursor='hand2', command=lambda: self._feedback("bad"))
+        self.bad_btn.pack(side=tk.LEFT, padx=2)
 
         # ---- Data table (if rows exist) ----
         if self.rows and self.columns:
@@ -130,6 +151,15 @@ class ChatBubbleFrame(ttk.Frame):
             self.sql_toggle.config(text="📋 隐藏 SQL ▾")
             self.sql_visible.set(True)
 
+    def _feedback(self, rating):
+        if self.feedback_given:
+            return
+        self.feedback_given = True
+        self.good_btn.config(state='disabled', text='✓ 已反馈')
+        self.bad_btn.config(state='disabled', text='✓ 已反馈')
+        if self.on_feedback:
+            self.on_feedback(self.index, rating)
+
     def _copy_sql(self):
         if self.sql:
             self.winfo_toplevel().clipboard_clear()
@@ -154,7 +184,7 @@ class Text2SQLGUI:
         self.chat_index = 0
 
         # Settings
-        self.history_file = "query_history.json"
+        self.history_file = os.path.join(os.path.dirname(__file__), "query_history.json")
         self.load_history()
         self.current_model = LLM_PROVIDER
 
@@ -173,65 +203,6 @@ class Text2SQLGUI:
 
     # ==================================================================
     # Backend Init
-    # ==================================================================
-
-    def _init_backend(self):
-        self.llm = LLMAPI()
-        self.clarifier = Clarifier(self.llm)
-
-        try:
-            self.db = Database()
-        except Exception as e:
-            logging.error("数据库初始化失败: %s", e)
-            self.db = Database.__new__(Database)
-            self.db.connected = False
-            self.db.connect_error = str(e)
-
-        self.fewshot = None
-        self.linker = None
-        self._embedding_status = "loading"
-
-        threading.Thread(target=self._load_embedding, daemon=True).start()
-        self._poll_embedding()
-
-    def _load_embedding(self):
-        logging.info("正在后台加载语义模型……")
-        try:
-            fewshot = DynamicFewShot()
-            self.fewshot = fewshot
-            self._embedding_status = "ready" if fewshot.is_ready else "degraded"
-        except Exception as e:
-            self._embedding_status = "degraded"
-            self.fewshot = DynamicFewShot.__new__(DynamicFewShot)
-            self.fewshot.embedder = None
-            self.fewshot.embedder_error = str(e)
-            self.fewshot.examples = []
-
-        try:
-            self.linker = SchemaLinker(self.db)
-        except Exception:
-            self.linker = SchemaLinker.__new__(SchemaLinker)
-            self.linker.db = self.db
-            self.linker.embedder = None
-            self.linker.table_names = []
-            self.linker.table_descriptions = []
-            self.linker.column_map = {}
-
-        self.root.after(0, self._on_embedding_ready)
-
-    def _poll_embedding(self):
-        if self._embedding_status == "loading":
-            self.root.after(500, self._poll_embedding)
-
-    def _on_embedding_ready(self):
-        if self.fewshot and self.fewshot.is_ready:
-            self._embedding_status = "ready"
-        else:
-            self._embedding_status = "degraded"
-        self._update_status()
-
-    # ==================================================================
-    # UI Creation
     # ==================================================================
 
     def _create_widgets(self):
@@ -259,7 +230,7 @@ class Text2SQLGUI:
         ttk.Button(ctrl, text="重连数据库", command=self._reset_db).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="导出CSV", command=self._export_csv).pack(side=tk.LEFT, padx=3)
 
-        self.status_label = tk.Label(top, text="初始化中……",
+        self.status_label = tk.Label(top, text="正在初始化……",
                                      font=('Microsoft YaHei', 8),
                                      fg='#888', bg='#FAFAFA')
         self.status_label.pack(side=tk.RIGHT, padx=8)
@@ -295,15 +266,22 @@ class Text2SQLGUI:
         bottom = ttk.Frame(self.root, padding=(8, 4))
         bottom.pack(fill=tk.X)
 
-        # Quick examples
+        # Dynamic quick-questions (will be filled by _refresh_dynamic_examples)
         ex_frame = ttk.Frame(bottom)
         ex_frame.pack(fill=tk.X, pady=(0, 4))
+
+        ttk.Label(ex_frame, text="快捷提问：", font=('Microsoft YaHei', 8),
+                  foreground='#888').pack(side=tk.LEFT, padx=(0, 4))
+        self.dynamic_examples_frame = ttk.Frame(ex_frame)
+        self.dynamic_examples_frame.pack(side=tk.LEFT)
+
+        # Default examples while embedding loads
         examples = [
-            "每个客户花了多少钱？按金额排序",
-            "女性Gold会员下了多少单？",
-            "销量最高的3个产品是什么？",
-            "手机类产品平均价格是多少？",
-            "评分低于4的产品有哪些？",
+            "查询所有客户姓名和邮箱",
+            "查询Gold会员的订单",
+            "最近30天销售额前10的产品",
+            "各分类商品的平均评分",
+            "上月订单数量最多的5个城市",
         ]
         for i, ex in enumerate(examples):
             btn = tk.Button(ex_frame, text=ex, font=('Microsoft YaHei', 8),
@@ -333,6 +311,48 @@ class Text2SQLGUI:
         self.log_toggle = ttk.Button(bottom, text="📋 调试日志 ▸",
                                      command=self._toggle_log)
         self.log_toggle.pack(side=tk.LEFT, pady=(4, 0))
+
+    def _init_backend(self):
+        self.llm = LLMAPI()
+        self.clarifier = Clarifier(self.llm)
+
+        try:
+            self.db = Database()
+        except Exception as e:
+            logging.error("数据库初始化失败: %s", e)
+            self.db = Database.__new__(Database)
+            self.db.connected = False
+            self.db.connect_error = str(e)
+
+        self.fewshot = None
+        self.linker = None
+        self._embedding_status = "loading"
+
+        threading.Thread(target=self._load_embedding, daemon=True).start()
+        self._poll_embedding()
+
+    def _load_embedding(self):
+        logging.info("正在后台加载语义模型……")
+        try:
+            fewshot = DynamicFewShot()
+            self.fewshot = fewshot
+            self._embedding_status = "ready" if fewshot.is_ready else "degraded"
+        except Exception as e:
+            self._embedding_status = "degraded"
+            self.fewshot = DynamicFewShot.__new__(DynamicFewShot)
+            self.fewshot.embedder = None
+            self.fewshot.embedder_error = str(e)
+        # After loading, refresh dynamic examples from the main thread
+        self.root.after(0, self._refresh_dynamic_examples)
+
+    def _poll_embedding(self):
+        """Periodically check if embedding model has loaded, then init linker."""
+        if self._embedding_status == "loading":
+            self.root.after(500, self._poll_embedding)
+        else:
+            self._reload_linker()
+            self._update_status()
+
 
     def _add_welcome(self):
         welcome = ttk.Frame(self.chat_frame)
@@ -421,6 +441,62 @@ class Text2SQLGUI:
         self.input_text.insert('1.0', text)
         self._send_message()
 
+
+    def _refresh_dynamic_examples(self):
+        """Generate quick-questions based on actual database tables."""
+        for child in self.dynamic_examples_frame.winfo_children():
+            child.destroy()
+
+        questions = self._generate_smart_questions()
+        for q in questions:
+            btn = tk.Button(self.dynamic_examples_frame, text=q,
+                            font=('Microsoft YaHei', 8),
+                            bg='#E8EAF6', fg='#3949AB', relief='flat',
+                            cursor='hand2',
+                            command=lambda e=q: self._fill_input(e))
+            btn.pack(side=tk.LEFT, padx=2, pady=1)
+
+    def _generate_smart_questions(self):
+        """Analyze database and generate relevant example questions."""
+        questions = []
+        try:
+            tables = self.db.get_table_names() if hasattr(self.db, 'connected') and self.db.connected else []
+        except Exception:
+            tables = []
+
+        if not tables:
+            return ["查看所有表", "查看数据库结构"]
+
+        # Find key tables
+        has_orders = any('order' in t.lower() for t in tables)
+        has_products = any('product' in t.lower() for t in tables)
+        has_customers = any('customer' in t.lower() for t in tables)
+        has_reviews = any('review' in t.lower() for t in tables)
+        has_categories = any('categor' in t.lower() for t in tables)
+
+        # Generate based on what's available
+        if has_orders:
+            questions.append("最近订单情况如何？")
+        if has_customers and has_orders:
+            questions.append("消费最高的客户是谁？")
+        if has_products:
+            questions.append("有哪些产品？销量如何？")
+        if has_products and has_categories:
+            questions.append("各分类下有多少产品？")
+        if has_customers:
+            questions.append("客户分布情况？")
+        if has_reviews:
+            questions.append("评分最高/最低的产品？")
+
+        # Fallback: table list
+        if not questions:
+            for t in tables[:4]:
+                questions.append(f"查看 {t} 表的数据")
+        else:
+            questions.append("查看所有表")
+
+        return questions[:6]
+
     def _clear_chat(self):
         for bubble in self.chat_bubbles:
             bubble.destroy()
@@ -458,7 +534,7 @@ class Text2SQLGUI:
             return
 
         # Disable send button
-        self.send_btn.config(state='disabled', text="思考中……")
+        self.send_btn.config(state='disabled', text='思考中...')
         self.input_text.delete('1.0', tk.END)
 
         # Add to conversation memory
@@ -509,7 +585,7 @@ class Text2SQLGUI:
             self.root.after(0, lambda: self._show_error(question, str(e)))
 
     def _show_result(self, question, result):
-        self.send_btn.config(state='normal', text="发送 ⏎")
+        self.send_btn.config(state="normal", text="发送 Ctrl+Enter")
 
         if result["success"]:
             sql = result.get("sql", "")
@@ -564,7 +640,9 @@ class Text2SQLGUI:
     def _add_bubble(self, question, sql, answer, rows, columns):
         self.chat_index += 1
         bubble = ChatBubbleFrame(self.chat_frame, question, sql, answer,
-                                 rows, columns, self.chat_index)
+                                 rows, columns, self.chat_index,
+                                 on_feedback=self._on_feedback)
+
         bubble.pack(fill=tk.X, padx=4, pady=2)
         self.chat_bubbles.append(bubble)
 
@@ -708,6 +786,40 @@ class Text2SQLGUI:
     # ==================================================================
     # Export
     # ==================================================================
+
+    def _on_feedback(self, bubble_index, rating):
+        """Handle user feedback on a query result."""
+        # Find the bubble
+        for bubble in self.chat_bubbles:
+            if bubble.index == bubble_index:
+                rating_text = "有帮助" if rating == "good" else "需要改进"
+                logging.info("用户反馈 #%d: %s", bubble_index, rating_text)
+                # Update trace with feedback
+                trace_save(
+                    question="(feedback_update)",
+                    sql=bubble.sql or "",
+                    schema_used="",
+                    result_summary="",
+                    success=True,
+                    error=None,
+                    iterations=0,
+                    feedback=rating,
+                )
+                # Add good examples to fewshot
+                if rating == "good" and bubble.sql and self.fewshot:
+                    try:
+                        # Find the question from conversation
+                        q = ""
+                        for item in self.conversation:
+                            if item.get("sql") == bubble.sql:
+                                q = item.get("content", "")
+                                break
+                        if q:
+                            self.fewshot.add_example(q, bubble.sql)
+                            logging.info("已将好评案例加入Few-shot库: %s", q[:50])
+                    except Exception as e:
+                        logging.warning("加入Few-shot失败: %s", e)
+                break
 
     def _export_csv(self):
         # Find last bubble with data

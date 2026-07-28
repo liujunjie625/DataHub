@@ -1,8 +1,9 @@
 # agent.py - ReAct Agent with decomposition + self-correction
 import json
 import logging
-from tools import TOOL_DEFINITIONS, create_tool_map
-from config import AGENT_MAX_ITERATIONS
+from agent.tools import TOOL_DEFINITIONS, create_tool_map
+from agent.trace_logger import save_trace
+from agent.config import AGENT_MAX_ITERATIONS
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,23 @@ SYSTEM_PROMPT = """You are an intelligent NL2SQL agent. You autonomously use too
 4. **validate_and_test_sql** for each
 5. Compose final SQL
 6. validate -> execute -> **verify_results** -> if quality issues, fix and re-execute
+
+## ⛔ SAFETY RULES (CRITICAL)
+- You can ONLY generate SELECT queries. DELETE, DROP, ALTER, TRUNCATE, CREATE, GRANT, REVOKE, RENAME are BLOCKED.
+- INSERT/UPDATE will be intercepted with a warning and tested in a rolled-back transaction only.
+- If the user asks to modify data, explain that only SELECT is allowed and suggest they contact an administrator.
+- Always add LIMIT for queries that might return many rows.
+
+## Result Summarization
+After execute_sql returns data, you MUST provide a natural-language summary in Chinese:
+- State clearly WHAT was queried and HOW MANY results were found.
+- Highlight the TOP 3-5 key findings with actual numbers.
+- If results seem abnormal (empty, too few, too many), flag it:
+  "⚠️ 注意：查询结果为空，可能是筛选条件过于严格。"
+  "⚠️ 注意：返回了大量记录，建议缩小查询范围。"
+- If results contain monetary values, format them clearly (e.g. "¥12,999.00").
+- Use bullet points or a short table in text for readability.
+- End with a suggestion for next possible questions the user might ask.
 
 ## Key Rules
 - **ALWAYS call link_values BEFORE generating SQL.** User may say "male" but DB stores "Male".
@@ -83,6 +101,9 @@ class Agent:
 
     def run(self, question: str, clarification_callback=None) -> dict:
         self._clarification_callback = clarification_callback
+        import time as _time
+        _start_time = _time.time()
+        _timeout = 120  # 2 minutes max
 
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -91,10 +112,14 @@ class Agent:
 
         last_sql = None
         last_execution_result = None
+        schema_used = ""
         verification_attempts = 0
         max_verification_attempts = 3
 
         for iteration in range(1, self.max_iterations + 1):
+            if _time.time() - _start_time > _timeout:
+                logger.warning('Agent timed out after %.0fs', _time.time() - _start_time)
+                return {'success': False, 'sql': last_sql, 'result': None, 'error': f'Agent超时（{_timeout}秒）。API响应过慢，请检查网络或切换为本地模型。', 'iterations': iteration}
             try:
                 response = self.llm.chat(messages, tools=self.tools)
             except Exception as e:
@@ -103,7 +128,10 @@ class Agent:
                     "success": False,
                     "sql": last_sql,
                     "result": None,
-                    "error": f"LLM call failed: {str(e)}",
+                                        "error": f"LLM call failed: {str(e)}",
+                    "_trace": save_trace(question=question, sql=last_sql, schema_used=schema_used,
+                                         result_summary=None, success=False, error=str(e),
+                                         iterations=iteration),
                     "iterations": iteration,
                 }
 
@@ -112,6 +140,15 @@ class Agent:
             # Case 1: Final answer
             if msg.content and not msg.tool_calls:
                 logger.info("Agent finished at iteration %d.", iteration)
+                save_trace(
+                    question=question,
+                    sql=last_sql,
+                    schema_used=schema_used,
+                    result_summary=msg.content,
+                    success=True,
+                    error=None,
+                    iterations=iteration,
+                )
                 return {
                     "success": True,
                     "sql": last_sql,
@@ -144,12 +181,25 @@ class Agent:
                     else:
                         tool_result = self._execute_tool(tool_name, tool_args)
 
+                                        # Track schema used
+                    if tool_name in ("search_relevant_schema", "get_full_schema"):
+                        schema_used = str(tool_result)[:5000]
+
                     # Track last SQL
                     if tool_name in ("execute_sql", "validate_and_test_sql"):
                         last_sql = tool_args.get("sql")
 
                     # Track execution results
-                    if tool_name == "execute_sql" and tool_result.get("success"):
+                                        # --- Post-execution: inject summarization hint ---
+                    if tool_name == "execute_sql" and tool_result.get("success") and "rows" in tool_result:
+                        row_count = len(tool_result["rows"])
+                        cols = tool_result.get("columns", [])
+                        sample = tool_result["rows"][:3] if tool_result["rows"] else []
+                        tool_result["_summarize_hint"] = (
+                            f"查询返回了 {row_count} 条结果，列: {cols}。"
+                            f"请在最终回复中用中文总结这些数据，突出关键发现。"
+                            f"前3条样本: {sample}"
+                        )
                         last_execution_result = tool_result
 
                     # --- Self-Correction Loop ---
@@ -177,7 +227,16 @@ class Agent:
                             verification_attempts = 0  # reset on good result
 
                     # Auto-save successful executions
-                    if tool_name == "execute_sql" and tool_result.get("success"):
+                    # --- Post-execution: inject summarization hint ---
+                    if tool_name == "execute_sql" and tool_result.get("success") and "rows" in tool_result:
+                        row_count = len(tool_result["rows"])
+                        cols = tool_result.get("columns", [])
+                        sample = tool_result["rows"][:3] if tool_result["rows"] else []
+                        tool_result["_summarize_hint"] = (
+                            f"查询返回了 {row_count} 条结果，列: {cols}。"
+                            f"请在最终回复中用中文总结这些数据，突出关键发现。"
+                            f"前3条样本: {sample}"
+                        )
                         self.fewshot.add_example(question, tool_args.get("sql", ""))
 
                     messages.append({

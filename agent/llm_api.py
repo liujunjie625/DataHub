@@ -3,7 +3,7 @@ import logging
 import time
 import requests
 from openai import OpenAI, APITimeoutError, APIConnectionError
-from config import (
+from agent.config import (
     LLM_PROVIDER,
     DEEPSEEK_API_KEY,
     DEEPSEEK_BASE_URL,
@@ -16,8 +16,8 @@ from config import (
 
 logger = logging.getLogger(__name__)
 
-MAX_RETRIES = 3
-RETRY_BACKOFF = 1.5
+MAX_RETRIES = 2
+RETRY_BACKOFF = 1.0
 
 
 def _retry_call(fn, *args, max_retries=MAX_RETRIES, **kwargs):
@@ -51,7 +51,7 @@ class LLMAPI:
             self.client = OpenAI(
                 api_key=DEEPSEEK_API_KEY,
                 base_url=DEEPSEEK_BASE_URL,
-                timeout=httpx.Timeout(30.0, connect=10.0),
+                timeout=httpx.Timeout(15.0, connect=5.0),
                 max_retries=2,
             )
             self.model = DEEPSEEK_MODEL

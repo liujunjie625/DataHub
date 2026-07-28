@@ -1,9 +1,10 @@
 # database.py
 import logging
+import re
 from urllib.parse import quote_plus
 from sqlalchemy import create_engine, inspect, MetaData, text, func
 from sqlalchemy.exc import SQLAlchemyError
-from config import MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
+from agent.config import MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +161,43 @@ class Database:
     def _split_statements(sql):
         return [s.strip() for s in sql.split(';') if s.strip()]
 
+    
+    # ==================================================================
+    # SQL Safety Firewall
+    # ==================================================================
+
+    DANGEROUS_KEYWORDS = [
+        'DELETE', 'DROP', 'ALTER', 'TRUNCATE', 'CREATE', 'GRANT',
+        'REVOKE', 'RENAME', 'REPLACE',
+    ]
+
+    SAFE_DML = ['INSERT', 'UPDATE']  # allowed with warning
+
+    def check_sql_safety(self, sql):
+        """Check if SQL contains dangerous operations.
+        Returns (is_safe, warning_message)."""
+        sql_upper = sql.strip().upper()
+
+        for kw in self.DANGEROUS_KEYWORDS:
+            # Match as whole word at start or after whitespace/semicolon
+            if re.search(r'(?:^|\s|;)\s*' + kw + r'\s', sql_upper):
+                return False, f"安全拦截：禁止执行 {kw} 操作。仅允许 SELECT 查询。如需修改数据，请联系管理员。"
+
+        for kw in self.SAFE_DML:
+            if re.search(r'(?:^|\s|;)\s*' + kw + r'\s', sql_upper):
+                return True, (
+                    f"警告：检测到 {kw} 操作。仅允许 SELECT 查询。"
+                    f"如需写入数据，请确认后手动执行。"
+                )
+
+        return True, None
     def execute_sql(self, sql):
+        # --- SAFETY CHECK ---
+        is_safe, warning = self.check_sql_safety(sql)
+        if not is_safe:
+            logger.warning("SQL BLOCKED: %s", warning)
+            return {"success": False, "error": warning, "blocked": True}
+
         try:
             with self.engine.connect() as conn:
                 statements = self._split_statements(sql)
@@ -173,10 +210,15 @@ class Database:
                         if not all_columns:
                             all_columns = list(result.keys())
                 conn.commit()
+                result = {"success": True}
                 if all_rows:
-                    return {"success": True, "rows": all_rows, "columns": all_columns}
+                    result["rows"] = all_rows
+                    result["columns"] = all_columns
                 else:
-                    return {"success": True, "message": "Query executed successfully."}
+                    result["message"] = "Query executed successfully."
+                if warning:
+                    result["warning"] = warning
+                return result
         except SQLAlchemyError as e:
             logger.error(f"SQL execution error: {e}")
             return {"success": False, "error": str(e)}

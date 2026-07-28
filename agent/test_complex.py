@@ -1,12 +1,12 @@
 import sys, json, logging
 logging.basicConfig(level=logging.WARNING)
 
-from database import Database
-from llm_api import LLMAPI
-from dynamic_fewshot import DynamicFewShot
-from schema_linker import SchemaLinker
-from clarifier import Clarifier
-from agent import Agent
+from agent.database import database
+from agent.llm_api import LLMAPI
+from agent.dynamic_fewshot import DynamicFewShot
+from agent.schema_linker import SchemaLinker
+from agent.clarifier import clarifier
+from agent.agent import agent
 
 print("=" * 70)
 print("NL2SQL Agent - Complex Query Tests")

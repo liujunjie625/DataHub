@@ -8,7 +8,7 @@ import logging
 import time
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
-from config import EMBEDDING_MODEL, FEWSHOT_DATA_PATH
+from agent.config import EMBEDDING_MODEL, FEWSHOT_DATA_PATH
 
 logger = logging.getLogger(__name__)
 

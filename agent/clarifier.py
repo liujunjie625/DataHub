@@ -1,4 +1,4 @@
-﻿"""clarifier.py - Ambiguity detection and user clarification for NL2SQL.
+"""clarifier.py - Ambiguity detection and user clarification for NL2SQL.
 
 When a user's natural language query is ambiguous (e.g., "查询最高分" could mean
 the highest-scoring student, the highest course score, etc.), this module:
