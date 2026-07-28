@@ -1,0 +1,166 @@
+# dynamic_fewshot.py
+import os
+os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
+
+import json
+import logging
+import time
+import numpy as np
+from sklearn.metrics.pairwise import cosine_similarity
+from config import EMBEDDING_MODEL, FEWSHOT_DATA_PATH
+
+logger = logging.getLogger(__name__)
+
+_EMBEDDER = None
+_EMBEDDER_ERROR = None
+
+
+def _is_model_cached(model_name):
+    """Check if model weight files exist in local HF cache."""
+    cache_dir = os.environ.get(
+        "HF_HUB_CACHE",
+        os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "hub")
+    )
+    safe_name = "models--" + model_name.replace("/", "--")
+    model_dir = os.path.join(cache_dir, safe_name)
+    if os.path.isdir(model_dir):
+        for root, dirs, files in os.walk(model_dir):
+            for f in files:
+                if f.endswith((".safetensors", ".bin", ".msgpack", ".h5", ".ot")):
+                    return True
+    return False
+
+
+def get_embedder(model_name=None):
+    """Load SentenceTransformer - local cache first, online as fallback."""
+    global _EMBEDDER, _EMBEDDER_ERROR
+    if _EMBEDDER is not None:
+        return _EMBEDDER
+    if _EMBEDDER_ERROR is not None:
+        raise _EMBEDDER_ERROR
+
+    if model_name is None:
+        model_name = EMBEDDING_MODEL
+
+    # Strategy 1: Local cache (force offline before import)
+    if _is_model_cached(model_name):
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        try:
+            from sentence_transformers import SentenceTransformer
+            logger.info("Loading embedding model from local cache...")
+            _EMBEDDER = SentenceTransformer(model_name, local_files_only=True)
+            logger.info("Embedding model loaded (local).")
+            return _EMBEDDER
+        except Exception as e:
+            logger.warning("Local cache load failed: %s", e)
+        finally:
+            os.environ.pop("TRANSFORMERS_OFFLINE", None)
+            os.environ.pop("HF_HUB_OFFLINE", None)
+
+    # Strategy 2: Online download
+    os.environ.pop("TRANSFORMERS_OFFLINE", None)
+    os.environ.pop("HF_HUB_OFFLINE", None)
+
+    from sentence_transformers import SentenceTransformer
+
+    for attempt in range(1, 4):
+        try:
+            logger.info(
+                "Loading embedding model '%s' online (attempt %d/3)...",
+                model_name, attempt
+            )
+            _EMBEDDER = SentenceTransformer(model_name)
+            logger.info("Embedding model loaded (online).")
+            return _EMBEDDER
+        except Exception as e:
+            err_msg = str(e).lower()
+            is_network = any(
+                kw in err_msg for kw in (
+                    "10013", "access permissions", "closed",
+                    "name or service not known", "getaddrinfo",
+                    "name resolution", "connection", "timed out",
+                    "nodename", "dns", "temporary failure",
+                    "forbidden", "11004",
+                )
+            )
+            if is_network and attempt < 3:
+                time.sleep(2 ** attempt)
+            elif attempt == 3:
+                break
+
+    _EMBEDDER_ERROR = RuntimeError(
+        f"Failed to load '{model_name}'. "
+        "Network blocked and model not cached."
+    )
+    raise _EMBEDDER_ERROR
+
+
+class DynamicFewShot:
+    def __init__(self):
+        self.embedder = None
+        self.embedder_error = None
+        self.examples = []
+        self.question_embeddings = np.array([])
+
+        try:
+            self.embedder = get_embedder()
+        except Exception as e:
+            self.embedder_error = str(e)
+            logger.warning("Embedding model unavailable, few-shot disabled: %s", e)
+
+        self.examples = self._load_examples()
+
+        if self.embedder is not None and self.examples:
+            try:
+                self.question_embeddings = self.embedder.encode(
+                    [ex["question"] for ex in self.examples],
+                    convert_to_tensor=False
+                )
+            except Exception as e:
+                logger.warning("Failed to encode examples: %s", e)
+
+    def _load_examples(self):
+        try:
+            with open(FEWSHOT_DATA_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except FileNotFoundError:
+            logger.warning("Few-shot file not found: %s, using empty.", FEWSHOT_DATA_PATH)
+            return []
+        except json.JSONDecodeError:
+            logger.error("Invalid JSON in few-shot file.")
+            return []
+
+    def retrieve(self, question, top_k=3):
+        if not self.examples or self.embedder is None:
+            return []
+        try:
+            q_emb = self.embedder.encode([question], convert_to_tensor=False)
+            similarities = cosine_similarity(q_emb, self.question_embeddings)[0]
+            top_indices = np.argsort(similarities)[-top_k:][::-1]
+            return [self.examples[i] for i in top_indices]
+        except Exception as e:
+            logger.warning("Few-shot retrieval failed: %s", e)
+            return []
+
+    def add_example(self, question, sql, schema=""):
+        new_ex = {"question": question, "sql": sql, "schema": schema}
+        self.examples.append(new_ex)
+        if self.embedder is not None:
+            try:
+                new_emb = self.embedder.encode([question], convert_to_tensor=False)
+                if len(self.question_embeddings) == 0:
+                    self.question_embeddings = new_emb
+                else:
+                    self.question_embeddings = np.vstack(
+                        [self.question_embeddings, new_emb]
+                    )
+            except Exception as e:
+                logger.warning("Failed to encode new example: %s", e)
+        with open(FEWSHOT_DATA_PATH, "w", encoding="utf-8") as f:
+            json.dump(self.examples, f, ensure_ascii=False, indent=2)
+
+    @property
+    def is_ready(self) -> bool:
+        return self.embedder is not None
