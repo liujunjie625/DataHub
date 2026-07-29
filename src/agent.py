@@ -1,9 +1,9 @@
 # agent.py - ReAct Agent with decomposition + self-correction
 import json
 import logging
-from agent.tools import TOOL_DEFINITIONS, create_tool_map
-from agent.trace_logger import save_trace
-from agent.config import AGENT_MAX_ITERATIONS
+from src.tools import TOOL_DEFINITIONS, create_tool_map
+from src.trace_logger import save_trace
+from src.config import AGENT_MAX_ITERATIONS
 
 logger = logging.getLogger(__name__)
 

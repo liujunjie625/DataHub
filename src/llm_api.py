@@ -3,7 +3,7 @@ import logging
 import time
 import requests
 from openai import OpenAI, APITimeoutError, APIConnectionError
-from agent.config import (
+from src.config import (
     LLM_PROVIDER,
     DEEPSEEK_API_KEY,
     DEEPSEEK_BASE_URL,

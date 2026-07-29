@@ -9,12 +9,12 @@ Agent 自主调用工具（schema 搜索、歧义检测、SQL 验证执行等）
 """
 import sys
 import logging
-from agent.database import Database
-from agent.llm_api import LLMAPI
-from agent.dynamic_fewshot import DynamicFewShot
-from agent.schema_linker import SchemaLinker
-from agent.clarifier import Clarifier
-from agent.agent import Agent
+from src.database import Database
+from src.llm_api import LLMAPI
+from src.dynamic_fewshot import DynamicFewShot
+from src.schema_linker import SchemaLinker
+from src.clarifier import Clarifier
+from src.agent import Agent
 
 # 配置日志
 logging.basicConfig(

@@ -6,8 +6,8 @@ os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
 import logging
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
-from agent.config import TOP_K_TABLES, TOP_K_COLUMNS, SCHEMA_LINK_THRESHOLD
-from agent.dynamic_fewshot import get_embedder
+from src.config import TOP_K_TABLES, TOP_K_COLUMNS, SCHEMA_LINK_THRESHOLD
+from src.dynamic_fewshot import get_embedder
 
 logger = logging.getLogger(__name__)
 

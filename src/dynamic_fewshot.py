@@ -8,7 +8,7 @@ import logging
 import time
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
-from agent.config import EMBEDDING_MODEL, FEWSHOT_DATA_PATH
+from src.config import EMBEDDING_MODEL, FEWSHOT_DATA_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -98,14 +98,15 @@ def get_embedder(model_name=None):
 
 
 class DynamicFewShot:
-    def __init__(self):
+    def __init__(self, load_embedder=True):
         self.embedder = None
         self.embedder_error = None
         self.examples = []
         self.question_embeddings = np.array([])
 
         try:
-            self.embedder = get_embedder()
+            if load_embedder:
+                self.load_embedder()
         except Exception as e:
             self.embedder_error = str(e)
             logger.warning("Embedding model unavailable, few-shot disabled: %s", e)
@@ -120,6 +121,23 @@ class DynamicFewShot:
                 )
             except Exception as e:
                 logger.warning("Failed to encode examples: %s", e)
+
+
+    def load_embedder(self):
+        """Load embedding model. Safe to call multiple times."""
+        if self.embedder is not None:
+            return  # already loaded
+        try:
+            self.embedder = get_embedder()
+            if self.examples:
+                self.question_embeddings = self.embedder.encode(
+                    [ex["question"] for ex in self.examples],
+                    convert_to_tensor=False
+                )
+            logger.info("Embedding model loaded via lazy init.")
+        except Exception as e:
+            self.embedder_error = str(e)
+            logger.warning("Embedding model unavailable: %s", e)
 
     def _load_examples(self):
         try:

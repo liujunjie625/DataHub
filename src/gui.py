@@ -7,14 +7,14 @@ import logging
 import csv
 import json
 import time
-from agent.database import Database
-from agent.llm_api import LLMAPI
-from agent.dynamic_fewshot import DynamicFewShot
-from agent.schema_linker import SchemaLinker
-from agent.clarifier import Clarifier
-from agent.agent import Agent
-from agent.config import LLM_PROVIDER
-from agent.trace_logger import save_trace as trace_save, get_stats
+from src.database import Database
+from src.llm_api import LLMAPI
+from src.dynamic_fewshot import DynamicFewShot
+from src.schema_linker import SchemaLinker
+from src.clarifier import Clarifier
+from src.agent import Agent
+from src.config import LLM_PROVIDER
+from src.trace_logger import save_trace as trace_save, get_stats
 
 
 class TextHandler(logging.Handler):
@@ -64,8 +64,8 @@ class ChatBubbleFrame(ttk.Frame):
         if self.sql:
             sql_header = ttk.Frame(self)
             sql_header.pack(fill=tk.X, padx=8, pady=(8, 0))
-            self.sql_visible = tk.BooleanVar(value=False)
-            self.sql_toggle = ttk.Button(sql_header, text="📋 查看 SQL ▸",
+            self.sql_visible = tk.BooleanVar(value=True)
+            self.sql_toggle = ttk.Button(sql_header, text="📋 隐藏 SQL ▾",
                                          command=self._toggle_sql)
             self.sql_toggle.pack(side=tk.LEFT)
 
@@ -324,7 +324,7 @@ class Text2SQLGUI:
             self.db.connected = False
             self.db.connect_error = str(e)
 
-        self.fewshot = None
+        self.fewshot = DynamicFewShot(load_embedder=False)
         self.linker = None
         self._embedding_status = "loading"
 
@@ -334,13 +334,10 @@ class Text2SQLGUI:
     def _load_embedding(self):
         logging.info("正在后台加载语义模型……")
         try:
-            fewshot = DynamicFewShot()
-            self.fewshot = fewshot
-            self._embedding_status = "ready" if fewshot.is_ready else "degraded"
+            self.fewshot.load_embedder()
+            self._embedding_status = "ready" if self.fewshot.is_ready else "degraded"
         except Exception as e:
             self._embedding_status = "degraded"
-            self.fewshot = DynamicFewShot.__new__(DynamicFewShot)
-            self.fewshot.embedder = None
             self.fewshot.embedder_error = str(e)
         # After loading, refresh dynamic examples from the main thread
         self.root.after(0, self._refresh_dynamic_examples)
@@ -535,6 +532,7 @@ class Text2SQLGUI:
 
         # Disable send button
         self.send_btn.config(state='disabled', text='思考中...')
+        self.status_label.config(text='正在分析查询……', fg='#FF6F00')
         self.input_text.delete('1.0', tk.END)
 
         # Add to conversation memory
@@ -563,29 +561,49 @@ class Text2SQLGUI:
         lines.append(f"\n## 当前问题\n{current_question}")
         return "\n".join(lines)
 
+    AGENT_TIMEOUT = 120
+
     def _process(self, question, context):
-        """Background processing thread."""
-        try:
-            # If context exists, prepend it for the agent
-            agent_question = context if context else question
+        """Background processing thread with timeout."""
+        result_holder = {"result": None, "error": None}
 
-            agent = Agent(self.db, self.llm, self.linker, self.fewshot, self.clarifier)
+        def _run_agent():
+            try:
+                agent_question = context if context else question
+                agent = Agent(self.db, self.llm, self.linker, self.fewshot, self.clarifier)
 
-            def _gui_clarify(prompt, options):
-                answers = self._show_clarification_dialog([{
-                    "prompt": prompt, "options": options,
-                }])
-                return answers[0][1] if answers else None
+                def _gui_clarify(prompt, options):
+                    answers = self._show_clarification_dialog([{
+                        "prompt": prompt, "options": options,
+                    }])
+                    return answers[0][1] if answers else None
 
-            result = agent.run(agent_question, clarification_callback=_gui_clarify)
-            self.root.after(0, lambda: self._show_result(question, result))
+                result_holder["result"] = agent.run(agent_question, clarification_callback=_gui_clarify)
+            except Exception as e:
+                result_holder["error"] = str(e)
+                logging.error("处理异常: %s", e, exc_info=True)
 
-        except Exception as e:
-            logging.error("处理异常: %s", e, exc_info=True)
-            self.root.after(0, lambda: self._show_error(question, str(e)))
+        thread = threading.Thread(target=_run_agent, daemon=True)
+        thread.start()
+        thread.join(timeout=self.AGENT_TIMEOUT)
+
+        if thread.is_alive():
+            logging.error("Agent timed out after %d seconds", self.AGENT_TIMEOUT)
+            self.root.after(0, lambda: self._show_error(
+                question,
+                f"查询超时（>{self.AGENT_TIMEOUT}秒），请简化问题或检查网络连接。"
+            ))
+            return
+
+        if result_holder["error"]:
+            self.root.after(0, lambda: self._show_error(question, result_holder["error"]))
+            return
+
+        self.root.after(0, lambda: self._show_result(question, result_holder["result"]))
 
     def _show_result(self, question, result):
-        self.send_btn.config(state="normal", text="发送 Ctrl+Enter")
+        self.send_btn.config(state="normal", text="?? Ctrl+Enter")
+        self._update_status()
 
         if result["success"]:
             sql = result.get("sql", "")
@@ -598,7 +616,7 @@ class Text2SQLGUI:
                 if len(rows) == 0:
                     answer = "查询执行成功，但没有找到匹配的数据。\n可能原因：筛选条件过于严格，或数据库中暂无符合条件的数据。"
                 else:
-                    answer = f"查询完成！共找到 {len(rows)} 条结果。\n\n{self._summarize_rows(columns, rows)}"
+                    answer = f"查询完成！共找到 {len(rows)} 条结果。\n\n【SQL 语句】\n{sql}\n\n【查询结果】\n{self._summarize_rows(columns, rows)}"
             elif msg:
                 answer = msg[:500]
             else:
@@ -620,6 +638,7 @@ class Text2SQLGUI:
         self.input_text.focus_set()
 
     def _show_error(self, question, error):
+        self._update_status()
         self.send_btn.config(state='normal', text="发送 ⏎")
         answer = f"⚠️ 处理异常：{error}"
         self._add_bubble(question, "", answer, None, None)

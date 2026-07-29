@@ -7,5 +7,5 @@ set HF_ENDPOINT=https://hf-mirror.com
 echo.
 echo    NL2SQL Agent - GUI Mode
 echo.
-call D:\conda_store\envs\nl2sql\python.exe -m agent.gui
+call python -m src.gui
 pause

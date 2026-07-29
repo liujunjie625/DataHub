@@ -4,7 +4,7 @@ import re
 from urllib.parse import quote_plus
 from sqlalchemy import create_engine, inspect, MetaData, text, func
 from sqlalchemy.exc import SQLAlchemyError
-from agent.config import MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
+from src.config import MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
 
 logger = logging.getLogger(__name__)
 
