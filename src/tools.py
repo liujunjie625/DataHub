@@ -9,6 +9,20 @@ logger = logging.getLogger(__name__)
 # ====================================================================
 
 TOOL_DEFINITIONS = [
+    # --- Database discovery ---
+    {
+        "type": "function",
+        "function": {
+            "name": "list_databases",
+            "description": (
+                "List all available databases, their connection status, and the "
+                "tables each one contains. Use this FIRST when you need to know "
+                "which databases are available or when a user's question might "
+                "span multiple databases."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
     # --- Schema tools ---
     {
         "type": "function",
@@ -249,6 +263,18 @@ TOOL_DEFINITIONS = [
 def create_tool_map(db, linker, fewshot, clarifier):
     """Create {tool_name: callable} mapping."""
 
+    def _list_databases() -> dict:
+        db_list = db.list_databases()
+        return {
+            "databases": db_list,
+            "total": len(db_list),
+            "connected_count": sum(1 for d in db_list if d["connected"]),
+            "hint": (
+                "Tables are referenced as `database.table`. "
+                "When querying across databases, use fully qualified names."
+            ),
+        }
+
     def _search_relevant_schema(query: str) -> dict:
         linked = linker.link(query)
         return {"linked_schema": linked}
@@ -369,11 +395,11 @@ def create_tool_map(db, linker, fewshot, clarifier):
     def _execute_sql(sql: str) -> dict:
         result = db.execute_sql(sql)
         if result.get("success") and "rows" in result and result["rows"]:
-            if len(result["rows"]) > 100:
-                result["rows"] = result["rows"][:100]
+            # No truncation — return all rows.  The LLM sees everything.
+            if len(result["rows"]) > 2000:
                 result["truncated"] = True
                 result["truncated_message"] = (
-                    f"Results truncated. Showing first 100 of {len(result.get('rows', []))} rows."
+                    f"Result has {len(result['rows'])} rows — consider adding LIMIT."
                 )
         return result
 
@@ -407,6 +433,7 @@ def create_tool_map(db, linker, fewshot, clarifier):
         }
 
     return {
+        "list_databases": _list_databases,
         "search_relevant_schema": _search_relevant_schema,
         "get_full_schema": _get_full_schema,
         "link_values": _link_values,

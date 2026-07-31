@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-07-29T23:01:57.193822",
+  "question": "(feedback_update)",
+  "sql": "SELECT s.id AS 学号, s.name AS 姓名, c.name AS 课程, sc.score AS 当前成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE s.id = 2",
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": true,
+  "error": null,
+  "iterations": 0,
+  "feedback": "bad"
+}

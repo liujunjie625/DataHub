@@ -13,6 +13,11 @@ logger = logging.getLogger(__name__)
 
 
 class SchemaLinker:
+    """Semantic schema linker that works with a single :class:`Database` or
+    :class:`MultiDatabase`.  When multiple databases are present, table
+    names are stored as ``db.table`` and the linker can match across all
+    of them in one pass."""
+
     def __init__(self, db):
         self.db = db
         self.embedder = None
@@ -41,6 +46,8 @@ class SchemaLinker:
             except Exception:
                 cols = []
             self.column_map[table] = cols
+            # description includes db-qualified table name so the embedder
+            # can learn which database each table lives in
             desc = f"{table} {' '.join(cols)}" if cols else table
             self.table_descriptions.append(desc)
 
@@ -82,6 +89,7 @@ class SchemaLinker:
             linked_info = []
             for table in selected_tables:
                 cols = self.column_map.get(table, [])
+                # table is already "db.table" when using MultiDatabase
                 if cols and table in self.column_embeddings:
                     col_embs = self.column_embeddings[table]
                     col_sims = cosine_similarity(q_emb, col_embs)[0]

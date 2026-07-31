@@ -4,12 +4,25 @@ import re
 from urllib.parse import quote_plus
 from sqlalchemy import create_engine, inspect, MetaData, text, func
 from sqlalchemy.exc import SQLAlchemyError
-from src.config import MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
 
 logger = logging.getLogger(__name__)
 
+
+# ==================================================================
+# Single-database connection
+# ==================================================================
+
 class Database:
-    def __init__(self):
+    """Connection to a single MySQL database."""
+
+    def __init__(self, host="localhost", port="3306", user="root",
+                 password="", database="", name=None):
+        self.db_name = name or database   # logical alias for the agent
+        self.host = host
+        self.port = str(port)
+        self.user = user
+        self.password = password
+        self.database = database          # actual MySQL db name
         self.engine = self._create_engine()
         self.metadata = MetaData()
         self.connected = False
@@ -17,18 +30,23 @@ class Database:
         try:
             self.metadata.reflect(bind=self.engine)
             self.connected = True
-            logger.info("Database connected: MySQL")
+            logger.info("Database connected: %s (MySQL @ %s:%s/%s)",
+                        self.db_name, self.host, self.port, self.database)
         except SQLAlchemyError as e:
             self.connect_error = str(e)
-            logger.error(f"Database connection failed: {e}")
+            logger.error("Database [%s] connection failed: %s", self.db_name, e)
 
     def _create_engine(self):
         url = (
-            f"mysql+pymysql://{MYSQL_USER}:{quote_plus(MYSQL_PASSWORD)}"
-            f"@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}"
+            f"mysql+pymysql://{self.user}:{quote_plus(self.password)}"
+            f"@{self.host}:{self.port}/{self.database}"
             f"?charset=utf8mb4"
         )
-        return create_engine(url)
+        return create_engine(
+            url,
+            connect_args={"connect_timeout": 5},
+            pool_pre_ping=True,
+        )
 
     # ==================================================================
     # Schema Methods
@@ -290,3 +308,323 @@ class Database:
             "issues": issues,
             "suggestions": suggestions,
         }
+
+
+# ==================================================================
+# Multi-database manager
+# ==================================================================
+
+class MultiDatabase:
+    """Manages multiple :class:`Database` connections simultaneously.
+
+    Exposes the same core API as ``Database`` (schema, value search,
+    SQL execution, safety checks) so that tools and agents can treat
+    it as a drop-in replacement.  Methods that aggregate across
+    databases (schema, value search) prefix table names with the
+    database alias so the LLM can generate fully-qualified SQL
+    (``database.table``) when needed.
+
+    Instantiate with a list of config dicts (see
+    :func:`src.config.get_database_configs`)::
+
+        from src.config import DATABASES
+        mdb = MultiDatabase(DATABASES)
+    """
+
+    def __init__(self, configs=None):
+        self.databases = {}   # alias -> Database
+        self._db_list = []    # ordered list of Database instances
+        self.connected = False
+        self.connect_error = None
+
+        if configs is None:
+            # Backward-compatible fallback: use defaults from config
+            from src.config import DATABASES as _defaults
+            configs = _defaults
+
+        if not configs:
+            logger.warning("MultiDatabase: no database configs provided. "
+                           "Use the GUI connection dialog or set env vars "
+                           "(DATABASES / MYSQL_DATABASES / MYSQL_DATABASE).")
+
+        for cfg in configs:
+            db = Database(
+                host=cfg.get("host", "localhost"),
+                port=cfg.get("port", "3306"),
+                user=cfg.get("user", "root"),
+                password=cfg.get("password", ""),
+                database=cfg.get("database", ""),
+                name=cfg.get("name", cfg.get("database", "")),
+            )
+            self.databases[db.db_name] = db
+            self._db_list.append(db)
+
+        self.connected = any(db.connected for db in self._db_list)
+        if not self.connected:
+            errors = [
+                f"{db.db_name}: {db.connect_error}"
+                for db in self._db_list if db.connect_error
+            ]
+            self.connect_error = "; ".join(errors) if errors else "No databases configured."
+
+        if self.connected:
+            logger.info("MultiDatabase: %d/%d database(s) connected.",
+                        sum(1 for d in self._db_list if d.connected),
+                        len(self._db_list))
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    @property
+    def default_db(self) -> Database | None:
+        """Return the *first* connected database (convenience fallback)."""
+        for db in self._db_list:
+            if db.connected:
+                return db
+        return None
+
+    def get_database(self, name: str) -> Database | None:
+        """Look up a single :class:`Database` by its logical alias."""
+        return self.databases.get(name)
+
+    def _parse_table_ref(self, table_ref: str) -> tuple[str | None, str]:
+        """Split ``db.table`` → (db_alias, table_name)."""
+        if "." in table_ref:
+            parts = table_ref.split(".", 1)
+            if parts[0] in self.databases:
+                return parts[0], parts[1]
+        return None, table_ref
+
+    def _infer_database(self, sql: str) -> Database | None:
+        """Guess which database a SQL statement targets by scanning for
+        ``database.table`` references."""
+        matches = re.findall(
+            r'(?:FROM|JOIN|INTO|UPDATE|TABLE|INSERT\s+INTO)\s+`?(\w+)`?\.',
+            sql, re.IGNORECASE
+        )
+        if matches:
+            for name in matches:
+                db = self.databases.get(name)
+                if db and db.connected:
+                    return db
+        return None
+
+    # ------------------------------------------------------------------
+    # Introspection
+    # ------------------------------------------------------------------
+
+    def list_databases(self) -> list[dict]:
+        """Return summary of all configured databases."""
+        return [
+            {
+                "name": db.db_name,
+                "database": db.database,
+                "host": db.host,
+                "port": db.port,
+                "connected": db.connected,
+                "tables": db.get_table_names() if db.connected else [],
+                "error": db.connect_error if not db.connected else None,
+            }
+            for db in self._db_list
+        ]
+
+    # ------------------------------------------------------------------
+    # Schema (aggregated)
+    # ------------------------------------------------------------------
+
+    def get_schema_with_values(self, max_samples=10) -> str:
+        """Return schema from **all** databases, with ``database.`` prefix
+        on every table reference."""
+        parts = []
+        for db in self._db_list:
+            if not db.connected:
+                continue
+            schema = db.get_schema_with_values(max_samples)
+            schema = self._prefix_table_refs(schema, db.db_name)
+            parts.append(f"\n{'='*60}\n--- Database: {db.db_name} ({db.database})  "
+                         f"@{db.host}:{db.port}\n{'='*60}\n{schema}")
+        return "\n".join(parts) if parts else "No connected databases."
+
+    @staticmethod
+    def _prefix_table_refs(schema_text: str, db_name: str) -> str:
+        """Rewrite ``Table foo:`` → ``Table db.foo:`` in schema text."""
+        return re.sub(r'(?m)^Table (\w+):', f'Table {db_name}.\\1:', schema_text)
+
+    # ------------------------------------------------------------------
+    # Table / column listing (aggregated)
+    # ------------------------------------------------------------------
+
+    def get_table_names(self) -> list[str]:
+        """Return all tables across all databases as ``db.table``."""
+        result = []
+        for db in self._db_list:
+            if db.connected:
+                for t in db.get_table_names():
+                    result.append(f"{db.db_name}.{t}")
+        return result
+
+    def get_columns(self, table_ref: str) -> list[dict]:
+        """Return column metadata for *table_ref*.
+
+        *table_ref* may be ``db.table`` (preferred) or bare ``table``
+        (searched across all databases; first match wins).
+        """
+        db_alias, table_name = self._parse_table_ref(table_ref)
+        if db_alias:
+            db = self.databases.get(db_alias)
+            if db and db.connected:
+                return db.get_columns(table_name)
+            return []
+        # Bare name — search all databases
+        for db in self._db_list:
+            if not db.connected:
+                continue
+            try:
+                inspector = inspect(db.engine)
+                if table_name in inspector.get_table_names():
+                    return db.get_columns(table_name)
+            except Exception:
+                continue
+        return []
+
+    # ------------------------------------------------------------------
+    # Value linking (aggregated)
+    # ------------------------------------------------------------------
+
+    def search_values(self, keyword: str, max_results=10) -> list[dict]:
+        """Search across **all** connected databases."""
+        all_results = []
+        for db in self._db_list:
+            if not db.connected:
+                continue
+            for r in db.search_values(keyword, max_results):
+                r["database"] = db.db_name
+                all_results.append(r)
+        return all_results[:max_results]
+
+    def get_enum_values(self, table_ref: str, column_name: str) -> list[str]:
+        """Get distinct values for a column, resolving ``db.table`` refs."""
+        db_alias, table_name = self._parse_table_ref(table_ref)
+        if db_alias:
+            db = self.databases.get(db_alias)
+            return db.get_enum_values(table_name, column_name) if db else []
+        # Bare name — try each database
+        for db in self._db_list:
+            if not db.connected:
+                continue
+            vals = db.get_enum_values(table_ref, column_name)
+            if vals:
+                return vals
+        return []
+
+    # ------------------------------------------------------------------
+    # SQL execution (routed)
+    # ------------------------------------------------------------------
+
+    def execute_sql(self, sql: str) -> dict:
+        """Execute SQL, routing to the database inferred from table
+        references, falling back to :attr:`default_db`."""
+        target = self._infer_database(sql) or self.default_db
+        if target is None:
+            return {"success": False, "error": "No connected database available."}
+        return target.execute_sql(sql)
+
+    def test_sql(self, sql: str) -> tuple[bool, str | None]:
+        """Test SQL in a rolled-back transaction."""
+        target = self._infer_database(sql) or self.default_db
+        if target is None:
+            return False, "No connected database available."
+        return target.test_sql(sql)
+
+    def validate_sql_syntax(self, sql: str) -> tuple[bool, str | None]:
+        """Validate SQL syntax via EXPLAIN."""
+        target = self._infer_database(sql) or self.default_db
+        if target is None:
+            return False, "No connected database available."
+        return target.validate_sql_syntax(sql)
+
+    def check_result_quality(self, sql: str, rows: list, columns: list) -> dict:
+        """Delegate quality check to the default database."""
+        if self.default_db is None:
+            return {
+                "quality": "needs_review", "row_count": 0,
+                "issues": ["No database connection."],
+                "suggestions": ["Reconnect to a database first."],
+            }
+        return self.default_db.check_result_quality(sql, rows, columns)
+
+    # ------------------------------------------------------------------
+    # Safety (delegated to default db — same rules apply everywhere)
+    # ------------------------------------------------------------------
+
+    def check_sql_safety(self, sql: str) -> tuple[bool, str | None]:
+        """Forward safety check.  Rules are identical across databases."""
+        if self.default_db is None:
+            return False, "No connected database."
+        return self.default_db.check_sql_safety(sql)
+
+    DANGEROUS_KEYWORDS = Database.DANGEROUS_KEYWORDS
+    SAFE_DML = Database.SAFE_DML
+
+    # ------------------------------------------------------------------
+    # Factory: discover + connect to all databases on a server
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def discover_databases(host: str, port: str | int, user: str,
+                           password: str) -> list[str]:
+        """Connect to a MySQL **server** (no specific database) and return
+        every database name visible to *user*.
+
+        Databases named ``information_schema``, ``mysql``,
+        ``performance_schema``, and ``sys`` are filtered out by default
+        (they are MySQL internals).
+
+        Returns a plain list of database name strings.
+        """
+        url = (
+            f"mysql+pymysql://{user}:{quote_plus(password)}"
+            f"@{host}:{port}?charset=utf8mb4"
+        )
+        engine = create_engine(url, connect_args={"connect_timeout": 5})
+        try:
+            with engine.connect() as conn:
+                result = conn.execute(text("SHOW DATABASES"))
+                all_dbs = [row[0] for row in result.fetchall()]
+        finally:
+            engine.dispose()
+
+        # Filter out MySQL system databases
+        skip = {"information_schema", "mysql", "performance_schema", "sys"}
+        user_dbs = [db for db in all_dbs if db not in skip]
+        logger.info("Discovered %d user database(s) on %s:%s: %s",
+                    len(user_dbs), host, port, user_dbs)
+        return user_dbs
+
+    @classmethod
+    def from_server(cls, host: str, port: str | int, user: str,
+                    password: str, databases: list[str] | None = None):
+        """One-shot factory: discover databases on *host*, then connect to
+        all of them (or only those in *databases* if given).
+
+        Returns a ready-to-use :class:`MultiDatabase` instance.
+        """
+        if databases is None:
+            databases = cls.discover_databases(host, port, user, password)
+
+        if not databases:
+            logger.warning("No user databases found on %s:%s.", host, port)
+
+        configs = [
+            {
+                "name": db_name,
+                "host": host,
+                "port": str(port),
+                "user": user,
+                "password": password,
+                "database": db_name,
+            }
+            for db_name in databases
+        ]
+        return cls(configs)

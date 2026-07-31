@@ -9,7 +9,8 @@ Agent 自主调用工具（schema 搜索、歧义检测、SQL 验证执行等）
 """
 import sys
 import logging
-from src.database import Database
+from src.database import MultiDatabase
+from src.config import DATABASES
 from src.llm_api import LLMAPI
 from src.dynamic_fewshot import DynamicFewShot
 from src.schema_linker import SchemaLinker
@@ -58,7 +59,7 @@ def _cli_clarification_callback(prompt: str, options: list) -> str | None:
 def run_agent_query(question: str, db=None, llm=None, linker=None,
                     fewshot=None, clarifier=None):
     """运行一次 Agent 查询，返回结果 dict。"""
-    db = db or Database()
+    db = db or MultiDatabase(DATABASES)
     llm = llm or LLMAPI()
     linker = linker or SchemaLinker(db)
     fewshot = fewshot or DynamicFewShot()
@@ -98,7 +99,7 @@ def main():
         return
 
     # 交互模式
-    db = Database()
+    db = MultiDatabase(DATABASES)
     llm = LLMAPI()
     linker = SchemaLinker(db)
     fewshot = DynamicFewShot()
@@ -106,6 +107,7 @@ def main():
 
     print("\n" + "=" * 60)
     print("  NL2SQL Agent (ReAct)")
+    print(f"  Connected to {sum(1 for d in db.list_databases() if d['connected'])}/{len(db.databases)} database(s)")
     print("  Agent autonomously uses tools to understand schema,")
     print("  detect ambiguity, generate & validate SQL.")
     print("  Type quit/exit to quit")

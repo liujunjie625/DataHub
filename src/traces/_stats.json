@@ -1,7 +1,7 @@
 {
-  "total": 7,
-  "success": 7,
+  "total": 66,
+  "success": 66,
   "fail": 0,
-  "good": 0,
-  "bad": 0
+  "good": 1,
+  "bad": 16
 }

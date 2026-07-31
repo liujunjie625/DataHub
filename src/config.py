@@ -88,13 +88,94 @@ _patch_hf_for_network_resilience()
 
 
 # ============================================================
-# MySQL database config
+# MySQL database config (supports multiple databases)
 # ============================================================
+# Shared connection defaults (used when per-database config omits a field)
+# NOTE: Password is intentionally NOT hardcoded — set MYSQL_PASSWORD env var,
+#       use the DATABASES JSON config, or enter credentials in the GUI dialog.
 MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
 MYSQL_PORT = os.getenv("MYSQL_PORT", "3306")
 MYSQL_USER = os.getenv("MYSQL_USER", "root")
-MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "123456")
-MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "ecommerce_db")
+MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
+MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "")
+
+
+def get_database_configs():
+    """Build list of database configurations from environment.
+
+    Resolution order (first match wins):
+      1. ``DATABASES`` env var — full JSON array of per-database configs::
+
+           [{"name":"sales","host":"10.0.0.1","database":"sales_db"},
+            {"name":"hr","database":"hr_db"}]
+
+      2. ``MYSQL_DATABASES`` env var — comma-separated database names (same
+         server / same credentials)::
+
+           "student_course_db,orders_db,products_db"
+
+      3. ``MYSQL_DATABASE`` env var (or its default) — single-database mode
+         (full backward compatibility).
+
+    Each config dict supports these keys (all optional except ``database``):
+      - ``name``       — logical alias shown to the agent (defaults to ``database``)
+      - ``host``       — falls back to ``MYSQL_HOST``
+      - ``port``       — falls back to ``MYSQL_PORT``
+      - ``user``       — falls back to ``MYSQL_USER``
+      - ``password``   — falls back to ``MYSQL_PASSWORD``
+      - ``database``   — actual MySQL database name on the server
+    """
+    # Method 1: Full JSON config via DATABASES env var
+    db_json = os.getenv("DATABASES")
+    if db_json:
+        try:
+            import json as _json
+            configs = _json.loads(db_json)
+            for cfg in configs:
+                cfg.setdefault("name", cfg["database"])
+                cfg.setdefault("host", MYSQL_HOST)
+                cfg.setdefault("port", MYSQL_PORT)
+                cfg.setdefault("user", MYSQL_USER)
+                cfg.setdefault("password", MYSQL_PASSWORD)
+            return configs
+        except Exception:
+            pass  # fall through on parse errors
+
+    # Method 2: Comma-separated list of database names (same server)
+    db_list = os.getenv("MYSQL_DATABASES")
+    if db_list:
+        names = [n.strip() for n in db_list.split(",") if n.strip()]
+        return [
+            {
+                "name": name,
+                "host": MYSQL_HOST,
+                "port": MYSQL_PORT,
+                "user": MYSQL_USER,
+                "password": MYSQL_PASSWORD,
+                "database": name,
+            }
+            for name in names
+        ]
+
+    # Method 3: Single database from MYSQL_DATABASE env var (backward compatible)
+    if MYSQL_DATABASE:
+        return [
+            {
+                "name": MYSQL_DATABASE,
+                "host": MYSQL_HOST,
+                "port": MYSQL_PORT,
+                "user": MYSQL_USER,
+                "password": MYSQL_PASSWORD,
+                "database": MYSQL_DATABASE,
+            }
+        ]
+
+    # Nothing configured — return empty; GUI dialog or env vars are needed
+    return []
+
+
+# Resolved list of database configs used by the rest of the application
+DATABASES = get_database_configs()
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "deepseek")
 
@@ -112,7 +193,7 @@ OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "codellama:7b")
 
 TEMPERATURE = 0.1
-MAX_TOKENS = 512
+MAX_TOKENS = 4096
 
 EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
 FEWSHOT_DATA_PATH = os.path.join(os.path.dirname(__file__), "fewshot_examples.json")

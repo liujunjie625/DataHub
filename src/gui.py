@@ -1,169 +1,247 @@
 # gui.py
 import os
 import tkinter as tk
-from tkinter import ttk, messagebox, scrolledtext, filedialog
+from tkinter import ttk, messagebox, filedialog
 import threading
 import logging
 import csv
 import json
-import time
-from src.database import Database
+from src.database import Database, MultiDatabase
 from src.llm_api import LLMAPI
 from src.dynamic_fewshot import DynamicFewShot
 from src.schema_linker import SchemaLinker
 from src.clarifier import Clarifier
 from src.agent import Agent
 from src.config import LLM_PROVIDER
-from src.trace_logger import save_trace as trace_save, get_stats
 
 
 class TextHandler(logging.Handler):
-    def __init__(self, text_widget):
+    """Log handler that writes to a Tkinter Text widget, with noise filtering
+    and auto-grow behaviour so the widget stays tall enough to show all content
+    without an inner scrollbar."""
+
+    _NOISE_PATTERNS = [
+        "getaddrinfo failed",
+        "Retrying in",
+        "thrown while requesting HEAD",
+        "WinError 10013",
+    ]
+
+    def __init__(self, text_widget, gui=None):
         super().__init__()
         self.text_widget = text_widget
+        self.gui = gui
 
     def emit(self, record):
         msg = self.format(record)
-        self.text_widget.insert(tk.END, msg + '\n')
-        self.text_widget.see(tk.END)
+        if any(p in msg for p in self._NOISE_PATTERNS):
+            return
+        try:
+            self.text_widget.configure(state='normal')
+            self.text_widget.insert(tk.END, msg + '\n')
+            # Auto-grow: height = number of lines (min 4, max 30)
+            lines = int(self.text_widget.index('end-1c').split('.')[0])
+            self.text_widget.configure(height=min(max(lines, 4), 30))
+            self.text_widget.see(tk.END)
+            self.text_widget.configure(state='disabled')
+            # Update canvas scroll region so outer scroll sees the growth
+            if self.gui:
+                self.gui.chat_canvas.configure(
+                    scrollregion=self.gui.chat_canvas.bbox('all'))
+        except Exception:
+            pass
 
 
 # ============================================================================
-# ChatBubbleFrame - a single conversation turn
+# ResultCard — a single query result in the scroll area
 # ============================================================================
 
-class ChatBubbleFrame(ttk.Frame):
-    """One question+answer bubble in the conversation."""
-    def __init__(self, parent, question, sql, answer, rows, columns, index, on_feedback=None):
-        super().__init__(parent, style='Card.TFrame')
-        self.index = index
+class ResultCard(ttk.Frame):
+    """Shows one query's result: SQL + data table or text summary."""
+
+    def __init__(self, parent, question, sql, message, rows, columns):
+        super().__init__(parent)
         self.sql = sql
         self.rows = rows
         self.columns = columns
-        self.on_feedback = on_feedback
-        self.feedback_given = False
-        self._build(question, answer)
+        self._build(question, message)
 
-    def _build(self, question, answer):
-        # ---- Question bubble (right-aligned) ----
-        q_frame = ttk.Frame(self)
-        q_frame.pack(fill=tk.X, pady=(5, 2), padx=8)
+    def _build(self, question, message):
+        # ---- Question (compact) ----
+        q_frame = tk.Frame(self, bg='#E3F2FD')
+        q_frame.pack(fill=tk.X, padx=4, pady=(4, 0))
+        tk.Label(q_frame, text=question, font=('Microsoft YaHei', 10),
+                 fg='#0D47A1', bg='#E3F2FD', anchor='w', justify='left',
+                 wraplength=700, padx=10, pady=6).pack(fill=tk.X)
 
-        q_label = tk.Label(q_frame, text="💬 你", font=('Microsoft YaHei', 9, 'bold'),
-                           fg='#1565C0', anchor='w')
-        q_label.pack(anchor='w')
-
-        q_text = tk.Text(q_frame, height=2, font=('Microsoft YaHei', 11),
-                         wrap=tk.WORD, bg='#E3F2FD', fg='#0D47A1',
-                         relief='flat', padx=10, pady=8, bd=0)
-        q_text.insert('1.0', question)
-        q_text.config(state='disabled')
-        q_text.pack(fill=tk.X, pady=(2, 0))
-
-        # ---- SQL block (collapsible) ----
+        # ---- SQL (one line, copyable) ----
         if self.sql:
-            sql_header = ttk.Frame(self)
-            sql_header.pack(fill=tk.X, padx=8, pady=(8, 0))
-            self.sql_visible = tk.BooleanVar(value=True)
-            self.sql_toggle = ttk.Button(sql_header, text="📋 隐藏 SQL ▾",
-                                         command=self._toggle_sql)
-            self.sql_toggle.pack(side=tk.LEFT)
+            sql_frame = tk.Frame(self, bg='#FFF8E1')
+            sql_frame.pack(fill=tk.X, padx=4)
+            sql_row = tk.Frame(sql_frame, bg='#FFF8E1')
+            sql_row.pack(fill=tk.X, padx=8, pady=4)
+            sql_text = self.sql.replace('\n', ' ').strip()
+            if len(sql_text) > 120:
+                sql_text = sql_text[:117] + '...'
+            tk.Label(sql_row, text=f"SQL: {sql_text}",
+                     font=('Consolas', 9), fg='#795548', bg='#FFF8E1',
+                     anchor='w').pack(side=tk.LEFT)
+            tk.Button(sql_row, text="复制", font=('Microsoft YaHei', 7),
+                      relief='flat', bg='#FFE0B2', cursor='hand2',
+                      command=lambda: self._copy(self.sql)).pack(side=tk.RIGHT)
 
-            copy_btn = ttk.Button(sql_header, text="复制",
-                                  command=self._copy_sql)
-            copy_btn.pack(side=tk.RIGHT)
-
-            self.sql_frame = ttk.Frame(self)
-            self.sql_text_widget = tk.Text(self.sql_frame, height=4,
-                                           font=('Consolas', 10),
-                                           bg='#FFF8E1', fg='#333',
-                                           relief='flat', padx=10, pady=8, bd=0)
-            self.sql_text_widget.insert('1.0', self.sql)
-            self.sql_text_widget.config(state='disabled')
-
-        # ---- Answer text ----
-        ans_frame = ttk.Frame(self)
-        ans_frame.pack(fill=tk.X, pady=(8, 2), padx=8)
-
-        ans_label = tk.Label(ans_frame, text="🤖 助手", font=('Microsoft YaHei', 9, 'bold'),
-                             fg='#2E7D32', anchor='w')
-        ans_label.pack(anchor='w')
-
-        ans_text = tk.Text(ans_frame, height=3, font=('Microsoft YaHei', 11),
-                        wrap=tk.WORD, bg='#E8F5E9', fg='#1B5E20',
-                        relief='flat', padx=10, pady=8, bd=0)
-        ans_text.insert('1.0', answer)
-        ans_text.config(state='disabled')
-        ans_text.pack(fill=tk.X, pady=(2, 0))
-
-        # ---- Feedback buttons ----
-        fb_frame = ttk.Frame(self)
-        fb_frame.pack(fill=tk.X, padx=8, pady=(4, 0))
-
-        ttk.Label(fb_frame, text="这个回答有帮助吗？",
-                font=('Microsoft YaHei', 8), foreground='#999').pack(side=tk.LEFT, padx=(0, 8))
-
-        self.good_btn = tk.Button(fb_frame, text="👍 有帮助", font=('Microsoft YaHei', 8),
-                                bg='#E8F5E9', fg='#2E7D32', relief='flat', padx=8, pady=2,
-                                  cursor='hand2', command=lambda: self._feedback("good"))
-        self.good_btn.pack(side=tk.LEFT, padx=2)
-
-        self.bad_btn = tk.Button(fb_frame, text="👎 需要改进", font=('Microsoft YaHei', 8),
-                                 bg='#FFEBEE', fg='#C62828', relief='flat', padx=8, pady=2,
-                                 cursor='hand2', command=lambda: self._feedback("bad"))
-        self.bad_btn.pack(side=tk.LEFT, padx=2)
-
-        # ---- Data table (if rows exist) ----
-        if self.rows and self.columns:
+        # ---- Result content ----
+        if self.rows is not None and self.columns is not None and len(self.rows) > 0:
             self._build_table()
+        else:
+            # Text-only result
+            msg_frame = tk.Frame(self, bg='#E8F5E9')
+            msg_frame.pack(fill=tk.X, padx=4)
+            msg_text = tk.Text(msg_frame, height=min(message.count('\n') + 3, 20),
+                               font=('Microsoft YaHei', 10),
+                               bg='#E8F5E9', fg='#1B5E20',
+                               relief='flat', padx=10, pady=8, wrap=tk.WORD)
+            msg_text.insert('1.0', message)
+            msg_text.config(state='disabled')
+            msg_text.pack(fill=tk.X)
 
         # ---- Separator ----
-        sep = ttk.Separator(self, orient='horizontal')
-        sep.pack(fill=tk.X, padx=8, pady=(8, 4))
+        ttk.Separator(self, orient='horizontal').pack(fill=tk.X, padx=4, pady=(6, 2))
 
     def _build_table(self):
-        table_frame = ttk.Frame(self)
-        table_frame.pack(fill=tk.X, padx=8, pady=(5, 0))
+        table_outer = tk.Frame(self, bg='#E8F5E9')
+        table_outer.pack(fill=tk.X, padx=4)
 
-        tree = ttk.Treeview(table_frame, show='headings', height=min(len(self.rows), 8))
-        tree['columns'] = [str(c) for c in self.columns]
+        # Header with stats
+        hdr = tk.Frame(table_outer, bg='#E8F5E9')
+        hdr.pack(fill=tk.X, padx=8, pady=(4, 0))
+        tk.Label(hdr, text=f"结果：{len(self.rows)} 条记录",
+                 font=('Microsoft YaHei', 9, 'bold'),
+                 fg='#2E7D32', bg='#E8F5E9').pack(side=tk.LEFT)
+        btn_frame = tk.Frame(hdr, bg='#E8F5E9')
+        btn_frame.pack(side=tk.RIGHT)
+        tk.Button(btn_frame, text="🔍 放大", font=('Microsoft YaHei', 8),
+                  relief='flat', bg='#C8E6C9', cursor='hand2', padx=6,
+                  command=self._zoom_table).pack(side=tk.RIGHT, padx=2)
+        tk.Button(btn_frame, text="📥 导出", font=('Microsoft YaHei', 8),
+                  relief='flat', bg='#C8E6C9', cursor='hand2', padx=6,
+                  command=self._export).pack(side=tk.RIGHT, padx=2)
+
+        # Treeview — show ALL rows, scrollable
+        tree_frame = tk.Frame(table_outer, bg='white')
+        tree_frame.pack(fill=tk.X, padx=8, pady=4)
+        visible = min(len(self.rows), 20)
+        self.tree = ttk.Treeview(tree_frame, show='headings', height=visible)
+        self.tree['columns'] = [str(c) for c in self.columns]
         for col in self.columns:
-            tree.heading(col, text=str(col))
-            tree.column(col, width=100, anchor='center')
-        for row in self.rows[:50]:
-            tree.insert('', tk.END, values=[str(v) for v in row])
-        tree.pack(fill=tk.X)
+            self.tree.heading(col, text=str(col))
+            self.tree.column(col, width=100, anchor='center')
+        for row in self.rows:
+            self.tree.insert('', tk.END, values=[str(v) for v in row])
+        self.tree.pack(fill=tk.X)
 
-        if len(self.rows) > 50:
-            hint = ttk.Label(table_frame,
-                             text=f"（仅显示前50条，共{len(self.rows)}条结果）",
-                             font=('Microsoft YaHei', 8), foreground='gray')
-            hint.pack(anchor='e')
+    def _copy(self, text):
+        self.winfo_toplevel().clipboard_clear()
+        self.winfo_toplevel().clipboard_append(text)
 
-    def _toggle_sql(self):
-        if self.sql_visible.get():
-            self.sql_frame.pack_forget()
-            self.sql_toggle.config(text="📋 查看 SQL ▸")
-            self.sql_visible.set(False)
-        else:
-            self.sql_frame.pack(fill=tk.X, padx=8, pady=(2, 0))
-            self.sql_text_widget.pack(fill=tk.X)
-            self.sql_toggle.config(text="📋 隐藏 SQL ▾")
-            self.sql_visible.set(True)
+    def _export(self):
+        from tkinter import filedialog
+        import csv as _csv
+        fp = filedialog.asksaveasfilename(
+            parent=self, defaultextension=".csv",
+            filetypes=[("CSV 文件", "*.csv")]
+        )
+        if fp:
+            with open(fp, 'w', newline='', encoding='utf-8-sig') as f:
+                w = _csv.writer(f)
+                w.writerow(list(self.columns))
+                for row in self.rows:
+                    w.writerow(row)
+            messagebox.showinfo("提示", f"已导出到 {fp}", parent=self)
 
-    def _feedback(self, rating):
-        if self.feedback_given:
-            return
-        self.feedback_given = True
-        self.good_btn.config(state='disabled', text='✓ 已反馈')
-        self.bad_btn.config(state='disabled', text='✓ 已反馈')
-        if self.on_feedback:
-            self.on_feedback(self.index, rating)
+    def _zoom_table(self):
+        popup = tk.Toplevel(self)
+        popup.title(f"查询结果 — {len(self.rows)} 条 · {len(self.columns)} 列")
+        popup.transient(self.winfo_toplevel())
 
-    def _copy_sql(self):
-        if self.sql:
-            self.winfo_toplevel().clipboard_clear()
-            self.winfo_toplevel().clipboard_append(self.sql)
+        # Toolbar
+        toolbar = ttk.Frame(popup, padding=(8, 6))
+        toolbar.pack(fill=tk.X)
+        ttk.Label(toolbar, text=f"共 {len(self.rows)} 条记录，{len(self.columns)} 列",
+                  font=('Microsoft YaHei', 10, 'bold')).pack(side=tk.LEFT)
+        btn_bar = ttk.Frame(toolbar)
+        btn_bar.pack(side=tk.RIGHT)
+        tk.Button(btn_bar, text="📥 导出 CSV", command=self._export,
+                  font=('Microsoft YaHei', 9), relief='flat',
+                  bg='#E8F5E9', fg='#2E7D32', cursor='hand2',
+                  padx=10, pady=2).pack(side=tk.RIGHT, padx=2)
+        tk.Button(btn_bar, text="✕ 关闭 (Esc)", command=popup.destroy,
+                  font=('Microsoft YaHei', 9), relief='flat',
+                  bg='#EEEEEE', cursor='hand2', padx=10, pady=2).pack(side=tk.RIGHT)
+
+        # ── Build fixed-width table ──
+        col_strs = [str(c) for c in self.columns]
+        # Collect ALL values as strings (header + every data cell)
+        all_vals = [col_strs]  # header row
+        for row in self.rows:
+            all_vals.append([str(v) for v in row])
+
+        # Compute max display width per column (double-width for CJK)
+        def _disp_width(s):
+            w = 0
+            for ch in s:
+                w += 2 if '一' <= ch <= '鿿' or '　' <= ch <= '〿' else 1
+            return w
+
+        col_widths = []
+        for ci in range(len(col_strs)):
+            mw = max(_disp_width(row[ci]) for row in all_vals)
+            col_widths.append(mw + 3)  # padding
+
+        # Format rows with fixed-width padding
+        lines = []
+        for row_vals in all_vals:
+            cells = []
+            for ci, val in enumerate(row_vals):
+                w = _disp_width(val)
+                pad = col_widths[ci] - w
+                cells.append(val + ' ' * max(pad, 0))
+            lines.append(''.join(cells))
+
+        # Insert separator after header
+        sep = ''.join('─' * cw for cw in col_widths)
+        lines.insert(1, sep)
+
+        table_text = tk.Text(popup, font=('Consolas', 11),
+                             bg='white', fg='#333',
+                             relief='flat', padx=12, pady=12,
+                             wrap=tk.NONE)
+        table_text.insert('1.0', '\n'.join(lines))
+        # Bold the header row
+        table_text.tag_add('header', '1.0', '2.0')
+        table_text.tag_configure('header', font=('Consolas', 11, 'bold'),
+                                 foreground='#1565C0')
+        table_text.config(state='disabled')
+
+        # Scrollbars
+        vsb = ttk.Scrollbar(popup, orient='vertical', command=table_text.yview)
+        hsb = ttk.Scrollbar(popup, orient='horizontal', command=table_text.xview)
+        table_text.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+
+        table_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(8, 0), pady=(0, 4))
+        vsb.pack(side=tk.RIGHT, fill=tk.Y, pady=(0, 4))
+        hsb.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
+
+        # Keyboard shortcuts
+        popup.bind('<Escape>', lambda e: popup.destroy())
+
+        # ── Full-screen ──
+        try:
+            popup.state('zoomed')  # Windows maximize
+        except Exception:
+            sw = popup.winfo_screenwidth()
+            sh = popup.winfo_screenheight()
+            popup.geometry(f"{sw}x{sh}+0+0")
 
 
 # ============================================================================
@@ -179,9 +257,7 @@ class Text2SQLGUI:
         root.configure(bg='#FAFAFA')
 
         # Conversation memory
-        self.conversation = []  # list of {role, content}
-        self.chat_bubbles = []  # ChatBubbleFrame instances
-        self.chat_index = 0
+        self.result_cards = []  # ResultCard instances for current session
 
         # Settings
         self.history_file = os.path.join(os.path.dirname(__file__), "query_history.json")
@@ -195,7 +271,6 @@ class Text2SQLGUI:
         self._update_status()
 
         # Bindings
-        self.root.bind('<Control-Return>', lambda e: self._send_message())
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # Focus input
@@ -262,6 +337,33 @@ class Text2SQLGUI:
         # Welcome message
         self._add_welcome()
 
+        # ---- Thinking log inside chat scroll area (auto-grows, no inner scroll) ----
+        self.think_container = ttk.LabelFrame(self.chat_frame, text="💭 助手思考过程",
+                                               padding=(4, 2))
+        self.thinking_text = tk.Text(self.think_container, height=4,
+                                     font=('Consolas', 9),
+                                     bg='#263238', fg='#A5D6A7',
+                                     relief='flat', padx=6, pady=4,
+                                     state='disabled', wrap=tk.WORD)
+        self.thinking_text.pack(fill=tk.X)
+        self.think_visible = True
+
+        def _toggle_think():
+            if self.think_visible:
+                self.think_container.pack_forget()
+                self.think_visible = False
+            else:
+                self._show_think_panel()
+                self.think_visible = True
+
+        self.think_btn = tk.Button(self.think_container, text="▾ 收起",
+                                   font=('Microsoft YaHei', 7),
+                                   fg='#888', bg='#263238', relief='flat',
+                                   cursor='hand2', command=_toggle_think)
+        # Pack think_container at the bottom of chat_frame
+        self.think_container.pack(fill=tk.X, padx=2, pady=(4, 0))
+        self.think_btn.place(relx=1.0, x=-50, y=2, anchor='ne')
+
         # ---- Bottom input area ----
         bottom = ttk.Frame(self.root, padding=(8, 4))
         bottom.pack(fill=tk.X)
@@ -298,38 +400,60 @@ class Text2SQLGUI:
                                   relief='solid', bd=1, padx=10, pady=6)
         self.input_text.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        self.send_btn = tk.Button(input_row, text="发送 ⏎", font=('Microsoft YaHei', 11, 'bold'),
+        # Enter to send, Shift+Enter for newline
+        def _on_return(event):
+            self._send_message()
+            return 'break'  # suppress default newline
+
+        def _on_shift_return(event):
+            self.input_text.insert(tk.INSERT, '\n')
+            return 'break'
+
+        self.input_text.bind('<Return>', _on_return)
+        self.input_text.bind('<Shift-Return>', _on_shift_return)
+
+        self.send_btn = tk.Button(input_row, text="发送", font=('Microsoft YaHei', 11, 'bold'),
                                   bg='#1A237E', fg='white', padx=16, pady=4,
                                   relief='flat', cursor='hand2',
                                   command=self._send_message)
         self.send_btn.pack(side=tk.RIGHT, padx=(6, 0))
 
-        # ---- Collapsible log at very bottom ----
-        self.log_frame = ttk.Frame(self.root)
-        self.log_visible = False
-
-        self.log_toggle = ttk.Button(bottom, text="📋 调试日志 ▸",
-                                     command=self._toggle_log)
-        self.log_toggle.pack(side=tk.LEFT, pady=(4, 0))
-
     def _init_backend(self):
+        """Non-blocking backend init.  LLM / clarifier / fewshot init
+        immediately.  Embedding model and database connection are deferred
+        until after the user connects, to avoid GIL contention freezing
+        the Tkinter event loop on Windows."""
+        self.db = None
         self.llm = LLMAPI()
         self.clarifier = Clarifier(self.llm)
-
-        try:
-            self.db = Database()
-        except Exception as e:
-            logging.error("数据库初始化失败: %s", e)
-            self.db = Database.__new__(Database)
-            self.db.connected = False
-            self.db.connect_error = str(e)
-
         self.fewshot = DynamicFewShot(load_embedder=False)
         self.linker = None
-        self._embedding_status = "loading"
+        self._embedding_status = "idle"      # not loading yet
 
-        threading.Thread(target=self._load_embedding, daemon=True).start()
-        self._poll_embedding()
+        # Schedule connection dialog AFTER mainloop has started
+        self.root.after(300, self._connect_databases)
+
+    def _connect_databases(self):
+        """Show the connection dialog (non-blocking, callback-driven)."""
+
+        def _on_done(mdb):
+            if mdb is not None:
+                self.db = mdb
+                threading.Thread(target=self._reload_linker, daemon=True).start()
+                self._update_status()
+                self._refresh_dynamic_examples()
+                db_count = sum(1 for d in self.db.list_databases() if d['connected'])
+                logging.info("已连接 %d 个数据库", db_count)
+                # Start embedding model loading AFTER connection,
+                # so it doesn't compete with Tkinter for the GIL during startup
+                if self._embedding_status == "idle":
+                    self._embedding_status = "loading"
+                    threading.Thread(target=self._load_embedding, daemon=True).start()
+                    self._poll_embedding()
+            else:
+                self._update_status()
+
+        self._show_connection_dialog(_on_done)
 
     def _load_embedding(self):
         logging.info("正在后台加载语义模型……")
@@ -362,6 +486,8 @@ class Text2SQLGUI:
                             "  • 检索相关的数据库表和字段\n"
                             "  • 生成并验证 SQL 语句\n"
                             "  • 展示查询结果\n\n"
+                            "🔄 支持同时连接多个数据库，自动发现 MySQL 服务器上所有库。\n"
+                            "🔗 跨库查询：在问题中提及不同库的表，我会自动处理跨库 JOIN。\n\n"
                             "支持连续对话，可以基于上一轮的查询结果继续追问。",
                        font=('Microsoft YaHei', 11),
                        fg='#555', bg='#FAFAFA', justify='left')
@@ -384,14 +510,9 @@ class Text2SQLGUI:
     # ==================================================================
 
     def _setup_logging(self):
-        self.log_text = scrolledtext.ScrolledText(
-            self.log_frame, height=6, font=('Consolas', 9),
-            bg='#263238', fg='#ECEFF1', relief='flat'
-        )
-
         root_logger = logging.getLogger()
         root_logger.handlers.clear()
-        handler = TextHandler(self.log_text)
+        handler = TextHandler(self.thinking_text, self)
         handler.setFormatter(logging.Formatter(
             '%(asctime)s [%(levelname)s] %(message)s',
             datefmt='%H:%M:%S'
@@ -399,15 +520,12 @@ class Text2SQLGUI:
         root_logger.addHandler(handler)
         root_logger.setLevel(logging.INFO)
 
-    def _toggle_log(self):
-        if self.log_visible:
-            self.log_frame.pack_forget()
-            self.log_toggle.config(text="📋 调试日志 ▸")
-        else:
-            self.log_frame.pack(fill=tk.X, side=tk.BOTTOM, padx=5, pady=(0, 5))
-            self.log_text.pack(fill=tk.BOTH)
-            self.log_toggle.config(text="📋 调试日志 ▾")
-        self.log_visible = not self.log_visible
+    def _show_think_panel(self):
+        """Re-pack the thinking panel at the bottom of chat_frame."""
+        self.think_container.pack(fill=tk.X, padx=2, pady=(4, 0))
+        self.think_btn.place(relx=1.0, x=-50, y=2, anchor='ne')
+        # Force canvas to update scroll region
+        self.chat_canvas.configure(scrollregion=self.chat_canvas.bbox('all'))
 
     # ==================================================================
     # Actions
@@ -416,13 +534,27 @@ class Text2SQLGUI:
     def _update_status(self):
         model = self.model_var.get()
         base = "本地 Ollama" if model == 'ollama' else "DeepSeek 云端"
-        if self._embedding_status == "loading":
+        # Database info
+        if self.db is None:
+            db_info = " | ⚠️ 未连接数据库"
+        elif hasattr(self.db, 'list_databases'):
+            connected = sum(1 for d in self.db.list_databases() if d['connected'])
+            total = len(self.db.databases)
+            db_info = f" | 🗄️ {connected}/{total} 个数据库"
+        elif self.db.connected:
+            db_info = " | 🗄️ 已连接"
+        else:
+            db_info = " | ⚠️ 数据库未连接"
+        # Embedding info
+        if self._embedding_status == "idle":
+            extra = ""
+        elif self._embedding_status == "loading":
             extra = " | 语义模型加载中……"
         elif self._embedding_status == "degraded":
             extra = " | 语义功能已降级"
         else:
             extra = ""
-        self.status_label.config(text=f"{base}{extra}")
+        self.status_label.config(text=f"{base}{db_info}{extra}")
 
     def _switch_model(self, event=None):
         model = self.model_var.get()
@@ -457,7 +589,10 @@ class Text2SQLGUI:
         """Analyze database and generate relevant example questions."""
         questions = []
         try:
-            tables = self.db.get_table_names() if hasattr(self.db, 'connected') and self.db.connected else []
+            if self.db is not None and self.db.connected:
+                tables = self.db.get_table_names()
+            else:
+                tables = []
         except Exception:
             tables = []
 
@@ -495,25 +630,307 @@ class Text2SQLGUI:
         return questions[:6]
 
     def _clear_chat(self):
-        for bubble in self.chat_bubbles:
-            bubble.destroy()
-        self.chat_bubbles.clear()
-        self.conversation.clear()
-        self.chat_index = 0
+        for card in self.result_cards:
+            card.destroy()
+        self.result_cards.clear()
         self._add_welcome()
+        # Re-pack thinking panel at bottom
+        if self.think_visible:
+            self.think_container.pack_forget()
+            self.think_container.pack(fill=tk.X, padx=2, pady=(4, 0))
+        # Clear thinking log
+        self.thinking_text.configure(state='normal')
+        self.thinking_text.delete('1.0', tk.END)
+        self.thinking_text.configure(height=4, state='disabled')
         logging.info("对话已清空")
 
     def _reset_db(self):
-        if messagebox.askyesno("确认", "重新连接 MySQL 数据库？"):
-            try:
-                self.db = Database()
-            except Exception as e:
-                messagebox.showerror("错误", f"数据库连接失败：{e}")
+        if not messagebox.askyesno("确认", "重新连接 MySQL 数据库？"):
+            return
+
+        def _on_done(mdb):
+            if mdb is not None:
+                self.db = mdb
+                threading.Thread(target=self._reload_linker, daemon=True).start()
+                self.clarifier = Clarifier(self.llm)
+                self._update_status()
+                self._refresh_dynamic_examples()
+                db_count = sum(1 for d in self.db.list_databases() if d['connected'])
+                logging.info("数据库已重新连接：%d 个数据库", db_count)
+
+        self._show_connection_dialog(_on_done)
+
+    def _show_connection_dialog(self, callback):
+        """Show a database connection dialog (non-blocking, callback-driven).
+
+        ``callback(mdb)`` is called with a :class:`MultiDatabase` on success
+        or ``None`` on cancel.  The dialog manages its own lifecycle — no
+        ``wait_window()``, no thread blocking.
+        """
+        result_holder = {"mdb": None}
+        finished = {"flag": False}  # guard against double-callback
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("连接 MySQL 数据库")
+        dialog.geometry("560x500")
+        dialog.resizable(False, False)
+        dialog.transient(self.root)
+        dialog.focus_set()  # use focus instead of grab to avoid freeze
+
+        dialog.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - 560) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - 500) // 2
+        dialog.geometry(f"+{x}+{y}")
+
+        # Track discovered databases
+        discovered = {"dbs": [], "check_vars": {}, "error": None}
+
+        # ---- Header ----
+        header = tk.Label(dialog,
+                          text="🔗  连接 MySQL 数据库\n"
+                               "输入连接信息，自动发现服务器上的所有数据库",
+                          font=('Microsoft YaHei', 12, 'bold'),
+                          fg='#1A237E', pady=10)
+        header.pack(fill=tk.X, padx=20)
+
+        # ---- Connection fields ----
+        fields_frame = ttk.LabelFrame(dialog, text="连接参数", padding=(12, 8))
+        fields_frame.pack(fill=tk.X, padx=20, pady=(4, 8))
+
+        row1 = ttk.Frame(fields_frame)
+        row1.pack(fill=tk.X, pady=2)
+        ttk.Label(row1, text="主机地址", width=10).pack(side=tk.LEFT)
+        host_var = tk.StringVar(value="localhost")
+        ttk.Entry(row1, textvariable=host_var, width=20).pack(side=tk.LEFT, padx=(4, 16))
+
+        ttk.Label(row1, text="端口", width=6).pack(side=tk.LEFT)
+        port_var = tk.StringVar(value="3306")
+        ttk.Entry(row1, textvariable=port_var, width=8).pack(side=tk.LEFT, padx=(4, 0))
+
+        row2 = ttk.Frame(fields_frame)
+        row2.pack(fill=tk.X, pady=2)
+        ttk.Label(row2, text="用户名", width=10).pack(side=tk.LEFT)
+        user_var = tk.StringVar(value="root")
+        ttk.Entry(row2, textvariable=user_var, width=20).pack(side=tk.LEFT, padx=(4, 16))
+
+        ttk.Label(row2, text="密码", width=6).pack(side=tk.LEFT)
+        pwd_var = tk.StringVar(value="")
+        pwd_entry = ttk.Entry(row2, textvariable=pwd_var, width=20, show="●")
+        pwd_entry.pack(side=tk.LEFT, padx=(4, 0))
+
+        def _clean_pwd():
+            """Strip whitespace + remove invisible unicode garbage from copy-paste."""
+            raw = pwd_var.get()
+            # Remove all invisible/control characters except normal space
+            cleaned = ''.join(c for c in raw if c.isprintable() or c == ' ')
+            return cleaned.strip()
+
+        # Show password checkbox
+        show_pwd_var = tk.BooleanVar(value=False)
+
+        def _toggle_pwd():
+            pwd_entry.config(show="" if show_pwd_var.get() else "●")
+
+        ttk.Checkbutton(row2, text="显示", variable=show_pwd_var,
+                        command=_toggle_pwd).pack(side=tk.LEFT, padx=(4, 0))
+
+        # ---- Discover button ----
+        discover_frame = ttk.Frame(dialog)
+        discover_frame.pack(fill=tk.X, padx=20, pady=(4, 4))
+
+        status_var = tk.StringVar(value="")
+        status_label = tk.Label(discover_frame, textvariable=status_var,
+                                font=('Microsoft YaHei', 9), fg='#888')
+
+        def _do_discover():
+            status_var.set("正在连接服务器并发现数据库……")
+            status_label.config(fg='#FF6F00')
+            discover_btn.config(state='disabled')
+
+            for w in db_list_frame.winfo_children():
+                w.destroy()
+
+            def _discover_thread():
+                try:
+                    dbs = MultiDatabase.discover_databases(
+                        host_var.get().strip(),
+                        port_var.get().strip(),
+                        user_var.get().strip(),
+                        _clean_pwd(),
+                    )
+                    discovered["dbs"] = dbs
+                    discovered["error"] = None
+                except Exception as e:
+                    discovered["dbs"] = []
+                    discovered["error"] = str(e)
+
+                dialog.after(0, _show_discovered)
+
+            threading.Thread(target=_discover_thread, daemon=True).start()
+
+        discover_btn = tk.Button(discover_frame, text="🔍 发现数据库",
+                                 font=('Microsoft YaHei', 10),
+                                 bg='#1565C0', fg='white', padx=16, pady=4,
+                                 relief='flat', cursor='hand2',
+                                 command=_do_discover)
+        discover_btn.pack(side=tk.LEFT)
+        status_label.pack(side=tk.LEFT, padx=(10, 0))
+
+        # ---- Database list (scrollable) ----
+        db_list_container = ttk.LabelFrame(dialog, text="发现的数据库（勾选要连接的）",
+                                            padding=(8, 4))
+        db_list_container.pack(fill=tk.BOTH, expand=True, padx=20, pady=(4, 4))
+
+        canvas = tk.Canvas(db_list_container, height=140, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(db_list_container, orient='vertical',
+                                  command=canvas.yview)
+        db_list_frame = ttk.Frame(canvas)
+        db_list_frame.bind('<Configure>',
+                           lambda e: canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.create_window((0, 0), window=db_list_frame, anchor='nw')
+        canvas.configure(yscrollcommand=scrollbar.set)
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        # Select all / deselect all buttons
+        sel_frame = ttk.Frame(db_list_container)
+        sel_frame.pack(fill=tk.X, pady=(2, 0))
+
+        def _select_all():
+            for var in discovered["check_vars"].values():
+                var.set(True)
+
+        def _deselect_all():
+            for var in discovered["check_vars"].values():
+                var.set(False)
+
+        ttk.Button(sel_frame, text="全选", command=_select_all).pack(side=tk.LEFT, padx=2)
+        ttk.Button(sel_frame, text="取消全选", command=_deselect_all).pack(side=tk.LEFT, padx=2)
+
+        hint = tk.Label(sel_frame, text="（至少选择一个数据库）",
+                        font=('Microsoft YaHei', 8), fg='#999')
+        hint.pack(side=tk.RIGHT)
+
+        def _show_discovered():
+            discover_btn.config(state='normal')
+            for w in db_list_frame.winfo_children():
+                w.destroy()
+            discovered["check_vars"].clear()
+
+            if discovered["error"]:
+                status_var.set(f"连接失败: {discovered['error']}")
+                status_label.config(fg='#C62828')
+                tk.Label(db_list_frame,
+                         text=f"连接失败：{discovered['error']}\n请检查连接参数后重试。",
+                         font=('Microsoft YaHei', 10),
+                         fg='#C62828', wraplength=450).pack(padx=10, pady=10)
                 return
-            threading.Thread(target=self._reload_linker, daemon=True).start()
-            self.clarifier = Clarifier(self.llm)
-            logging.info("数据库已重新连接")
-            messagebox.showinfo("提示", "数据库重新连接成功")
+
+            dbs = discovered["dbs"]
+            if not dbs:
+                status_var.set("未发现用户数据库")
+                status_label.config(fg='#E65100')
+                tk.Label(db_list_frame,
+                         text="该服务器上没有发现用户数据库。\n请检查权限或尝试其他服务器。",
+                         font=('Microsoft YaHei', 10),
+                         fg='#888', wraplength=450).pack(padx=10, pady=10)
+                return
+
+            status_var.set(f"发现 {len(dbs)} 个数据库")
+            status_label.config(fg='#2E7D32')
+
+            for db_name in dbs:
+                var = tk.BooleanVar(value=True)
+                discovered["check_vars"][db_name] = var
+                cb = ttk.Checkbutton(db_list_frame, text=f"  {db_name}",
+                                     variable=var)
+                cb.pack(anchor='w', padx=15, pady=1)
+
+        # ---- Bottom buttons ----
+        btn_frame = ttk.Frame(dialog, padding=(20, 10))
+        btn_frame.pack(fill=tk.X, side=tk.BOTTOM)
+
+        connecting = {"in_progress": False}  # prevent double-click
+
+        def _confirm():
+            selected = [db for db, var in discovered["check_vars"].items()
+                        if var.get()]
+            if not selected:
+                messagebox.showwarning("提示",
+                                       "请至少选择一个数据库，或点击'发现数据库'后重试。",
+                                       parent=dialog)
+                return
+            if connecting["in_progress"]:
+                return
+            connecting["in_progress"] = True
+            confirm_btn.config(state='disabled')
+            status_var.set("正在连接选中的数据库……")
+            status_label.config(fg='#FF6F00')
+
+            def _connect_thread():
+                try:
+                    mdb = MultiDatabase.from_server(
+                        host=host_var.get().strip(),
+                        port=port_var.get().strip(),
+                        user=user_var.get().strip(),
+                        password=_clean_pwd(),
+                        databases=selected,
+                    )
+                    result_holder["mdb"] = mdb
+                    dialog.after(0, _on_connected)
+                except Exception as e:
+                    dialog.after(0, lambda: _on_connect_error(str(e)))
+
+            threading.Thread(target=_connect_thread, daemon=True).start()
+
+        def _on_connected():
+            if finished["flag"]:
+                return
+            finished["flag"] = True
+            mdb = result_holder["mdb"]
+            connected = sum(1 for d in mdb.list_databases() if d['connected'])
+            failed = len([db for db, var in discovered["check_vars"].items()
+                          if var.get()]) - connected
+            status_var.set(f"已连接 {connected} 个数据库"
+                           + (f"，{failed} 个失败" if failed else ""))
+            status_label.config(fg='#2E7D32')
+            # Brief pause so user sees status, then close and call back
+            dialog.after(400, lambda: (_close(mdb),))
+
+        def _on_connect_error(err):
+            connecting["in_progress"] = False
+            confirm_btn.config(state='normal')
+            status_var.set(f"连接失败: {err}")
+            status_label.config(fg='#C62828')
+
+        def _close(mdb_or_none):
+            """Destroy dialog and invoke the outer callback exactly once."""
+            try:
+                dialog.destroy()
+            except Exception:
+                pass
+            callback(mdb_or_none)
+
+        def _cancel():
+            if finished["flag"]:
+                return
+            finished["flag"] = True
+            _close(None)
+
+        confirm_btn = tk.Button(btn_frame, text="✅ 确认连接",
+                                font=('Microsoft YaHei', 11, 'bold'),
+                                bg='#2E7D32', fg='white', padx=20, pady=6,
+                                relief='flat', cursor='hand2',
+                                command=_confirm)
+        confirm_btn.pack(side=tk.RIGHT, padx=6)
+
+        tk.Button(btn_frame, text="取消（离线模式）", command=_cancel,
+                  bg='#757575', fg='white', padx=12, pady=6,
+                  font=('Microsoft YaHei', 10),
+                  relief='flat', cursor='hand2').pack(side=tk.RIGHT, padx=6)
+
+        dialog.protocol("WM_DELETE_WINDOW", _cancel)
+        # Done — dialog lives on its own, callback handles the result
 
     def _reload_linker(self):
         try:
@@ -530,36 +947,26 @@ class Text2SQLGUI:
         if not question:
             return
 
+        # Guard: no database connection
+        if self.db is None or not self.db.connected:
+            messagebox.showwarning("未连接数据库",
+                                   "请先连接数据库。\n\n点击右上角的'重连数据库'按钮进行连接。")
+            return
+
         # Disable send button
         self.send_btn.config(state='disabled', text='思考中...')
         self.status_label.config(text='正在分析查询……', fg='#FF6F00')
         self.input_text.delete('1.0', tk.END)
 
-        # Add to conversation memory
-        self.conversation.append({"role": "user", "content": question})
-
-        # Build context from recent conversation
-        context = self._build_context(question)
+        # Clear previous thinking log
+        self.thinking_text.configure(state='normal')
+        self.thinking_text.delete('1.0', tk.END)
+        self.thinking_text.configure(height=4, state='disabled')
 
         # Process in background
         threading.Thread(
-            target=self._process, args=(question, context), daemon=True
+            target=self._process, args=(question, question), daemon=True
         ).start()
-
-    def _build_context(self, current_question):
-        """Build conversation context for the agent.
-        Include the last 3 Q&A pairs for continuity."""
-        if len(self.conversation) <= 1:
-            return ""
-
-        # Get last few exchanges
-        recent = self.conversation[-7:]  # last 3-4 turns
-        lines = ["## 对话历史（用于理解上下文）"]
-        for item in recent[:-1]:  # exclude current question
-            role = "用户" if item["role"] == "user" else "系统"
-            lines.append(f"{role}: {item['content'][:200]}")
-        lines.append(f"\n## 当前问题\n{current_question}")
-        return "\n".join(lines)
 
     AGENT_TIMEOUT = 120
 
@@ -602,7 +1009,7 @@ class Text2SQLGUI:
         self.root.after(0, lambda: self._show_result(question, result_holder["result"]))
 
     def _show_result(self, question, result):
-        self.send_btn.config(state="normal", text="?? Ctrl+Enter")
+        self.send_btn.config(state="normal", text="发送")
         self._update_status()
 
         if result["success"]:
@@ -611,62 +1018,41 @@ class Text2SQLGUI:
             columns = result.get("result", {}).get("columns")
             msg = result.get("result", {}).get("message", "")
 
-            # Build natural language answer
-            if rows is not None and columns is not None:
-                if len(rows) == 0:
-                    answer = "查询执行成功，但没有找到匹配的数据。\n可能原因：筛选条件过于严格，或数据库中暂无符合条件的数据。"
-                else:
-                    answer = f"查询完成！共找到 {len(rows)} 条结果。\n\n【SQL 语句】\n{sql}\n\n【查询结果】\n{self._summarize_rows(columns, rows)}"
+            # Build result message
+            if rows is not None and columns is not None and len(rows) > 0:
+                message = f"查询完成，共 {len(rows)} 条记录"
             elif msg:
-                answer = msg[:500]
+                message = msg
             else:
-                answer = "查询已执行完成。"
+                message = "查询已执行完成。"
 
-            self.conversation.append({
-                "role": "assistant",
-                "content": answer,
-                "sql": sql,
-            })
-
-            self._add_bubble(question, sql, answer, rows, columns)
-            self._add_history(question)
+            card = ResultCard(self.chat_frame, question, sql, message, rows, columns)
         else:
             error = result.get("error", "未知错误")
-            answer = f"❌ 查询失败：{error}\n\n请尝试换个方式描述你的需求，或检查数据库连接。"
-            self._add_bubble(question, "", answer, None, None)
+            card = ResultCard(self.chat_frame, question, "",
+                              f"查询失败：{error}", None, None)
+
+        # Pack before thinking panel
+        if self.think_visible:
+            card.pack(fill=tk.X, padx=2, pady=2, before=self.think_container)
+        else:
+            card.pack(fill=tk.X, padx=2, pady=2)
+        self.result_cards.append(card)
 
         self.input_text.focus_set()
+        self.root.after(100, lambda: self.chat_canvas.yview_moveto(1.0))
 
     def _show_error(self, question, error):
         self._update_status()
-        self.send_btn.config(state='normal', text="发送 ⏎")
-        answer = f"⚠️ 处理异常：{error}"
-        self._add_bubble(question, "", answer, None, None)
+        self.send_btn.config(state='normal', text="发送")
+        card = ResultCard(self.chat_frame, question, "",
+                          f"处理异常：{error}", None, None)
+        if self.think_visible:
+            card.pack(fill=tk.X, padx=2, pady=2, before=self.think_container)
+        else:
+            card.pack(fill=tk.X, padx=2, pady=2)
+        self.result_cards.append(card)
         self.input_text.focus_set()
-
-    def _summarize_rows(self, columns, rows):
-        """Build a concise text summary of results."""
-        if not rows:
-            return ""
-        lines = [f"| {' | '.join(str(c) for c in columns)} |"]
-        lines.append(f"| {' | '.join('---' for _ in columns)} |")
-        for row in rows[:8]:
-            lines.append(f"| {' | '.join(str(v)[:25] for v in row)} |")
-        if len(rows) > 8:
-            lines.append(f"\n（仅展示前8条，共{len(rows)}条）")
-        return "\n".join(lines)
-
-    def _add_bubble(self, question, sql, answer, rows, columns):
-        self.chat_index += 1
-        bubble = ChatBubbleFrame(self.chat_frame, question, sql, answer,
-                                 rows, columns, self.chat_index,
-                                 on_feedback=self._on_feedback)
-
-        bubble.pack(fill=tk.X, padx=4, pady=2)
-        self.chat_bubbles.append(bubble)
-
-        # Auto-scroll to bottom
-        self.root.after(100, lambda: self.chat_canvas.yview_moveto(1.0))
 
     # ==================================================================
     # Clarification dialog
@@ -806,44 +1192,10 @@ class Text2SQLGUI:
     # Export
     # ==================================================================
 
-    def _on_feedback(self, bubble_index, rating):
-        """Handle user feedback on a query result."""
-        # Find the bubble
-        for bubble in self.chat_bubbles:
-            if bubble.index == bubble_index:
-                rating_text = "有帮助" if rating == "good" else "需要改进"
-                logging.info("用户反馈 #%d: %s", bubble_index, rating_text)
-                # Update trace with feedback
-                trace_save(
-                    question="(feedback_update)",
-                    sql=bubble.sql or "",
-                    schema_used="",
-                    result_summary="",
-                    success=True,
-                    error=None,
-                    iterations=0,
-                    feedback=rating,
-                )
-                # Add good examples to fewshot
-                if rating == "good" and bubble.sql and self.fewshot:
-                    try:
-                        # Find the question from conversation
-                        q = ""
-                        for item in self.conversation:
-                            if item.get("sql") == bubble.sql:
-                                q = item.get("content", "")
-                                break
-                        if q:
-                            self.fewshot.add_example(q, bubble.sql)
-                            logging.info("已将好评案例加入Few-shot库: %s", q[:50])
-                    except Exception as e:
-                        logging.warning("加入Few-shot失败: %s", e)
-                break
-
     def _export_csv(self):
-        # Find last bubble with data
-        for bubble in reversed(self.chat_bubbles):
-            if bubble.rows and bubble.columns:
+        # Find last card with data
+        for card in reversed(self.result_cards):
+            if card.rows and card.columns:
                 file_path = filedialog.asksaveasfilename(
                     defaultextension=".csv",
                     filetypes=[("CSV 文件", "*.csv"), ("所有文件", "*.*")]
@@ -852,10 +1204,11 @@ class Text2SQLGUI:
                     return
                 try:
                     with open(file_path, 'w', newline='', encoding='utf-8-sig') as f:
-                        writer = csv.writer(f)
-                        writer.writerow(bubble.columns)
-                        for row in bubble.rows:
-                            writer.writerow(row)
+                        import csv as _csv
+                        w = _csv.writer(f)
+                        w.writerow(list(card.columns))
+                        for row in card.rows:
+                            w.writerow(row)
                     messagebox.showinfo("提示", f"已导出到 {file_path}")
                     logging.info("导出CSV: %s", file_path)
                 except Exception as e:

@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-07-29T23:12:20.939057",
+  "question": "(feedback_update)",
+  "sql": "SELECT \n    s.class AS 班级名称,\n    s.name AS 学生姓名,\n    ROUND(AVG(sc.score), 2) AS 科目平均分\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nWHERE s.class LIKE '高二%'\n  AND sc.score IS NOT NULL\nGROUP BY s.id, s.class, s.name\nHAVING AVG(sc.score) > 85\nORDER BY 科目平均分 DESC\nLIMIT 1",
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": true,
+  "error": null,
+  "iterations": 0,
+  "feedback": "bad"
+}
