@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-07-29T23:16:56.751407",
+  "question": "(feedback_update)",
+  "sql": "SELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name",
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": true,
+  "error": null,
+  "iterations": 0,
+  "feedback": "bad"
+}

@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-07-29T23:16:54.360309",
+  "question": "(feedback_update)",
+  "sql": "SELECT * FROM course",
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": true,
+  "error": null,
+  "iterations": 0,
+  "feedback": "bad"
+}

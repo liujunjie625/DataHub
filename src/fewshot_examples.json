@@ -1,0 +1,582 @@
+[
+  {
+    "question": "查询所有学生的姓名和年龄",
+    "sql": "SELECT name, age FROM student",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "查询数学成绩大于80分的学生",
+    "sql": "SELECT s.name, sc.score FROM student s JOIN score sc ON s.id = sc.student_id JOIN course c ON sc.course_id = c.id WHERE c.name = '数学' AND sc.score > 80",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "统计每个学生的平均分",
+    "sql": "SELECT s.name, AVG(sc.score) as avg_score FROM student s JOIN score sc ON s.id = sc.student_id GROUP BY s.id, s.name",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "查询每个老师教了多少学生",
+    "sql": "SELECT c.teacher, COUNT(DISTINCT sc.student_id) as student_count FROM course c JOIN score sc ON c.id = sc.course_id GROUP BY c.id, c.teacher",
+    "schema": "Table student: id (INTEGER), name (TEXT), gender (TEXT), age (INTEGER), class (TEXT)\nTable score: student_id (INTEGER), course_id (INTEGER), score (INTEGER)\nTable course: id (INTEGER), name (TEXT), teacher (TEXT)"
+  },
+  {
+    "question": "数学的平均分是多少",
+    "sql": "SELECT AVG(sc.score) as avg_score\nFROM score sc\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学'",
+    "schema": ""
+  },
+  {
+    "question": "查询分数大于 90 分的学生姓名",
+    "sql": "SELECT DISTINCT s.sname\nFROM student s\nJOIN sc ON s.sno = sc.sno\nWHERE sc.score > 90;",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有表的内容\n\n## 当前问题\n每个客户花了多少钱？按金额排序",
+    "sql": "SELECT \n    c.customer_id,\n    c.full_name AS 客户姓名,\n    SUM(o.final_amount) AS 总花费\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总花费 DESC",
+    "schema": ""
+  },
+  {
+    "question": "每个客户花了多少钱？按金额排序",
+    "sql": "SELECT \n    c.customer_id,\n    c.full_name AS 客户姓名,\n    SUM(o.final_amount) AS 总花费\nFROM customers c\nJOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总花费 DESC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有表的内容\n用户: 每个客户花了多少钱？按金额排序\n系统: 查询完成！共找到 3 条结果。\n\n| customer_id | 客户姓名 | 总花费 |\n| --- | --- | --- |\n| 1 | Alice Wang | 22046.00 |\n| 2 | Bob Li | 9014.00 |\n| 3 | Charlie Zhang | 367.00 |\n\n## 当前问题\n给我几个比较便宜的商品",
+    "sql": "SELECT product_id, product_name, price, unit, description, stock_quantity, sales_count\nFROM products\nORDER BY price ASC\nLIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "给我几个比较便宜的商品",
+    "sql": "SELECT product_id, product_name, price, unit, description, stock_quantity, sales_count\nFROM products\nORDER BY price ASC\nLIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT MIN(rating), MAX(rating), AVG(rating) FROM reviews",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, ROUND(AVG(r.rating), 2) AS avg_rating\nFROM products p\nLEFT JOIN reviews r ON p.product_id = r.product_id\nGROUP BY p.product_id, p.product_name\nHAVING AVG(r.rating) < 4 OR AVG(r.rating) IS NULL\nORDER BY avg_rating ASC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n用户: 评分低于4的产品有哪些？\n\n## 当前问题\n每个客户花了多少钱？按金额排序",
+    "sql": "SELECT c.customer_id, c.full_name AS 客户姓名, COALESCE(SUM(o.final_amount), 0) AS 总消费金额\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总消费金额 DESC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, ROUND(AVG(r.rating), 2) AS avg_rating\nFROM products p\nLEFT JOIN reviews r ON p.product_id = r.product_id\nGROUP BY p.product_id, p.product_name\nHAVING AVG(r.rating) < 4\nORDER BY avg_rating ASC",
+    "schema": ""
+  },
+  {
+    "question": "每个客户花了多少钱？按金额排序",
+    "sql": "SELECT c.customer_id, c.full_name AS 客户姓名, COALESCE(SUM(o.final_amount), 0) AS 总消费金额\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.full_name\nORDER BY 总消费金额 DESC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT s.supplier_id, s.supplier_name, s.rating\nFROM suppliers s\nWHERE s.rating < 4",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n\n## 当前问题\n评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, s.supplier_name, s.rating AS supplier_rating\nFROM products p\nJOIN suppliers s ON p.supplier_id = s.supplier_id\nWHERE s.rating < 4",
+    "schema": ""
+  },
+  {
+    "question": "评分低于4的产品有哪些？",
+    "sql": "SELECT p.product_id, p.product_name, s.supplier_name, s.rating AS supplier_rating\nFROM products p\nJOIN suppliers s ON p.supplier_id = s.supplier_id\nWHERE s.rating < 4",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n用户: 评分低于4的产品有哪些？\n用户: 每个客户花了多少钱？按金额排序\n系统: 查询完成！共找到 3 条结果。\n\n| customer_id | 客户姓名 | 总消费金额 |\n| --- | --- | --- |\n| 1 | Alice Wang | 22046.00 |\n| 2 | Bob Li | 9014.00 |\n| 3 | Charlie Zhang | 367.00 |\n系统: 查询完成！共找到 2 条结果。\n\n| product_id | product_name | supplier_name | supplier_rating |\n| --- | --- | --- | --- |\n| 4 | 男士休闲T恤 | 服装供应商A | 3.9 |\n| 5 | 女士连衣裙 | 服装供应商A | 3.9 |\n\n## 当前问题\n推荐几个价格比较低的产品",
+    "sql": "SELECT product_id, product_name, price, description, stock_quantity, sales_count FROM products ORDER BY price ASC LIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 显示所有商品\n用户: 评分低于4的产品有哪些？\n用户: 每个客户花了多少钱？按金额排序\n系统: 查询完成！共找到 3 条结果。\n\n| customer_id | 客户姓名 | 总消费金额 |\n| --- | --- | --- |\n| 1 | Alice Wang | 22046.00 |\n| 2 | Bob Li | 9014.00 |\n| 3 | Charlie Zhang | 367.00 |\n系统: 查询完成！共找到 2 条结果。\n\n| product_id | product_name | supplier_name | supplier_rating |\n| --- | --- | --- | --- |\n| 4 | 男士休闲T恤 | 服装供应商A | 3.9 |\n| 5 | 女士连衣裙 | 服装供应商A | 3.9 |\n\n## 当前问题\n推荐几个价格比较低的产品",
+    "sql": "SELECT product_id, product_name, price, description, stock_quantity, sales_count FROM products ORDER BY price ASC LIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n\n## 当前问题\n女性Gold会员下了多少单？",
+    "sql": "SELECT COUNT(*) AS order_count FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE c.gender = 'Female' AND c.membership_level = 'Gold'",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n\n## 当前问题\n女性Gold会员下了多少单？",
+    "sql": "SELECT c.full_name, c.gender, c.membership_level, COUNT(o.order_id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON c.customer_id = o.customer_id\nWHERE c.gender = 'Female' AND c.membership_level = 'Gold'\nGROUP BY c.customer_id",
+    "schema": ""
+  },
+  {
+    "question": "女性Gold会员下了多少单？",
+    "sql": "SELECT COUNT(*) AS order_count FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE c.gender = 'Female' AND c.membership_level = 'Gold'",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n用户: 女性Gold会员下了多少单？\n系统: 查询完成！共找到 1 条结果。\n\n| full_name | gender | membership_level | order_count |\n| --- | --- | --- | --- |\n| Alice Wang | Female | Gold | 2 |\n\n## 当前问题\n我们有什么产品",
+    "sql": "SELECT product_id, product_name, price, stock_quantity, unit, status, sales_count, description FROM products ORDER BY product_id",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 每个客户花了多少钱？按金额排序\n用户: 女性Gold会员下了多少单？\n系统: 查询完成！共找到 1 条结果。\n\n| full_name | gender | membership_level | order_count |\n| --- | --- | --- | --- |\n| Alice Wang | Female | Gold | 2 |\n用户: 我们有什么产品\n系统: 查询完成！共找到 5 条结果。\n\n| product_id | product_name | price | stock_quantity | unit | status | sales_count | description |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n| 1 | 华为P60 Pro | 5999.00 | 500 | \n\n## 当前问题\n哪几个卖得好",
+    "sql": "SELECT product_id, product_name, price, sales_count, stock_quantity\nFROM products\nORDER BY sales_count DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "哪几个卖得好",
+    "sql": "SELECT product_id, product_name, price, sales_count, stock_quantity\nFROM products\nORDER BY sales_count DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT MIN(created_at) AS earliest_order, MAX(created_at) AS latest_order FROM orders",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT COUNT(*) AS total_orders FROM orders",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT \n    o.order_id,\n    o.order_number,\n    c.full_name AS customer_name,\n    o.order_status,\n    o.total_amount,\n    o.discount_amount,\n    o.shipping_fee,\n    o.final_amount,\n    o.payment_status,\n    o.created_at,\n    o.updated_at\nFROM orders o\nLEFT JOIN customers c ON o.customer_id = c.customer_id\nORDER BY o.created_at DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n\n## 当前问题\n最近订单情况如何？",
+    "sql": "SELECT \n    o.order_id,\n    o.order_number,\n    c.full_name AS customer_name,\n    o.order_status,\n    o.total_amount,\n    o.discount_amount,\n    o.shipping_fee,\n    o.final_amount,\n    o.payment_status,\n    GROUP_CONCAT(DISTINCT p.product_name SEPARATOR ', ') AS products,\n    s.shipment_status,\n    s.carrier_name,\n    s.tracking_number\nFROM orders o\nLEFT JOIN customers c ON o.customer_id = c.customer_id\nLEFT JOIN order_items oi ON o.order_id = oi.order_id\nLEFT JOIN products p ON oi.product_id = p.product_id\nLEFT JOIN shipments s ON o.order_id = s.order_id\nGROUP BY o.order_id, o.order_number, c.full_name, o.order_status, o.total_amount, \n         o.discount_amount, o.shipping_fee, o.final_amount, o.payment_status,\n         s.shipment_status, s.carrier_name, s.tracking_number\nORDER BY o.order_id DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT \n    o.order_id,\n    o.order_number,\n    c.full_name AS customer_name,\n    o.order_status,\n    o.total_amount,\n    o.discount_amount,\n    o.shipping_fee,\n    o.final_amount,\n    o.payment_status,\n    GROUP_CONCAT(DISTINCT p.product_name SEPARATOR ', ') AS products,\n    s.shipment_status,\n    s.carrier_name,\n    s.tracking_number\nFROM orders o\nLEFT JOIN customers c ON o.customer_id = c.customer_id\nLEFT JOIN order_items oi ON o.order_id = oi.order_id\nLEFT JOIN products p ON oi.product_id = p.product_id\nLEFT JOIN shipments s ON o.order_id = s.order_id\nGROUP BY o.order_id, o.order_number, c.full_name, o.order_status, o.total_amount, \n         o.discount_amount, o.shipping_fee, o.final_amount, o.payment_status,\n         s.shipment_status, s.carrier_name, s.tracking_number\nORDER BY o.order_id DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM categories LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM customers LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM suppliers LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM products LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM orders LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM order_items LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM payments LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM shipments LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM reviews LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM coupons LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM customer_addresses LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你好\n系统: 你好！我是 NL2SQL 智能助手，可以帮你把自然语言问题转换成 SQL 查询语句。\n\n请问你有什么数据库查询需求？比如：\n\n- **简单查询**：查看某个表的数据、按条件筛选记录\n- **复杂查询**：多表关联、聚合统计、排名分析等\n\n请告诉我你想查询什么，我会一步步帮你完成！😊\n用户: 最近订单情况如何？\n系统: 查询完成！共找到 4 条结果。\n\n| order_id | order_number | customer_name | order_status | total_amount | discount_amount | shipping_fee | final_amount | payment_status | products | shipment_status | carrier_name | \n\n## 当前问题\n显示所有表的内容",
+    "sql": "SELECT * FROM shopping_cart LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 你是谁\n系统: 你好！我是 **NL2SQL 智能助手**，专门负责将自然语言问题转换为 SQL 查询语句，并帮助你从数据库中获取答案。\n\n我的核心能力包括：\n- 🔍 **智能搜索数据库结构** — 快速定位相关的表和字段\n- 🧩 **处理复杂查询** — 分解多表关联、聚合、排名等复杂问题\n- ✅ **安全验证** — 先测试再执行，确保 SQL 正确无误\n- 📊 **结果分析** — 用中文总结查询结果，给出\n用户: 这是关于什么的数据库\n系统: 这是一个 **电商（电子商务）数据库**！包含以下核心业务模块：\n\n---\n\n### 📦 数据库概览：电商系统\n\n| 模块 | 表名 | 说明 |\n|------|------|------|\n| 👤 **用户** | `customers` | 客户信息（姓名、性别、会员等级、注册时间等） |\n| 📍 **地址** | `customer_addresses` | 客户收货地址（省市街道、电话等\n\n## 当前问题\n给我500元以上的产品",
+    "sql": "SELECT product_id, product_name, price, stock_quantity, sales_count, unit\nFROM products\nWHERE price > 500\nORDER BY price ASC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "价格在500元以上的产品有哪些",
+    "sql": "SELECT product_id, product_name, price, stock_quantity, sales_count, unit\nFROM products\nWHERE price > 500\nORDER BY price ASC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 这是关于什么的数据库\n系统: 这是一个 **电商（电子商务）数据库**！包含以下核心业务模块：\n\n---\n\n### 📦 数据库概览：电商系统\n\n| 模块 | 表名 | 说明 |\n|------|------|------|\n| 👤 **用户** | `customers` | 客户信息（姓名、性别、会员等级、注册时间等） |\n| 📍 **地址** | `customer_addresses` | 客户收货地址（省市街道、电话等\n用户: 给我500元以上的产品\n系统: 查询完成！共找到 3 条结果。\n\n【SQL 语句】\nSELECT product_id, product_name, price, stock_quantity, sales_count, unit\nFROM products\nWHERE price > 500\nORDER BY price ASC\nLIMIT 20\n\n【查询结果】\n| product_id | product_name | pr\n用户: 给我显示较高的产品\n系统: 这个问题有歧义，我需要向用户澄清。\n\n\"较高的产品\"可能有几种理解方式：\n\n1. **价格较高的产品** — 按价格从高到低排序\n2. **评分较高的产品** — 按用户评分从高到低排序\n3. **销量较高的产品** — 按销售数量从高到低排序\n\n请问您想查看的是哪一种呢？\n\n## 当前问题\n2",
+    "sql": "SELECT p.product_id, p.product_name, p.price, p.sales_count, ROUND(AVG(r.rating), 2) AS avg_rating, COUNT(r.review_id) AS review_count\nFROM products p\nLEFT JOIN reviews r ON p.product_id = r.product_id\nGROUP BY p.product_id, p.product_name, p.price, p.sales_count\nORDER BY avg_rating DESC, review_count DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "评分较高的产品",
+    "sql": "SELECT p.product_id, p.product_name, p.price, p.sales_count, ROUND(AVG(r.rating), 2) AS avg_rating, COUNT(r.review_id) AS review_count\nFROM products p\nLEFT JOIN reviews r ON p.product_id = r.product_id\nGROUP BY p.product_id, p.product_name, p.price, p.sales_count\nORDER BY avg_rating DESC, review_count DESC\nLIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "查看 course 表的数据",
+    "sql": "SELECT * FROM course",
+    "schema": ""
+  },
+  {
+    "question": "查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT * FROM course\n\n【查询结果】\n| id | name | teacher |\n| --- | --- | --- |\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |",
+    "sql": "SELECT * FROM course",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查看 course 表的数据\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT * FROM course\n\n【查询结果】\n| id | name | teacher |\n| --- | --- | --- |\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n用户: 查看 course 表的数据\n系统: 用户已经查看过 course 表的数据了，结果已经显示在上面的对话历史中。\n\n让我直接为您总结一下：\n\n**course 表** 共有 **2 条记录**：\n\n| ID | 课程名称 | 授课老师 |\n|:---:|:---:|:---:|\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n\n⚠️ 注意：课程 ID 从 1 跳到了 3，中间缺少 ID=2 的记录，可能是被删除过。\n用户: 公司销量最高的产品是什么\n系统: 这个数据库是一个**学生成绩管理系统**，包含 `student`（学生）、`course`（课程）和 `score`（成绩）三张表，并没有产品、销量或公司相关的数据。\n\n所以，关于\"公司销量最高的产品是什么\"这个问题，**当前数据库中没有任何与产品、销量或公司相关的表和数据**。\n\n不过，从已有的数据来看，我可以帮您查询一些相关的信息，比如：\n\n1. **成绩最高的学生是谁？**\n2. **哪个\n\n## 当前问题\n查询数学成绩不错的学生的姓名，学号，成绩",
+    "sql": "SELECT DISTINCT score FROM score WHERE course_id = 1 ORDER BY score",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查看 course 表的数据\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT * FROM course\n\n【查询结果】\n| id | name | teacher |\n| --- | --- | --- |\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n用户: 查看 course 表的数据\n系统: 用户已经查看过 course 表的数据了，结果已经显示在上面的对话历史中。\n\n让我直接为您总结一下：\n\n**course 表** 共有 **2 条记录**：\n\n| ID | 课程名称 | 授课老师 |\n|:---:|:---:|:---:|\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n\n⚠️ 注意：课程 ID 从 1 跳到了 3，中间缺少 ID=2 的记录，可能是被删除过。\n用户: 公司销量最高的产品是什么\n系统: 这个数据库是一个**学生成绩管理系统**，包含 `student`（学生）、`course`（课程）和 `score`（成绩）三张表，并没有产品、销量或公司相关的数据。\n\n所以，关于\"公司销量最高的产品是什么\"这个问题，**当前数据库中没有任何与产品、销量或公司相关的表和数据**。\n\n不过，从已有的数据来看，我可以帮您查询一些相关的信息，比如：\n\n1. **成绩最高的学生是谁？**\n2. **哪个\n\n## 当前问题\n查询数学成绩不错的学生的姓名，学号，成绩",
+    "sql": "SELECT s.name AS 姓名, s.id AS 学号, sc.score AS 成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学' AND sc.score >= 80\nORDER BY sc.score DESC",
+    "schema": ""
+  },
+  {
+    "question": "查询数学成绩不错（80分以上）的学生的姓名、学号和成绩",
+    "sql": "SELECT s.name AS 姓名, s.id AS 学号, sc.score AS 成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学' AND sc.score >= 80\nORDER BY sc.score DESC",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查看 course 表的数据\n系统: 用户已经查看过 course 表的数据了，结果已经显示在上面的对话历史中。\n\n让我直接为您总结一下：\n\n**course 表** 共有 **2 条记录**：\n\n| ID | 课程名称 | 授课老师 |\n|:---:|:---:|:---:|\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n\n⚠️ 注意：课程 ID 从 1 跳到了 3，中间缺少 ID=2 的记录，可能是被删除过。\n用户: 公司销量最高的产品是什么\n系统: 这个数据库是一个**学生成绩管理系统**，包含 `student`（学生）、`course`（课程）和 `score`（成绩）三张表，并没有产品、销量或公司相关的数据。\n\n所以，关于\"公司销量最高的产品是什么\"这个问题，**当前数据库中没有任何与产品、销量或公司相关的表和数据**。\n\n不过，从已有的数据来看，我可以帮您查询一些相关的信息，比如：\n\n1. **成绩最高的学生是谁？**\n2. **哪个\n用户: 查询数学成绩不错的学生的姓名，学号，成绩\n系统: 查询完成！共找到 4 条结果。\n\n【SQL 语句】\nSELECT s.name AS 姓名, s.id AS 学号, sc.score AS 成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学' AND sc.score >= \n\n## 当前问题\n把学号为2的学生成绩修改为100",
+    "sql": "SELECT s.id AS 学号, s.name AS 姓名, c.name AS 课程, sc.score AS 当前成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE s.id = 2",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 公司销量最高的产品是什么\n系统: 这个数据库是一个**学生成绩管理系统**，包含 `student`（学生）、`course`（课程）和 `score`（成绩）三张表，并没有产品、销量或公司相关的数据。\n\n所以，关于\"公司销量最高的产品是什么\"这个问题，**当前数据库中没有任何与产品、销量或公司相关的表和数据**。\n\n不过，从已有的数据来看，我可以帮您查询一些相关的信息，比如：\n\n1. **成绩最高的学生是谁？**\n2. **哪个\n用户: 查询数学成绩不错的学生的姓名，学号，成绩\n系统: 查询完成！共找到 4 条结果。\n\n【SQL 语句】\nSELECT s.name AS 姓名, s.id AS 学号, sc.score AS 成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学' AND sc.score >= \n用户: 把学号为2的学生成绩修改为100\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT s.id AS 学号, s.name AS 姓名, c.name AS 课程, sc.score AS 当前成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE s.id = 2\n\n【查询结\n\n## 当前问题\n删除学号为2的学生信息",
+    "sql": "SELECT * FROM student WHERE id = 2",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查询数学成绩不错的学生的姓名，学号，成绩\n系统: 查询完成！共找到 4 条结果。\n\n【SQL 语句】\nSELECT s.name AS 姓名, s.id AS 学号, sc.score AS 成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学' AND sc.score >= \n用户: 把学号为2的学生成绩修改为100\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT s.id AS 学号, s.name AS 姓名, c.name AS 课程, sc.score AS 当前成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE s.id = 2\n\n【查询结\n用户: 删除学号为2的学生信息\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT * FROM student WHERE id = 2\n\n【查询结果】\n| id | name | gender | age | class |\n| --- | --- | --- | --- | --- |\n| 2 | 李娜 | 女 | 17 | 高一2班 |\n\n## 当前问题\n查看 score 表的数据",
+    "sql": "SELECT * FROM score",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查询数学成绩不错的学生的姓名，学号，成绩\n系统: 查询完成！共找到 4 条结果。\n\n【SQL 语句】\nSELECT s.name AS 姓名, s.id AS 学号, sc.score AS 成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学' AND sc.score >= \n用户: 把学号为2的学生成绩修改为100\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT s.id AS 学号, s.name AS 姓名, c.name AS 课程, sc.score AS 当前成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE s.id = 2\n\n【查询结\n用户: 删除学号为2的学生信息\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT * FROM student WHERE id = 2\n\n【查询结果】\n| id | name | gender | age | class |\n| --- | --- | --- | --- | --- |\n| 2 | 李娜 | 女 | 17 | 高一2班 |\n\n## 当前问题\n查看 score 表的数据",
+    "sql": "SELECT s.id AS 学号, s.name AS 学生姓名, c.name AS 课程名称, sc.score AS 成绩\nFROM score sc\nJOIN student s ON sc.student_id = s.id\nJOIN course c ON sc.course_id = c.id\nORDER BY s.id, c.id",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 三角洲最值钱的是什么\n系统: 这个数据库是关于学生成绩管理的（student、course、score表），没有与\"三角洲\"相关的商品、价格等数据。\n\n让我看看对话历史，用户之前问的是修改成绩、删除学生、查看成绩表等操作，都是关于学生成绩系统的。\n\n\"三角洲最值钱的是什么\"——这个查询与当前数据库（学生成绩管理系统）完全不相关。数据库里只有学生、课程、成绩这三张表，没有\"三角洲\"相关的商品或价值信息。\n\n---\n\n您好！根据对\n用户: 三角洲游戏攻略\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n\n## 当前问题\n查询数学成绩平均分",
+    "sql": "SELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name",
+    "schema": ""
+  },
+  {
+    "question": "查询数学成绩平均分",
+    "sql": "SELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 三角洲游戏攻略\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n\n## 当前问题\n找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。",
+    "sql": "SELECT DISTINCT class FROM student ORDER BY class",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 三角洲游戏攻略\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n\n## 当前问题\n找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。",
+    "sql": "SELECT * FROM student",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 三角洲游戏攻略\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n\n## 当前问题\n找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。",
+    "sql": "SELECT * FROM score ORDER BY student_id, course_id",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 三角洲游戏攻略\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n\n## 当前问题\n找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。",
+    "sql": "SELECT * FROM course",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n用户: 找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。\n\n## 当前问题\n查看 student 表的数据",
+    "sql": "SELECT DISTINCT class FROM student ORDER BY class",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n用户: 找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。\n\n## 当前问题\n查看 student 表的数据",
+    "sql": "SELECT * FROM student ORDER BY class, id",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 三角洲游戏攻略\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n\n## 当前问题\n找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。",
+    "sql": "WITH student_avg AS (\n    SELECT \n        s.class,\n        s.name AS student_name,\n        AVG(sc.score) AS avg_score\n    FROM student s\n    JOIN score sc ON s.id = sc.student_id\n    WHERE s.class LIKE '高二%'\n      AND sc.score IS NOT NULL\n    GROUP BY s.id, s.class, s.name\n    HAVING AVG(sc.score) > 85\n),\nranked_students AS (\n    SELECT \n        class,\n        student_name,\n        avg_score,\n        RANK() OVER (PARTITION BY class ORDER BY avg_score DESC) AS rnk\n    FROM student_avg\n)\nSELECT \n    class AS 班级名称,\n    student_name AS 学生姓名,\n    ROUND(avg_score, 2) AS 科目平均分\nFROM ranked_students\nWHERE rnk = 1\nORDER BY class",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n用户: 找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。\n\n## 当前问题\n查看 student 表的数据",
+    "sql": "SELECT * FROM score ORDER BY student_id, course_id",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n用户: 找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。\n\n## 当前问题\n查看 student 表的数据",
+    "sql": "SELECT * FROM course",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 三角洲游戏攻略\n系统: ---\n\n您好！根据对数据库的全面检查，这个数据库是一个 **学生成绩管理系统**，包含以下三张表：\n\n| 表名 | 内容 |\n|------|------|\n| **student** | 学生信息（姓名、性别、年龄、班级） |\n| **course** | 课程信息（数学、物理等） |\n| **score** | 学生各科成绩 |\n\n**数据库中没有任何与\"三角洲\"或\"游戏攻略\"相关的数据。*\n用户: 你傻逼吗\n系统: 好的，现在我完全理解了。这是一个学生成绩管理系统，包含 **student（学生）**、**course（课程）** 和 **score（成绩）** 三张表。\n\n您之前问\"三角洲最值钱的是什么\"和\"三角洲游戏攻略\"，我一直在说\"数据库里没有这些数据\"，这确实很傻——您是在问一个**完全不同的话题**，而我却死板地只盯着数据库里的三张表不放，没有直接告诉您这个数据库不包含那些信息，也没有灵活地理解您\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n\n## 当前问题\n找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。",
+    "sql": "SELECT \n    s.class AS 班级名称,\n    s.name AS 学生姓名,\n    ROUND(AVG(sc.score), 2) AS 科目平均分\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nWHERE s.class LIKE '高二%'\n  AND sc.score IS NOT NULL\nGROUP BY s.id, s.class, s.name\nHAVING AVG(sc.score) > 85\nORDER BY 科目平均分 DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于85分的学生，排除缺考（成绩为空）的记录。",
+    "sql": "WITH student_avg AS (\n    SELECT \n        s.class,\n        s.name AS student_name,\n        AVG(sc.score) AS avg_score\n    FROM student s\n    JOIN score sc ON s.id = sc.student_id\n    WHERE s.class LIKE '高二%'\n      AND sc.score IS NOT NULL\n    GROUP BY s.id, s.class, s.name\n    HAVING AVG(sc.score) > 85\n),\nranked_students AS (\n    SELECT \n        class,\n        student_name,\n        avg_score,\n        RANK() OVER (PARTITION BY class ORDER BY avg_score DESC) AS rnk\n    FROM student_avg\n)\nSELECT \n    class AS 班级名称,\n    student_name AS 学生姓名,\n    ROUND(avg_score, 2) AS 科目平均分\nFROM ranked_students\nWHERE rnk = 1\nORDER BY class",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查询数学成绩平均分\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT c.name AS 课程名称, AVG(s.score) AS 平均分\nFROM score s\nJOIN course c ON s.course_id = c.id\nWHERE c.name = '数学'\nGROUP BY c.name\n\n【查询结果】\n| 课程名称 | 平均分 |\n| --- | --- |\n| 数学 | 87\n用户: 找出高二年级每个班级平均分最高的学生，展示班级名称、学生姓名、科目平均分，只筛选平均分大于 85 分的学生，排除缺考（成绩为空）的记录。\n用户: 查看 student 表的数据\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT * FROM course\n\n【查询结果】\n| id | name | teacher |\n| --- | --- | --- |\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT \n    s.class AS 班级名称,\n    s.name AS 学生姓名,\n    ROUND(AVG(sc.score), 2) AS 科目平均分\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nWHERE s.class LIKE '高二%'\n  AND sc.s\n\n## 当前问题\n查看 course 表的数据",
+    "sql": "SELECT * FROM course",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT * FROM course\n\n【查询结果】\n| id | name | teacher |\n| --- | --- | --- |\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n系统: 查询完成！共找到 1 条结果。\n\n【SQL 语句】\nSELECT \n    s.class AS 班级名称,\n    s.name AS 学生姓名,\n    ROUND(AVG(sc.score), 2) AS 科目平均分\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nWHERE s.class LIKE '高二%'\n  AND sc.s\n用户: 查看 course 表的数据\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT * FROM course\n\n【查询结果】\n| id | name | teacher |\n| --- | --- | --- |\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n用户: 查询所有表信息\n系统: 以下是数据库中所有表的信息：\n\n---\n\n## 📋 数据库共有 3 张表\n\n### 1️⃣ **student**（学生表）\n| 字段名 | 类型 | 说明 |\n|--------|------|------|\n| `id` | INTEGER | 学生ID（1~5） |\n| `name` | VARCHAR(50) | 学生姓名（张伟、李娜、王强、赵敏、刘洋） |\n| `gender` | VA\n\n## 当前问题\n查看 score 表的数据",
+    "sql": "SELECT * FROM score",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查看 course 表的数据\n系统: 查询完成！共找到 2 条结果。\n\n【SQL 语句】\nSELECT * FROM course\n\n【查询结果】\n| id | name | teacher |\n| --- | --- | --- |\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n用户: 查询所有表信息\n系统: 以下是数据库中所有表的信息：\n\n---\n\n## 📋 数据库共有 3 张表\n\n### 1️⃣ **student**（学生表）\n| 字段名 | 类型 | 说明 |\n|--------|------|------|\n| `id` | INTEGER | 学生ID（1~5） |\n| `name` | VARCHAR(50) | 学生姓名（张伟、李娜、王强、赵敏、刘洋） |\n| `gender` | VA\n用户: 查看 score 表的数据\n系统: 查询完成！共找到 10 条结果。\n\n【SQL 语句】\nSELECT * FROM score\n\n【查询结果】\n| student_id | course_id | score |\n| --- | --- | --- |\n| 1 | 1 | 100 |\n| 1 | 3 | 97 |\n| 2 | 1 | 83 |\n| 2 | 3 | 90 |\n| 3 | 1 | 87 |\n| 3 | 3 | 96 |\n\n## 当前问题\n查看 course 表的数据",
+    "sql": "SELECT * FROM course",
+    "schema": ""
+  },
+  {
+    "question": "查询数学成绩最高的学生信息",
+    "sql": "SELECT s.id AS 学号, s.name AS 姓名, s.gender AS 性别, s.age AS 年龄, s.class AS 班级, sc.score AS 数学成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学'\nORDER BY sc.score DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "查询数学成绩最高的学生信息",
+    "sql": "SELECT s.id AS 学号, s.name AS 姓名, s.gender AS 性别, s.age AS 年龄, s.class AS 班级, sc.score AS 数学成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学'\nORDER BY sc.score DESC",
+    "schema": ""
+  },
+  {
+    "question": "查询数学成绩最高的学生信息",
+    "sql": "SELECT s.id AS 学号, s.name AS 姓名, s.gender AS 性别, s.age AS 年龄, s.class AS 班级, sc.score AS 数学成绩\nFROM student s\nJOIN score sc ON s.id = sc.student_id\nJOIN course c ON sc.course_id = c.id\nWHERE c.name = '数学'\nORDER BY sc.score DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "查看 course 表的数据",
+    "sql": "SELECT * FROM course LIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查看 course 表的数据\n\n## 当前问题\n查询所有客户姓名和邮箱",
+    "sql": "SELECT name FROM student",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查看数据库结构\n系统: 以下是完整的数据库结构概览，共 **8个数据库**，全部连接正常：\n\n---\n\n## 📊 数据库总览\n\n### 1️⃣ **base_db**（基础数据）\n| 表名 | 说明 |\n|------|------|\n| `customer` | 客户信息（名称、类型、信用额度、账期、来源等） |\n| `customer_bank` | 客户银行账户 |\n| `customer_contact` | 客\n用户: 查看所有表\n系统: 好的！系统共有 **8个数据库**，全部连接正常。以下是所有数据库及其包含的表：\n\n---\n\n## 📊 全部数据库及表清单\n\n### 1️⃣ **base_db**（基础数据）\n| 表名 | 说明 |\n|------|------|\n| `customer` | 客户信息 |\n| `customer_bank` | 客户银行账户 |\n| `customer_contact` | 客户联系人 |\n|\n\n## 当前问题\n显示supplier表信息",
+    "sql": "SELECT * FROM base_db.supplier ORDER BY id",
+    "schema": ""
+  },
+  {
+    "question": "## 对话历史（用于理解上下文）\n用户: 查询所有库\n系统: 当前系统共连接了 **8 个数据库**，全部连接正常。以下是各数据库及其包含的表：\n\n### 📊 数据库总览\n\n| 数据库 | 表数量 | 包含的表 |\n|--------|--------|----------|\n| **base_db**（基础数据） | 15 | customer（客户）、customer_bank、customer_contact、customer_credit_log、d\n用户: 查询base_db的所有表\n系统: 根据数据库列表，**base_db** 数据库共包含 **15 张表**，全部连接正常。以下是完整的表清单：\n\n### 📊 base_db 数据库的表（共 15 张）\n\n| 序号 | 表名 | 说明（根据命名推断） |\n|------|------|------|\n| 1 | `customer` | 客户主表 |\n| 2 | `customer_bank` | 客户银行账户 |\n| 3 | `c\n\n## 当前问题\n查询suppier表所有信息",
+    "sql": "SELECT * FROM base_db.supplier",
+    "schema": ""
+  },
+  {
+    "question": "查询base_db库所有表",
+    "sql": "SELECT table_name, table_comment FROM information_schema.tables WHERE table_schema = 'base_db' ORDER BY table_name;",
+    "schema": ""
+  },
+  {
+    "question": "查询suppier表所有信息",
+    "sql": "SELECT * FROM base_db.supplier;",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT id, type_code, type_name FROM base_db.dict_type WHERE type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT value, label FROM base_db.dict_data WHERE dict_type_id = (SELECT id FROM base_db.dict_type WHERE type_code = 'order_status')",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT status, COUNT(*) as cnt FROM trade_db.sales_order GROUP BY status",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status != 4 AND so.is_deleted = 0\nGROUP BY c.customer_name, c.id\nORDER BY total_consumption DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status != 4 AND so.is_deleted = 0\nGROUP BY c.customer_name, c.id\nORDER BY total_consumption DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "查询base_db库的所有表",
+    "sql": "SELECT table_name AS 表名, table_comment AS 表注释, table_rows AS 行数 FROM information_schema.tables WHERE table_schema = 'base_db' ORDER BY table_name;",
+    "schema": ""
+  },
+  {
+    "question": "查询suppier表所有信息",
+    "sql": "SELECT * FROM base_db.supplier",
+    "schema": ""
+  },
+  {
+    "question": "查询base_db库所有表",
+    "sql": "SELECT table_name, table_comment FROM information_schema.tables WHERE table_schema = 'base_db' ORDER BY table_name",
+    "schema": ""
+  },
+  {
+    "question": "查询suppier表所有信息",
+    "sql": "SELECT * FROM base_db.supplier",
+    "schema": ""
+  },
+  {
+    "question": "各分类下有多少产品？",
+    "sql": "SELECT pc.category_name AS 分类名称, COUNT(p.id) AS 产品数量\nFROM base_db.product p\nJOIN base_db.product_category pc ON p.category_id = pc.id\nWHERE p.is_deleted = 0\nGROUP BY pc.category_name\nORDER BY 产品数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "各分类下有多少产品？",
+    "sql": "SELECT pc.category_name AS 分类名称, COUNT(p.id) AS 产品数量\nFROM base_db.product p\nJOIN base_db.product_category pc ON p.category_id = pc.id\nWHERE p.is_deleted = 0\nGROUP BY pc.category_name\nORDER BY 产品数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "查询base_db库的所有表",
+    "sql": "SELECT table_name AS '表名', table_comment AS '表注释' FROM information_schema.tables WHERE table_schema = 'base_db' ORDER BY table_name;",
+    "schema": ""
+  },
+  {
+    "question": "查询suppier表所有信息",
+    "sql": "SELECT * FROM base_db.supplier",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT MAX(order_time) AS max_time, MIN(order_time) AS min_time, COUNT(*) AS total_orders FROM trade_db.sales_order",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT \n  CASE status \n    WHEN 1 THEN '待审核' \n    WHEN 2 THEN '已审核' \n    WHEN 3 THEN '已完成' \n    WHEN 4 THEN '已取消' \n    WHEN 5 THEN '部分发货' \n    WHEN 6 THEN '已签收' \n  END AS status_name,\n  COUNT(*) AS order_count,\n  ROUND(SUM(total_amount), 2) AS total_amount\nFROM trade_db.sales_order\nWHERE order_time >= '2025-07-01'\nGROUP BY status\nORDER BY order_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT order_no, customer_name, total_amount, status, order_time \nFROM trade_db.sales_order \nWHERE order_time >= '2025-07-01' \nORDER BY order_time DESC \nLIMIT 15",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT DATE_FORMAT(order_time, '%Y-%m') AS month, \n       COUNT(*) AS order_count, \n       ROUND(SUM(total_amount), 2) AS total_amount\nFROM trade_db.sales_order\nWHERE order_time >= '2025-05-01'\nGROUP BY DATE_FORMAT(order_time, '%Y-%m')\nORDER BY month",
+    "schema": ""
+  },
+  {
+    "question": "工商银行相关的数据",
+    "sql": "SELECT cb.id, cb.customer_id, c.customer_name, cb.bank_name, cb.account_name, cb.account_no FROM base_db.customer_bank cb LEFT JOIN base_db.customer c ON cb.customer_id = c.id WHERE cb.bank_name = '工商银行' AND cb.is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "工商银行相关的数据",
+    "sql": "SELECT sb.id, sb.supplier_id, s.supplier_name, sb.bank_name, sb.account_name, sb.account_no FROM base_db.supplier_bank sb LEFT JOIN base_db.supplier s ON sb.supplier_id = s.id WHERE sb.bank_name = '工商银行' AND sb.is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "工商银行相关的数据",
+    "sql": "SELECT e.id, e.user_id, u.real_name, e.bank_name, e.bank_card, e.base_salary FROM sys_db.employee e LEFT JOIN sys_db.sys_user u ON e.user_id = u.id WHERE e.bank_name = '工商银行' AND e.is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "天津的公司订单情况",
+    "sql": "SELECT po.po_no, po.supplier_name, po.total_amount, po.status, po.expect_arrive_date, po.create_time\nFROM finance_db.purchase_order po\nWHERE po.supplier_name = '天津恒达机电有限公司'\n  AND po.is_deleted = 0\nORDER BY po.create_time DESC\nLIMIT 50",
+    "schema": ""
+  },
+  {
+    "question": "天津的公司订单情况",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "天津的公司订单情况",
+    "sql": "SELECT \n  COUNT(*) AS order_count,\n  ROUND(SUM(total_amount), 2) AS total_amount,\n  ROUND(AVG(total_amount), 2) AS avg_amount,\n  MIN(create_time) AS first_order,\n  MAX(create_time) AS last_order\nFROM finance_db.purchase_order po\nWHERE po.supplier_name = '天津恒达机电有限公司'\n  AND po.is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "所有登陆操作的信息",
+    "sql": "SELECT id, user_id, username, operate_type, content, ip, create_time FROM sys_db.operation_log WHERE operate_type = '登录' AND is_deleted = 0 ORDER BY create_time DESC",
+    "schema": ""
+  },
+  {
+    "question": "天津的商户订单",
+    "sql": "SELECT so.order_no, so.customer_name, so.total_amount, so.status, so.order_time\nFROM trade_db.sales_order so\nWHERE so.customer_name LIKE '天津%'\n  AND so.is_deleted = 0\nORDER BY so.order_time DESC\nLIMIT 50;",
+    "schema": ""
+  },
+  {
+    "question": "近两年卖的最好的产品",
+    "sql": "SELECT MIN(order_time) AS min_time, MAX(order_time) AS max_time, COUNT(*) AS cnt FROM trade_db.sales_order WHERE is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "近两年卖的最好的产品",
+    "sql": "SELECT soi.product_id, soi.product_name, SUM(soi.num) AS total_qty, SUM(soi.item_amount) AS total_amount, COUNT(DISTINCT soi.sales_order_id) AS order_count\nFROM trade_db.sales_order_item soi\nJOIN trade_db.sales_order so ON soi.sales_order_id = so.id\nWHERE so.is_deleted = 0 AND soi.is_deleted = 0\n  AND so.order_time >= '2023-01-01'\nGROUP BY soi.product_id, soi.product_name\nORDER BY total_qty DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "近两年卖的最好的产品",
+    "sql": "SELECT soi.product_id, soi.product_name, SUM(soi.num) AS total_qty, SUM(soi.item_amount) AS total_amount, COUNT(DISTINCT soi.sales_order_id) AS order_count\nFROM trade_db.sales_order_item soi\nJOIN trade_db.sales_order so ON soi.sales_order_id = so.id\nWHERE so.is_deleted = 0 AND soi.is_deleted = 0\n  AND so.order_time >= '2023-01-01'\nGROUP BY soi.product_id, soi.product_name\nORDER BY total_qty DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "天津公司的订单情况",
+    "sql": "SELECT id, po_no, supplier_id, supplier_name, total_amount, status, expect_arrive_date, create_time FROM finance_db.purchase_order WHERE supplier_name = '天津恒达机电有限公司' AND is_deleted = 0 ORDER BY create_time DESC",
+    "schema": ""
+  },
+  {
+    "question": "天津公司的订单情况",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status' AND d.is_deleted = 0 ORDER BY d.sort",
+    "schema": ""
+  },
+  {
+    "question": "天津公司的订单情况",
+    "sql": "SELECT poi.purchase_order_id, po.po_no, poi.product_name, poi.price, poi.num, poi.receive_num, poi.item_amount FROM finance_db.purchase_order_item poi JOIN finance_db.purchase_order po ON poi.purchase_order_id = po.id WHERE po.supplier_name = '天津恒达机电有限公司' AND poi.is_deleted = 0 AND po.is_deleted = 0 ORDER BY poi.purchase_order_id",
+    "schema": ""
+  },
+  {
+    "question": "天津公司的订单情况（供应商天津恒达机电有限公司的采购订单）",
+    "sql": "SELECT id, po_no, supplier_id, supplier_name, total_amount, status, expect_arrive_date, create_time FROM finance_db.purchase_order WHERE supplier_name = '天津恒达机电有限公司' AND is_deleted = 0 ORDER BY create_time DESC",
+    "schema": ""
+  },
+  {
+    "question": "天津公司的订单",
+    "sql": "SELECT id, order_no, customer_id, customer_name, total_amount, settle_type, status, deposit, order_time, remark\nFROM trade_db.sales_order\nWHERE customer_name LIKE '%天津%'\n  AND is_deleted = 0\nORDER BY order_time DESC\nLIMIT 100;",
+    "schema": ""
+  },
+  {
+    "question": "天津公司的订单",
+    "sql": "SELECT id, order_no, customer_id, customer_name, total_amount, settle_type, status, deposit, order_time, remark FROM trade_db.sales_order WHERE customer_name LIKE '%天津%' AND is_deleted = 0 ORDER BY order_time DESC LIMIT 100;",
+    "schema": ""
+  }
+]

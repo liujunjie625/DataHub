@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-07-29T23:04:35.550562",
+  "question": "(feedback_update)",
+  "sql": "",
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": true,
+  "error": null,
+  "iterations": 0,
+  "feedback": "bad"
+}

@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-07-29T22:54:59.803355",
+  "question": "查看 course 表的数据",
+  "sql": "SELECT * FROM course",
+  "schema_snapshot": "{'linked_schema': 'Table score: columns course_id, student_id, score\\nTable course: columns teacher, id, name\\nTable student: columns class, id, gender, age, name'}",
+  "result_summary": "以下是 `course` 表的数据：\n\n| id | name | teacher |\n|:--:|:----:|:-------:|\n| 1 | 数学 | 王老师 |\n| 3 | 物理 | 李老师 |\n\n**查询结果总结：**\n- `course` 表共有 **2 条记录**，包含 3 个字段：`id`（课程编号）、`name`（课程名称）、`teacher`（授课老师）。\n- 课程列表：\n  1. **数学** — 王老师\n  2. **物理** — 李老师\n\n⚠️ 注意：课程编号 id 为 1 和 3，中间缺少 id=2，可能是之前有课程被删除过。\n\n如果您想进一步查看其他表（如 `student` 学生表或 `score` 成绩表）的数据，或者想查询某个课程的具体信息，请随时告诉我！",
+  "success": true,
+  "error": null,
+  "iterations": 3,
+  "feedback": null
+}
