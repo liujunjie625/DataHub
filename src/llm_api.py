@@ -120,7 +120,15 @@ class LLMAPI:
             logger.debug("Calling DeepSeek chat with %d messages%s",
                          len(messages),
                          " + tools" if tools else "")
-            return _retry_call(self.client.chat.completions.create, **kwargs)
+            response = _retry_call(self.client.chat.completions.create, **kwargs)
+            # Extract reasoning_content (DeepSeek deep-thinking / reasoner)
+            msg = response.choices[0].message
+            reasoning = getattr(msg, 'reasoning_content', None)
+            if reasoning:
+                logger.debug("Captured reasoning_content (%d chars)", len(reasoning))
+                # Attach as a custom attribute so the agent can access it
+                msg._reasoning_content = reasoning
+            return response
         except Exception as e:
             logger.error(f"DeepSeek chat error: {e}")
             raise

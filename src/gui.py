@@ -15,10 +15,9 @@ from src.agent import Agent
 from src.config import LLM_PROVIDER
 
 
-class TextHandler(logging.Handler):
-    """Log handler that writes to a Tkinter Text widget, with noise filtering
-    and auto-grow behaviour so the widget stays tall enough to show all content
-    without an inner scrollbar."""
+class FileLogHandler(logging.Handler):
+    """Log handler that writes debug-level logs to a file, keeping the GUI
+    thinking panel clean for user-facing step descriptions."""
 
     _NOISE_PATTERNS = [
         "getaddrinfo failed",
@@ -27,37 +26,427 @@ class TextHandler(logging.Handler):
         "WinError 10013",
     ]
 
-    def __init__(self, text_widget, gui=None):
+    def __init__(self, log_path=None):
         super().__init__()
-        self.text_widget = text_widget
-        self.gui = gui
+        import os as _os
+        if log_path is None:
+            log_path = _os.path.join(_os.path.dirname(__file__), "debug.log")
+        self.log_path = log_path
 
     def emit(self, record):
         msg = self.format(record)
         if any(p in msg for p in self._NOISE_PATTERNS):
             return
         try:
-            self.text_widget.configure(state='normal')
-            self.text_widget.insert(tk.END, msg + '\n')
-            # Auto-grow: height = number of lines (min 4, max 30)
-            lines = int(self.text_widget.index('end-1c').split('.')[0])
-            self.text_widget.configure(height=min(max(lines, 4), 30))
-            self.text_widget.see(tk.END)
-            self.text_widget.configure(state='disabled')
-            # Update canvas scroll region so outer scroll sees the growth
-            if self.gui:
-                self.gui.chat_canvas.configure(
-                    scrollregion=self.gui.chat_canvas.bbox('all'))
+            with open(self.log_path, 'a', encoding='utf-8') as f:
+                f.write(msg + '\n')
         except Exception:
             pass
 
 
 # ============================================================================
-# ResultCard — a single query result in the scroll area
+# QueryBlock — one complete Q&A interaction (question + thinking + result)
+# ============================================================================
+
+class QueryBlock(ttk.Frame):
+    """Encapsulates one complete query lifecycle:
+    question → thinking process (scrollable, collapsible) → result.
+
+    Each block is independent — users can revisit old questions and
+    inspect their thinking processes at any time.
+    """
+
+    THINK_MIN_HEIGHT = 3   # lines when empty / just started
+    THINK_MAX_HEIGHT = 20  # lines before scrollbar takes over
+
+    def __init__(self, parent, question, gui):
+        super().__init__(parent)
+        self.gui = gui
+        self.question = question
+        self.sql = ""
+        self.thinking_visible = True
+        self.result_card = None
+        self._built_result = False
+        self._last_rows = None
+        self._last_columns = None
+        self._step_count = 0
+        self._build()
+
+    # ------------------------------------------------------------------
+    # Build
+    # ------------------------------------------------------------------
+
+    def _build(self):
+        # ---- Question header ----
+        q_frame = tk.Frame(self, bg='#E3F2FD')
+        q_frame.pack(fill=tk.X, padx=4, pady=(6, 0))
+        tk.Label(q_frame, text=self.question,
+                 font=('Microsoft YaHei', 10, 'bold'),
+                 fg='#0D47A1', bg='#E3F2FD',
+                 anchor='w', justify='left',
+                 wraplength=700, padx=10, pady=6).pack(fill=tk.X)
+
+        # ---- Thinking panel (collapsible, scrollable) ----
+        self.think_container = ttk.LabelFrame(
+            self, text="💭 思考过程", padding=(4, 2))
+
+        # Title bar
+        think_title = tk.Frame(self.think_container, bg='#ECEFF1')
+        think_title.pack(fill=tk.X)
+
+        tk.Label(think_title, text="AI 推理步骤",
+                 font=('Microsoft YaHei', 9, 'bold'),
+                 fg='#37474F', bg='#ECEFF1',
+                 anchor='w').pack(side=tk.LEFT, padx=6, pady=3)
+
+        self.think_collapse_btn = tk.Button(
+            think_title,
+            text="▲ 收起",
+            font=('Microsoft YaHei', 10, 'bold'),
+            bg='#FF7043', fg='white',
+            activebackground='#F4511E', activeforeground='white',
+            relief='flat', cursor='hand2',
+            padx=14, pady=3,
+            command=self._collapse,
+        )
+        self.think_collapse_btn.pack(side=tk.RIGHT, padx=4, pady=2)
+
+        # Scrollable text area for thinking steps
+        think_text_frame = tk.Frame(self.think_container, bg='#FAFAFA')
+        think_text_frame.pack(fill=tk.X, padx=2, pady=(0, 2))
+
+        self.thinking_text = tk.Text(
+            think_text_frame,
+            height=self.THINK_MIN_HEIGHT,
+            font=('Microsoft YaHei', 10),
+            bg='#FAFAFA', fg='#333',
+            relief='flat', padx=8, pady=6,
+            state='disabled', wrap=tk.WORD)
+        think_scroll = ttk.Scrollbar(
+            think_text_frame, orient='vertical',
+            command=self.thinking_text.yview)
+        self.thinking_text.configure(yscrollcommand=think_scroll.set)
+
+        self.thinking_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        think_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+
+        # ── Mouse wheel: scroll thinking text only (stop propagation) ──
+        def _on_think_mousewheel(event):
+            """Scroll the thinking text widget; do NOT bubble to chat canvas."""
+            self.thinking_text.yview_scroll(
+                int(-1 * (event.delta / 120)), 'units')
+            return 'break'  # stop event propagation
+
+        def _on_think_enter(event):
+            # Unbind the global canvas scroll while mouse is over this widget
+            self.gui.chat_canvas.unbind_all('<MouseWheel>')
+
+        def _on_think_leave(event):
+            # Re-bind global canvas scroll when mouse leaves
+            self.gui.chat_canvas.bind_all(
+                '<MouseWheel>', self.gui._on_mousewheel)
+
+        self.thinking_text.bind('<Enter>', _on_think_enter)
+        self.thinking_text.bind('<Leave>', _on_think_leave)
+        # Also bind on the scrollbar
+        think_scroll.bind('<Enter>', _on_think_enter)
+        think_scroll.bind('<Leave>', _on_think_leave)
+        # Windows mouse wheel
+        self.thinking_text.bind('<MouseWheel>', _on_think_mousewheel)
+        # Linux mouse wheel (buttons 4/5)
+        self.thinking_text.bind('<Button-4>',
+            lambda e: self.thinking_text.yview_scroll(-1, 'units'))
+        self.thinking_text.bind('<Button-5>',
+            lambda e: self.thinking_text.yview_scroll(1, 'units'))
+
+        # Tag styles
+        self.thinking_text.tag_configure(
+            'step_icon', font=('Segoe UI Emoji', 12))
+        self.thinking_text.tag_configure(
+            'step_title', font=('Microsoft YaHei', 10, 'bold'),
+            foreground='#1A237E', spacing3=4)
+        self.thinking_text.tag_configure(
+            'step_detail', font=('Microsoft YaHei', 9),
+            foreground='#616161', lmargin1=20, lmargin2=20, spacing1=2)
+        self.thinking_text.tag_configure(
+            'step_done', font=('Microsoft YaHei', 9),
+            foreground='#2E7D32', lmargin1=20, lmargin2=20)
+        self.thinking_text.tag_configure(
+            'step_error', font=('Microsoft YaHei', 9, 'bold'),
+            foreground='#C62828', lmargin1=20, lmargin2=20)
+        self.thinking_text.tag_configure(
+            'separator', font=('Microsoft YaHei', 1),
+            foreground='#E0E0E0', spacing1=4, spacing3=4)
+
+        self.think_container.pack(fill=tk.X, padx=4, pady=(2, 0))
+
+        # ---- Collapse button (visible when panel is hidden) ----
+        self.think_expand_btn = tk.Button(
+            self,
+            text="📋 展开思考过程  ▼",
+            font=('Microsoft YaHei', 10, 'bold'),
+            bg='#FFF3E0', fg='#E65100',
+            activebackground='#FFE0B2', activeforeground='#BF360C',
+            relief='groove', bd=2,
+            cursor='hand2',
+            padx=16, pady=6,
+            command=self._expand,
+        )
+        # Hidden initially (panel starts visible)
+
+        # ---- Result area placeholder (filled later) ----
+        self.result_area = ttk.Frame(self)
+        self.result_area.pack(fill=tk.X, padx=4, pady=(2, 4))
+
+        # ---- Block separator ----
+        ttk.Separator(self, orient='horizontal').pack(
+            fill=tk.X, padx=4, pady=(2, 0))
+
+    # ------------------------------------------------------------------
+    # Thinking steps
+    # ------------------------------------------------------------------
+
+    def add_thinking_step(self, icon, title, detail="", status="info"):
+        """Thread-safe: add a step to this block's thinking panel.
+        The text widget auto-grows from MIN_HEIGHT up to MAX_HEIGHT;
+        beyond that the scrollbar takes over."""
+
+        def _add():
+            try:
+                self.thinking_text.configure(state='normal')
+
+                # Separator (except first step)
+                current = self.thinking_text.get('1.0', tk.END).strip()
+                if current:
+                    self.thinking_text.insert(tk.END, '─' * 50 + '\n',
+                                              'separator')
+
+                # Icon + title
+                self.thinking_text.insert(tk.END, f"{icon}  ", 'step_icon')
+                self.thinking_text.insert(tk.END, f"{title}\n", 'step_title')
+
+                # Detail
+                if detail:
+                    tag = ('step_done' if status == 'done'
+                           else 'step_error' if status == 'error'
+                           else 'step_detail')
+                    self.thinking_text.insert(tk.END, f"{detail}\n", tag)
+
+                # Auto-resize: count actual lines, clamp between min and max
+                lines = int(self.thinking_text.index('end-1c').split('.')[0])
+                new_height = max(self.THINK_MIN_HEIGHT,
+                                 min(lines, self.THINK_MAX_HEIGHT))
+                self.thinking_text.configure(height=new_height)
+
+                self.thinking_text.see(tk.END)
+                self.thinking_text.configure(state='disabled')
+
+                self.gui._update_scroll_region()
+            except Exception:
+                pass
+
+        self.gui.root.after(0, _add)
+
+    # ------------------------------------------------------------------
+    # Result
+    # ------------------------------------------------------------------
+
+    def show_result(self, sql, message, rows, columns, success=True):
+        """Display query result below the thinking panel."""
+        self._last_rows = rows
+        self._last_columns = columns
+
+        def _show():
+            for w in self.result_area.winfo_children():
+                w.destroy()
+
+            if sql:
+                sql_frame = tk.Frame(self.result_area, bg='#FFF8E1')
+                sql_frame.pack(fill=tk.X)
+                sql_row = tk.Frame(sql_frame, bg='#FFF8E1')
+                sql_row.pack(fill=tk.X, padx=8, pady=4)
+                sql_display = sql.replace('\n', ' ').strip()
+                if len(sql_display) > 150:
+                    sql_display = sql_display[:147] + '...'
+                tk.Label(sql_row, text=f"SQL: {sql_display}",
+                         font=('Consolas', 9), fg='#795548', bg='#FFF8E1',
+                         anchor='w').pack(side=tk.LEFT)
+                tk.Button(sql_row, text="复制", font=('Microsoft YaHei', 7),
+                          relief='flat', bg='#FFE0B2', cursor='hand2',
+                          command=lambda: self._copy(sql)).pack(
+                          side=tk.RIGHT)
+
+            if rows is not None and columns is not None and len(rows) > 0:
+                self._build_result_table(rows, columns, message)
+            else:
+                self._build_result_text(message, success)
+
+            self.gui._update_scroll_region()
+
+        self.gui.root.after(0, _show)
+
+    def _build_result_table(self, rows, columns, message):
+        table_outer = tk.Frame(self.result_area, bg='#E8F5E9')
+        table_outer.pack(fill=tk.X)
+
+        hdr = tk.Frame(table_outer, bg='#E8F5E9')
+        hdr.pack(fill=tk.X, padx=8, pady=(4, 0))
+        tk.Label(hdr, text=f"结果：{len(rows)} 条记录",
+                 font=('Microsoft YaHei', 9, 'bold'),
+                 fg='#2E7D32', bg='#E8F5E9').pack(side=tk.LEFT)
+        btn_frame = tk.Frame(hdr, bg='#E8F5E9')
+        btn_frame.pack(side=tk.RIGHT)
+        tk.Button(btn_frame, text="🔍 放大", font=('Microsoft YaHei', 8),
+                  relief='flat', bg='#C8E6C9', cursor='hand2', padx=6,
+                  command=lambda: self._zoom_table(rows, columns)).pack(
+                  side=tk.RIGHT, padx=2)
+        tk.Button(btn_frame, text="📥 导出", font=('Microsoft YaHei', 8),
+                  relief='flat', bg='#C8E6C9', cursor='hand2', padx=6,
+                  command=lambda: self._export(rows, columns)).pack(
+                  side=tk.RIGHT, padx=2)
+
+        tree_frame = tk.Frame(table_outer, bg='white')
+        tree_frame.pack(fill=tk.X, padx=8, pady=4)
+        visible = min(len(rows), 20)
+        self.tree = ttk.Treeview(tree_frame, show='headings', height=visible)
+        self.tree['columns'] = [str(c) for c in columns]
+        for col in columns:
+            self.tree.heading(col, text=str(col))
+            self.tree.column(col, width=100, anchor='center')
+        for row in rows:
+            self.tree.insert('', tk.END, values=[str(v) for v in row])
+        self.tree.pack(fill=tk.X)
+
+    def _build_result_text(self, message, success=True):
+        bg_color = '#E8F5E9' if success else '#FFEBEE'
+        fg_color = '#1B5E20' if success else '#C62828'
+        msg_frame = tk.Frame(self.result_area, bg=bg_color)
+        msg_frame.pack(fill=tk.X)
+        msg_text = tk.Text(msg_frame, height=min(message.count('\n') + 3, 20),
+                           font=('Microsoft YaHei', 10),
+                           bg=bg_color, fg=fg_color,
+                           relief='flat', padx=10, pady=8, wrap=tk.WORD)
+        msg_text.insert('1.0', message)
+        msg_text.config(state='disabled')
+        msg_text.pack(fill=tk.X)
+
+    # ------------------------------------------------------------------
+    # Collapse / expand
+    # ------------------------------------------------------------------
+
+    def _collapse(self):
+        self.think_container.pack_forget()
+        self.think_expand_btn.pack(fill=tk.X, padx=4, pady=(2, 0),
+                                   before=self.result_area)
+        self.thinking_visible = False
+        self.gui._update_scroll_region()
+
+    def _expand(self):
+        self.think_expand_btn.pack_forget()
+        self.think_container.pack(fill=tk.X, padx=4, pady=(2, 0),
+                                  before=self.result_area)
+        self.thinking_visible = True
+        self.gui._update_scroll_region()
+
+    # ------------------------------------------------------------------
+    # Copy / export / zoom
+    # ------------------------------------------------------------------
+
+    def _copy(self, text):
+        self.winfo_toplevel().clipboard_clear()
+        self.winfo_toplevel().clipboard_append(text)
+
+    def _export(self, rows, columns):
+        fp = filedialog.asksaveasfilename(
+            parent=self, defaultextension=".csv",
+            filetypes=[("CSV 文件", "*.csv")])
+        if fp:
+            with open(fp, 'w', newline='', encoding='utf-8-sig') as f:
+                w = csv.writer(f)
+                w.writerow(list(columns))
+                for row in rows:
+                    w.writerow(row)
+            messagebox.showinfo("提示", f"已导出到 {fp}", parent=self)
+
+    def _zoom_table(self, rows, columns):
+        popup = tk.Toplevel(self)
+        popup.title(f"查询结果 — {len(rows)} 条 · {len(columns)} 列")
+        popup.transient(self.winfo_toplevel())
+
+        toolbar = ttk.Frame(popup, padding=(8, 6))
+        toolbar.pack(fill=tk.X)
+        ttk.Label(toolbar, text=f"共 {len(rows)} 条记录，{len(columns)} 列",
+                  font=('Microsoft YaHei', 10, 'bold')).pack(side=tk.LEFT)
+        btn_bar = ttk.Frame(toolbar)
+        btn_bar.pack(side=tk.RIGHT)
+        tk.Button(btn_bar, text="📥 导出 CSV",
+                  command=lambda: self._export(rows, columns),
+                  font=('Microsoft YaHei', 9), relief='flat',
+                  bg='#E8F5E9', fg='#2E7D32', cursor='hand2',
+                  padx=10, pady=2).pack(side=tk.RIGHT, padx=2)
+        tk.Button(btn_bar, text="✕ 关闭 (Esc)", command=popup.destroy,
+                  font=('Microsoft YaHei', 9), relief='flat',
+                  bg='#EEEEEE', cursor='hand2', padx=10, pady=2).pack(
+                  side=tk.RIGHT)
+
+        col_strs = [str(c) for c in columns]
+        all_vals = [col_strs] + [[str(v) for v in row] for row in rows]
+
+        def _disp_width(s):
+            w = 0
+            for ch in s:
+                w += 2 if '一' <= ch <= '鿿' or '　' <= ch <= '〿' else 1
+            return w
+
+        col_widths = []
+        for ci in range(len(col_strs)):
+            mw = max(_disp_width(row[ci]) for row in all_vals)
+            col_widths.append(mw + 3)
+
+        lines = []
+        for row_vals in all_vals:
+            cells = []
+            for ci, val in enumerate(row_vals):
+                w = _disp_width(val)
+                pad = col_widths[ci] - w
+                cells.append(val + ' ' * max(pad, 0))
+            lines.append(''.join(cells))
+        sep = ''.join('─' * cw for cw in col_widths)
+        lines.insert(1, sep)
+
+        table_text = tk.Text(popup, font=('Consolas', 11),
+                             bg='white', fg='#333',
+                             relief='flat', padx=12, pady=12, wrap=tk.NONE)
+        table_text.insert('1.0', '\n'.join(lines))
+        table_text.tag_add('header', '1.0', '2.0')
+        table_text.tag_configure('header', font=('Consolas', 11, 'bold'),
+                                 foreground='#1565C0')
+        table_text.config(state='disabled')
+
+        vsb = ttk.Scrollbar(popup, orient='vertical', command=table_text.yview)
+        hsb = ttk.Scrollbar(popup, orient='horizontal', command=table_text.xview)
+        table_text.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        table_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True,
+                        padx=(8, 0), pady=(0, 4))
+        vsb.pack(side=tk.RIGHT, fill=tk.Y, pady=(0, 4))
+        hsb.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
+
+        popup.bind('<Escape>', lambda e: popup.destroy())
+        try:
+            popup.state('zoomed')
+        except Exception:
+            sw = popup.winfo_screenwidth()
+            sh = popup.winfo_screenheight()
+            popup.geometry(f"{sw}x{sh}+0+0")
+
+
+# ============================================================================
+# ResultCard — a single query result in the scroll area (simplified)
 # ============================================================================
 
 class ResultCard(ttk.Frame):
-    """Shows one query's result: SQL + data table or text summary."""
+    """Shows one query's result: SQL + data table or text summary.
+    Kept for backward compatibility with _export_csv and zoom functionality."""
 
     def __init__(self, parent, question, sql, message, rows, columns):
         super().__init__(parent)
@@ -256,8 +645,9 @@ class Text2SQLGUI:
         root.minsize(900, 650)
         root.configure(bg='#FAFAFA')
 
-        # Conversation memory
-        self.result_cards = []  # ResultCard instances for current session
+        # Conversation state
+        self.query_blocks = []   # QueryBlock instances for current session
+        self.active_block = None  # the block currently receiving thinking steps
 
         # Settings
         self.history_file = os.path.join(os.path.dirname(__file__), "query_history.json")
@@ -336,33 +726,6 @@ class Text2SQLGUI:
 
         # Welcome message
         self._add_welcome()
-
-        # ---- Thinking log inside chat scroll area (auto-grows, no inner scroll) ----
-        self.think_container = ttk.LabelFrame(self.chat_frame, text="💭 助手思考过程",
-                                               padding=(4, 2))
-        self.thinking_text = tk.Text(self.think_container, height=4,
-                                     font=('Consolas', 9),
-                                     bg='#263238', fg='#A5D6A7',
-                                     relief='flat', padx=6, pady=4,
-                                     state='disabled', wrap=tk.WORD)
-        self.thinking_text.pack(fill=tk.X)
-        self.think_visible = True
-
-        def _toggle_think():
-            if self.think_visible:
-                self.think_container.pack_forget()
-                self.think_visible = False
-            else:
-                self._show_think_panel()
-                self.think_visible = True
-
-        self.think_btn = tk.Button(self.think_container, text="▾ 收起",
-                                   font=('Microsoft YaHei', 7),
-                                   fg='#888', bg='#263238', relief='flat',
-                                   cursor='hand2', command=_toggle_think)
-        # Pack think_container at the bottom of chat_frame
-        self.think_container.pack(fill=tk.X, padx=2, pady=(4, 0))
-        self.think_btn.place(relx=1.0, x=-50, y=2, anchor='ne')
 
         # ---- Bottom input area ----
         bottom = ttk.Frame(self.root, padding=(8, 4))
@@ -512,20 +875,30 @@ class Text2SQLGUI:
     def _setup_logging(self):
         root_logger = logging.getLogger()
         root_logger.handlers.clear()
-        handler = TextHandler(self.thinking_text, self)
+        handler = FileLogHandler()
         handler.setFormatter(logging.Formatter(
             '%(asctime)s [%(levelname)s] %(message)s',
-            datefmt='%H:%M:%S'
+            datefmt='%Y-%m-%d %H:%M:%S'
         ))
         root_logger.addHandler(handler)
         root_logger.setLevel(logging.INFO)
 
-    def _show_think_panel(self):
-        """Re-pack the thinking panel at the bottom of chat_frame."""
-        self.think_container.pack(fill=tk.X, padx=2, pady=(4, 0))
-        self.think_btn.place(relx=1.0, x=-50, y=2, anchor='ne')
-        # Force canvas to update scroll region
-        self.chat_canvas.configure(scrollregion=self.chat_canvas.bbox('all'))
+    # ==================================================================
+    # Thinking step display (thread-safe, delegates to active QueryBlock)
+    # ==================================================================
+
+    def add_thinking_step(self, icon: str, title: str, detail: str = "",
+                          status: str = "info"):
+        """Add a human-readable step to the currently active QueryBlock.
+        Thread-safe — can be called from any thread.
+        """
+        if self.active_block is not None:
+            self.active_block.add_thinking_step(icon, title, detail, status)
+
+    def _update_scroll_region(self):
+        """Refresh the chat canvas scroll region after content changes."""
+        self.root.after(100, lambda: self.chat_canvas.configure(
+            scrollregion=self.chat_canvas.bbox('all')))
 
     # ==================================================================
     # Actions
@@ -630,18 +1003,11 @@ class Text2SQLGUI:
         return questions[:6]
 
     def _clear_chat(self):
-        for card in self.result_cards:
-            card.destroy()
-        self.result_cards.clear()
+        for block in self.query_blocks:
+            block.destroy()
+        self.query_blocks.clear()
+        self.active_block = None
         self._add_welcome()
-        # Re-pack thinking panel at bottom
-        if self.think_visible:
-            self.think_container.pack_forget()
-            self.think_container.pack(fill=tk.X, padx=2, pady=(4, 0))
-        # Clear thinking log
-        self.thinking_text.configure(state='normal')
-        self.thinking_text.delete('1.0', tk.END)
-        self.thinking_text.configure(height=4, state='disabled')
         logging.info("对话已清空")
 
     def _reset_db(self):
@@ -958,10 +1324,18 @@ class Text2SQLGUI:
         self.status_label.config(text='正在分析查询……', fg='#FF6F00')
         self.input_text.delete('1.0', tk.END)
 
-        # Clear previous thinking log
-        self.thinking_text.configure(state='normal')
-        self.thinking_text.delete('1.0', tk.END)
-        self.thinking_text.configure(height=4, state='disabled')
+        # Create a new QueryBlock for this question
+        block = QueryBlock(self.chat_frame, question, self)
+        block.pack(fill=tk.X, padx=2, pady=2)
+        self.query_blocks.append(block)
+        self.active_block = block
+
+        # Show initial thinking step
+        block.add_thinking_step("🚀", "收到查询请求",
+                                f"正在开始处理你的问题……")
+
+        # Auto-scroll to the new block
+        self.root.after(100, lambda: self.chat_canvas.yview_moveto(1.0))
 
         # Process in background
         threading.Thread(
@@ -977,7 +1351,8 @@ class Text2SQLGUI:
         def _run_agent():
             try:
                 agent_question = context if context else question
-                agent = Agent(self.db, self.llm, self.linker, self.fewshot, self.clarifier)
+                agent = Agent(self.db, self.llm, self.linker, self.fewshot, self.clarifier,
+                              thinking_callback=self.add_thinking_step)
 
                 def _gui_clarify(prompt, options):
                     answers = self._show_clarification_dialog([{
@@ -1012,13 +1387,17 @@ class Text2SQLGUI:
         self.send_btn.config(state="normal", text="发送")
         self._update_status()
 
+        block = self.active_block
+        if block is None:
+            return
+
         if result["success"]:
             sql = result.get("sql", "")
             rows = result.get("result", {}).get("rows")
             columns = result.get("result", {}).get("columns")
             msg = result.get("result", {}).get("message", "")
 
-            # Build result message
+            # Build result message and show in block
             if rows is not None and columns is not None and len(rows) > 0:
                 message = f"查询完成，共 {len(rows)} 条记录"
             elif msg:
@@ -1026,32 +1405,34 @@ class Text2SQLGUI:
             else:
                 message = "查询已执行完成。"
 
-            card = ResultCard(self.chat_frame, question, sql, message, rows, columns)
+            block.add_thinking_step(
+                "✅", "查询执行成功",
+                message,
+                status="done")
+            block.show_result(sql, message, rows, columns, success=True)
         else:
             error = result.get("error", "未知错误")
-            card = ResultCard(self.chat_frame, question, "",
-                              f"查询失败：{error}", None, None)
-
-        # Pack before thinking panel
-        if self.think_visible:
-            card.pack(fill=tk.X, padx=2, pady=2, before=self.think_container)
-        else:
-            card.pack(fill=tk.X, padx=2, pady=2)
-        self.result_cards.append(card)
+            block.add_thinking_step(
+                "❌", "查询未能完成",
+                f"错误信息：{error[:200]}",
+                status="error")
+            block.show_result("", f"查询失败：{error}", None, None, success=False)
 
         self.input_text.focus_set()
-        self.root.after(100, lambda: self.chat_canvas.yview_moveto(1.0))
+        self.root.after(200, lambda: self.chat_canvas.yview_moveto(1.0))
 
     def _show_error(self, question, error):
         self._update_status()
         self.send_btn.config(state='normal', text="发送")
-        card = ResultCard(self.chat_frame, question, "",
-                          f"处理异常：{error}", None, None)
-        if self.think_visible:
-            card.pack(fill=tk.X, padx=2, pady=2, before=self.think_container)
-        else:
-            card.pack(fill=tk.X, padx=2, pady=2)
-        self.result_cards.append(card)
+
+        block = self.active_block
+        if block is not None:
+            block.add_thinking_step(
+                "❌", "处理过程出错",
+                f"错误信息：{error[:200]}",
+                status="error")
+            block.show_result("", f"处理异常：{error}", None, None, success=False)
+
         self.input_text.focus_set()
 
     # ==================================================================
@@ -1250,9 +1631,11 @@ class Text2SQLGUI:
     # ==================================================================
 
     def _export_csv(self):
-        # Find last card with data
-        for card in reversed(self.result_cards):
-            if card.rows and card.columns:
+        # Find last block with data
+        for block in reversed(self.query_blocks):
+            if hasattr(block, 'tree') and hasattr(block, '_last_rows') and hasattr(block, '_last_columns'):
+                rows = block._last_rows
+                columns = block._last_columns
                 file_path = filedialog.asksaveasfilename(
                     defaultextension=".csv",
                     filetypes=[("CSV 文件", "*.csv"), ("所有文件", "*.*")]
@@ -1263,8 +1646,8 @@ class Text2SQLGUI:
                     with open(file_path, 'w', newline='', encoding='utf-8-sig') as f:
                         import csv as _csv
                         w = _csv.writer(f)
-                        w.writerow(list(card.columns))
-                        for row in card.rows:
+                        w.writerow(list(columns))
+                        for row in rows:
                             w.writerow(row)
                     messagebox.showinfo("提示", f"已导出到 {file_path}")
                     logging.info("导出CSV: %s", file_path)

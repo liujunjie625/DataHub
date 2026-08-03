@@ -578,5 +578,130 @@
     "question": "天津公司的订单",
     "sql": "SELECT id, order_no, customer_id, customer_name, total_amount, settle_type, status, deposit, order_time, remark FROM trade_db.sales_order WHERE customer_name LIKE '%天津%' AND is_deleted = 0 ORDER BY order_time DESC LIMIT 100;",
     "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.product_name AS 产品名称,\n       p.spec AS 规格,\n       COALESCE(SUM(soi.num), 0) AS 销售数量\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec\nORDER BY 销售数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？（按销售数量排名）",
+    "sql": "SELECT p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 GROUP BY p.id, p.product_name, p.spec ORDER BY 销售数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "查询base_db库的suppier表所有内容",
+    "sql": "SELECT id, supplier_name, contact_name, phone, account_period, address, status, create_time, update_time, is_deleted FROM base_db.supplier",
+    "schema": ""
+  },
+  {
+    "question": "查询base_db库的supplier表所有内容",
+    "sql": "SELECT id, supplier_name, contact_name, phone, account_period, address, status, create_time, update_time, is_deleted FROM base_db.supplier",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT MAX(order_time) AS max_time, MIN(order_time) AS min_time, COUNT(*) AS total_orders FROM trade_db.sales_order WHERE is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT status, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM trade_db.sales_order WHERE is_deleted = 0 AND order_time >= '2025-07-01' GROUP BY status ORDER BY order_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT order_no, customer_name, total_amount, status, order_time FROM trade_db.sales_order WHERE is_deleted = 0 ORDER BY order_time DESC LIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT d.value, d.label, d.sort FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status' ORDER BY d.sort",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT COUNT(*) AS total_orders, SUM(total_amount) AS total_amount, AVG(total_amount) AS avg_amount FROM trade_db.sales_order WHERE is_deleted = 0 AND order_time >= '2025-07-01'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT CASE status WHEN 1 THEN '待审核' WHEN 2 THEN '已审核' WHEN 3 THEN '已完成' WHEN 4 THEN '已取消' END AS status_label, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM trade_db.sales_order WHERE is_deleted = 0 AND order_time >= '2025-07-01' GROUP BY status ORDER BY order_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 GROUP BY p.id, p.product_name, p.spec ORDER BY 销售数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？（按销售数量排名）",
+    "sql": "SELECT p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 GROUP BY p.id, p.product_name, p.spec ORDER BY 销售数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY so.customer_id, c.customer_name\nORDER BY total_consumption DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY so.customer_id, c.customer_name\nORDER BY total_consumption DESC\nLIMIT 5",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY so.customer_id, c.customer_name\nORDER BY total_consumption DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY total_spent DESC\nLIMIT 1;",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY total_spent DESC\nLIMIT 1;",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT \n    p.id AS product_id,\n    p.product_name,\n    p.spec,\n    COALESCE(SUM(soi.num), 0) AS total_sales_num\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec\nORDER BY total_sales_num DESC",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id AS product_id, p.product_name, p.spec, COALESCE(SUM(soi.num), 0) AS total_sales_num FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 GROUP BY p.id, p.product_name, p.spec ORDER BY total_sales_num DESC",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id AS 产品ID, p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 GROUP BY p.id, p.product_name, p.spec ORDER BY 销售数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？（所有产品包括下架，按销售数量）",
+    "sql": "SELECT p.id AS 产品ID, p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 GROUP BY p.id, p.product_name, p.spec ORDER BY 销售数量 DESC",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status != 4 AND so.is_deleted = 0\nGROUP BY c.customer_name, c.id\nORDER BY total_consumption DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status != 4 AND so.is_deleted = 0\nGROUP BY c.customer_name, c.id\nORDER BY total_consumption DESC\nLIMIT 1",
+    "schema": ""
   }
 ]

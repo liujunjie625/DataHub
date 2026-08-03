@@ -1,0 +1,629 @@
+2026-08-03 21:00:07 [INFO] Discovered 8 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'school', 'student_course_db', 'sys_db', 'trade_db']
+2026-08-03 21:00:08 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-03 21:00:08 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-03 21:00:08 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-03 21:00:08 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-03 21:00:08 [INFO] Database connected: school (MySQL @ localhost:3306/school)
+2026-08-03 21:00:08 [INFO] Database connected: student_course_db (MySQL @ localhost:3306/student_course_db)
+2026-08-03 21:00:08 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-03 21:00:08 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-03 21:00:08 [INFO] MultiDatabase: 8/8 database(s) connected.
+2026-08-03 21:00:09 [INFO] 已连接 8 个数据库
+2026-08-03 21:00:09 [INFO] 正在后台加载语义模型……
+2026-08-03 21:00:13 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:00:13 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:00:13 [INFO] No device provided, using cpu
+2026-08-03 21:00:13 [INFO] No device provided, using cpu
+2026-08-03 21:00:15 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:16 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:16 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:17 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:17 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:00:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:00:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:24 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:24 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:00:24 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:00:25 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:00:25 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:00:27 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:00:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:00:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:00:27 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:00:27 [INFO] Embedding model loaded (online).
+2026-08-03 21:00:27 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:00:27 [INFO] Embedding model loaded (online).
+2026-08-03 21:00:29 [INFO] Embedding model loaded via lazy init.
+2026-08-03 21:00:34 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:35 [INFO] Tool: list_databases({})
+2026-08-03 21:00:35 [INFO] Tool: search_relevant_schema({"query": "订单 order 最近 recent"})
+2026-08-03 21:00:35 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:37 [INFO] Tool: get_full_schema({})
+2026-08-03 21:00:37 [INFO] Tool: link_values({"keywords": "[\"订单状态\", \"status\", \"最近\", \"recent\"]"})
+2026-08-03 21:00:37 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:40 [INFO] Tool: execute_sql({"sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'"})
+2026-08-03 21:00:40 [INFO] Tool: execute_sql({"sql": "SELECT MAX(order_time) AS max_time, MIN(order_time) AS min_time, COUNT(*) AS total_orders FROM trade_db.sales_order WHERE is_deleted = 0"})
+2026-08-03 21:00:40 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:43 [INFO] Tool: execute_sql({"sql": "SELECT status, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM trade_db.sales_order WHERE is_deleted = 0 AND order_time >= '2025-07-01' GROUP BY status ORDER BY order_count DE)
+2026-08-03 21:00:43 [INFO] Tool: execute_sql({"sql": "SELECT order_no, customer_name, total_amount, status, order_time FROM trade_db.sales_order WHERE is_deleted = 0 ORDER BY order_time DESC LIMIT 10"})
+2026-08-03 21:00:44 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:46 [INFO] Tool: execute_sql({"sql": "SELECT d.value, d.label, d.sort FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status' ORDER BY d.sort"})
+2026-08-03 21:00:46 [INFO] Tool: execute_sql({"sql": "SELECT COUNT(*) AS total_orders, SUM(total_amount) AS total_amount, AVG(total_amount) AS avg_amount FROM trade_db.sales_order WHERE is_deleted = 0 AND order_time >= '2025-07-01'"})
+2026-08-03 21:00:46 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:48 [INFO] Tool: execute_sql({"sql": "SELECT CASE status WHEN 1 THEN '待审核' WHEN 2 THEN '已审核' WHEN 3 THEN '已完成' WHEN 4 THEN '已取消' END AS status_label, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM trade_db.sales_)
+2026-08-03 21:00:48 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:50 [INFO] Tool: verify_results({"sql": "SELECT CASE status WHEN 1 THEN '待审核' WHEN 2 THEN '已审核' WHEN 3 THEN '已完成' WHEN 4 THEN '已取消' END AS status_label, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM trade_db.sales_)
+2026-08-03 21:00:50 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:00:55 [INFO] Agent finished at iteration 8.
+2026-08-03 21:01:11 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:01:12 [INFO] Tool: list_databases({})
+2026-08-03 21:01:12 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:01:14 [INFO] Tool: decompose_query({"question": "有哪些产品？销量如何？"})
+2026-08-03 21:01:14 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:01:17 [INFO] Query decomposed via LLM: 3 steps
+2026-08-03 21:01:17 [INFO] Decomposition found 1 ambiguit(ies), forcing clarification
+2026-08-03 21:01:17 [INFO] Tool: search_relevant_schema({"query": "product list sales volume"})
+2026-08-03 21:01:17 [INFO] Tool: search_relevant_schema({"query": "sales order item quantity product"})
+2026-08-03 21:01:17 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:01:18 [INFO] Tool: ask_user_clarification({"clarification_question": "你指的\"销量\"是指销售订单中的数量（num）还是实际发货数量（send_num）？", "options": "[\"销售订单数量（num）\", \"实际发货数量（send_num）\", \"两者都要\"]"})
+2026-08-03 21:01:18 [INFO] Clarification: '你指的"销量"是指销售订单中的数量（num）还是实际发货数量（send_num）？' options=['销售订单数量（num）', '实际发货数量（send_num）', '两者都要']
+2026-08-03 21:03:11 [ERROR] Agent timed out after 120 seconds
+2026-08-03 21:06:12 [WARNING] Agent timed out after 301s
+2026-08-03 21:21:23 [INFO] Discovered 8 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'school', 'student_course_db', 'sys_db', 'trade_db']
+2026-08-03 21:21:24 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-03 21:21:24 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-03 21:21:24 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-03 21:21:24 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-03 21:21:24 [INFO] Database connected: school (MySQL @ localhost:3306/school)
+2026-08-03 21:21:24 [INFO] Database connected: student_course_db (MySQL @ localhost:3306/student_course_db)
+2026-08-03 21:21:24 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-03 21:21:24 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-03 21:21:24 [INFO] MultiDatabase: 8/8 database(s) connected.
+2026-08-03 21:21:25 [INFO] 已连接 8 个数据库
+2026-08-03 21:21:25 [INFO] 正在后台加载语义模型……
+2026-08-03 21:21:42 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:21:42 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:21:42 [INFO] No device provided, using cpu
+2026-08-03 21:21:42 [INFO] No device provided, using cpu
+2026-08-03 21:21:43 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:43 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:43 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:44 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:44 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:44 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:44 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:21:44 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:44 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:45 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:45 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:46 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:47 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:47 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:47 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:47 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:47 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:47 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:48 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:48 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:48 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:48 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:48 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:48 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:49 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:49 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:49 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:49 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:49 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:49 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:49 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:50 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:50 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:50 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:50 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:50 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:50 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:50 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:51 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:51 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:51 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:51 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:51 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:51 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:51 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:21:51 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:52 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:21:52 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:53 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:53 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:53 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:21:53 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:53 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:21:53 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:21:54 [INFO] Embedding model loaded (online).
+2026-08-03 21:21:54 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:21:55 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:21:55 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:21:55 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:21:55 [INFO] Embedding model loaded (online).
+2026-08-03 21:21:55 [INFO] Embedding model loaded via lazy init.
+2026-08-03 21:22:42 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:43 [INFO] Tool: list_databases({})
+2026-08-03 21:22:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:44 [INFO] Tool: search_relevant_schema({"query": "product sales order quantity"})
+2026-08-03 21:22:44 [INFO] Tool: get_full_schema({})
+2026-08-03 21:22:45 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:47 [INFO] Tool: decompose_query({"question": "有哪些产品？销量如何？"})
+2026-08-03 21:22:47 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:49 [INFO] Query decomposed via LLM: 3 steps
+2026-08-03 21:22:49 [INFO] Decomposition found 1 ambiguit(ies), forcing clarification
+2026-08-03 21:22:49 [INFO] Tool: detect_ambiguity({"question": "有哪些产品？销量如何？"})
+2026-08-03 21:22:50 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:51 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-03 21:22:51 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:52 [INFO] Tool: ask_user_clarification({"clarification_question": "您指的\"销量\"是指哪种统计口径？", "options": "[\"销售订单中的商品数量（num）\", \"已发货数量（send_num）\", \"销售订单金额（item_amount）\"]"})
+2026-08-03 21:22:52 [INFO] Clarification: '您指的"销量"是指哪种统计口径？' options=['销售订单中的商品数量（num）', '已发货数量（send_num）', '销售订单金额（item_amount）']
+2026-08-03 21:22:55 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:57 [INFO] Tool: retrieve_examples({"query": "list products and their total sales quantity"})
+2026-08-03 21:22:57 [INFO] Tool: link_values({"keywords": "[\"product\", \"sales quantity\"]"})
+2026-08-03 21:22:57 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:22:59 [INFO] Tool: validate_and_test_sql({"sql": "SELECT p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 G)
+2026-08-03 21:22:59 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:23:00 [INFO] Tool: execute_sql({"sql": "SELECT p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 G)
+2026-08-03 21:23:00 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:23:01 [INFO] Tool: verify_results({"sql": "SELECT p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is_deleted = 0 G)
+2026-08-03 21:23:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:23:04 [INFO] Tool: add_example_to_memory({"question": "有哪些产品？销量如何？（按销售数量排名）", "sql": "SELECT p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi)
+2026-08-03 21:23:04 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:23:08 [INFO] Agent finished at iteration 10.
+2026-08-03 21:25:38 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:25:39 [INFO] Tool: list_databases({})
+2026-08-03 21:25:39 [INFO] Tool: search_relevant_schema({"query": "customer consumption highest spending"})
+2026-08-03 21:25:39 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:25:41 [INFO] Tool: search_relevant_schema({"query": "customer sales order amount total consumption"})
+2026-08-03 21:25:41 [INFO] Tool: get_full_schema({})
+2026-08-03 21:25:42 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:25:44 [INFO] Tool: detect_ambiguity({"question": "消费最高的客户是谁？"})
+2026-08-03 21:25:44 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:25:46 [INFO] LLM detected ambiguity: 1 clarification(s)
+2026-08-03 21:25:46 [INFO] Tool: decompose_query({"question": "消费最高的客户是谁？"})
+2026-08-03 21:25:46 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:25:49 [INFO] Query decomposed via LLM: 3 steps
+2026-08-03 21:25:49 [INFO] Decomposition found 2 ambiguit(ies), forcing clarification
+2026-08-03 21:25:49 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:25:50 [INFO] Tool: ask_user_clarification({"clarification_question": "您希望如何定义\"消费最高\"？", "options": "[\"按销售订单总金额（sales_order.total_amount）最高的客户\", \"按客户累计收款金额（receive_payment.pay_amount）最高的客户\", \"按客户应收账款（receivable_account.receivable_amount）)
+2026-08-03 21:25:50 [INFO] Clarification: '您希望如何定义"消费最高"？' options=['按销售订单总金额（sales_order.total_amount）最高的客户', '按客户累计收款金额（receive_payment.pay_amount）最高的客户', '按客户应收账款（receivable_account.receivable_amount）最高的客户']
+2026-08-03 21:25:55 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:25:57 [INFO] Tool: link_values({"keywords": "[\"消费\", \"客户\"]"})
+2026-08-03 21:25:58 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:26:00 [INFO] Tool: validate_and_test_sql({"sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0)
+2026-08-03 21:26:00 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:26:01 [INFO] Tool: execute_sql({"sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0)
+2026-08-03 21:26:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:26:03 [INFO] Tool: verify_results({"sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0)
+2026-08-03 21:26:03 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:26:05 [INFO] Tool: execute_sql({"sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0)
+2026-08-03 21:26:05 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:26:06 [INFO] Tool: add_example_to_memory({"question": "消费最高的客户是谁？", "sql": "SELECT so.customer_id, c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nLEFT JOIN base_db.customer c ON so.customer_id = c.i)
+2026-08-03 21:26:07 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:26:09 [INFO] Agent finished at iteration 11.
+2026-08-03 21:39:59 [INFO] Discovered 8 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'school', 'student_course_db', 'sys_db', 'trade_db']
+2026-08-03 21:40:00 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-03 21:40:00 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-03 21:40:00 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-03 21:40:00 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-03 21:40:00 [INFO] Database connected: school (MySQL @ localhost:3306/school)
+2026-08-03 21:40:00 [INFO] Database connected: student_course_db (MySQL @ localhost:3306/student_course_db)
+2026-08-03 21:40:00 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-03 21:40:00 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-03 21:40:01 [INFO] MultiDatabase: 8/8 database(s) connected.
+2026-08-03 21:40:01 [INFO] 已连接 8 个数据库
+2026-08-03 21:40:01 [INFO] 正在后台加载语义模型……
+2026-08-03 21:40:06 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:40:06 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:40:06 [INFO] No device provided, using cpu
+2026-08-03 21:40:06 [INFO] No device provided, using cpu
+2026-08-03 21:40:06 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:06 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:06 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:07 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:07 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:07 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:07 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:40:07 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:07 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:07 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:40:08 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:08 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:08 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:08 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:08 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:08 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:40:08 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:08 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:09 [INFO] Tool: list_databases({})
+2026-08-03 21:40:09 [INFO] Tool: search_relevant_schema({"query": "customer spending highest consumption"})
+2026-08-03 21:40:09 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Test to SQL\T2S\src\agent.py", line 444, in _execute_tool
+    return tool_fn(**args)
+           ^^^^^^^^^^^^^^^
+  File "D:\Test to SQL\T2S\src\tools.py", line 279, in _search_relevant_schema
+    linked = linker.link(query)
+             ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-03 21:40:09 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:10 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:10 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:10 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:10 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:10 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:10 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:11 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:11 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:11 [INFO] Tool: search_relevant_schema({"query": "customer consumption spending amount"})
+2026-08-03 21:40:11 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Test to SQL\T2S\src\agent.py", line 444, in _execute_tool
+    return tool_fn(**args)
+           ^^^^^^^^^^^^^^^
+  File "D:\Test to SQL\T2S\src\tools.py", line 279, in _search_relevant_schema
+    linked = linker.link(query)
+             ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-03 21:40:11 [INFO] Tool: get_full_schema({})
+2026-08-03 21:40:11 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:11 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:11 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:11 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:11 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:12 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:12 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:12 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:12 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:12 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:12 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:12 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:13 [INFO] Tool: detect_ambiguity({"question": "消费最高的客户是谁？"})
+2026-08-03 21:40:13 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:14 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:14 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:14 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:14 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:14 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:14 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:14 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:14 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:14 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:15 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:40:15 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:15 [INFO] LLM detected ambiguity: 1 clarification(s)
+2026-08-03 21:40:15 [INFO] Tool: retrieve_examples({"query": "highest spending customer total amount"})
+2026-08-03 21:40:16 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:16 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:40:16 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:16 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:40:16 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:40:16 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:17 [INFO] Tool: ask_user_clarification({"clarification_question": "您希望如何定义\"消费最高\"？", "options": "[\"按销售订单总金额（total_amount）最高的客户\", \"按已收款金额（receive_payment.pay_amount）最高的客户\", \"按应收账款（receivable_account.receivable_amount）最高的客户\"]"})
+2026-08-03 21:40:17 [INFO] Clarification: '您希望如何定义"消费最高"？' options=['按销售订单总金额（total_amount）最高的客户', '按已收款金额（receive_payment.pay_amount）最高的客户', '按应收账款（receivable_account.receivable_amount）最高的客户']
+2026-08-03 21:40:17 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:40:17 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:17 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:40:17 [INFO] Embedding model loaded (online).
+2026-08-03 21:40:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:40:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:40:18 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:40:18 [INFO] Embedding model loaded (online).
+2026-08-03 21:40:19 [INFO] Embedding model loaded via lazy init.
+2026-08-03 21:40:21 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:23 [INFO] Tool: validate_and_test_sql({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY total_spent DESC\nLIMIT 1;")
+2026-08-03 21:40:23 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:24 [INFO] Tool: execute_sql({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY total_spent DESC\nLIMIT 1;")
+2026-08-03 21:40:25 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:26 [INFO] Tool: verify_results({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY total_spent DESC\nLIMIT 1;")
+2026-08-03 21:40:26 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:27 [INFO] Tool: add_example_to_memory({"question": "消费最高的客户是谁？", "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY t)
+2026-08-03 21:40:28 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:40:30 [INFO] Agent finished at iteration 9.
+2026-08-03 21:41:32 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:41:33 [INFO] Tool: list_databases({})
+2026-08-03 21:41:33 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:41:34 [INFO] Tool: decompose_query({"question": "有哪些产品？销量如何？"})
+2026-08-03 21:41:34 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:41:37 [INFO] Query decomposed via LLM: 3 steps
+2026-08-03 21:41:37 [INFO] Decomposition found 1 ambiguit(ies), forcing clarification
+2026-08-03 21:41:37 [INFO] Tool: search_relevant_schema({"query": "product list sales quantity"})
+2026-08-03 21:41:37 [INFO] Tool: search_relevant_schema({"query": "sales order item quantity product"})
+2026-08-03 21:41:37 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:41:38 [INFO] Tool: ask_user_clarification({"clarification_question": "你指的\"销量\"是销售数量还是销售金额？", "options": "[\"销售数量（num）\", \"销售金额（item_amount）\", \"两者都要\"]"})
+2026-08-03 21:41:38 [INFO] Clarification: '你指的"销量"是销售数量还是销售金额？' options=['销售数量（num）', '销售金额（item_amount）', '两者都要']
+2026-08-03 21:42:03 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:42:04 [INFO] Tool: get_full_schema({})
+2026-08-03 21:42:04 [INFO] Tool: link_values({"keywords": "[\"product\", \"sales\"]"})
+2026-08-03 21:42:04 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:42:08 [INFO] Tool: validate_and_test_sql({"sql": "SELECT \n    p.id AS product_id,\n    p.product_name,\n    p.spec,\n    COALESCE(SUM(soi.num), 0) AS total_sales_num\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON p.id =)
+2026-08-03 21:42:08 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:42:09 [INFO] Tool: execute_sql({"sql": "SELECT \n    p.id AS product_id,\n    p.product_name,\n    p.spec,\n    COALESCE(SUM(soi.num), 0) AS total_sales_num\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON p.id =)
+2026-08-03 21:42:09 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:42:11 [INFO] Tool: verify_results({"sql": "SELECT \n    p.id AS product_id,\n    p.product_name,\n    p.spec,\n    COALESCE(SUM(soi.num), 0) AS total_sales_num\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON p.id =)
+2026-08-03 21:42:11 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:42:13 [INFO] Tool: add_example_to_memory({"question": "有哪些产品？销量如何？", "sql": "SELECT p.id AS product_id, p.product_name, p.spec, COALESCE(SUM(soi.num), 0) AS total_sales_num FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.)
+2026-08-03 21:42:13 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:42:17 [INFO] Agent finished at iteration 9.
+2026-08-03 21:58:11 [INFO] Discovered 8 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'school', 'student_course_db', 'sys_db', 'trade_db']
+2026-08-03 21:58:12 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-03 21:58:12 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-03 21:58:12 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-03 21:58:12 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-03 21:58:12 [INFO] Database connected: school (MySQL @ localhost:3306/school)
+2026-08-03 21:58:12 [INFO] Database connected: student_course_db (MySQL @ localhost:3306/student_course_db)
+2026-08-03 21:58:12 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-03 21:58:12 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-03 21:58:12 [INFO] MultiDatabase: 8/8 database(s) connected.
+2026-08-03 21:58:13 [INFO] 已连接 8 个数据库
+2026-08-03 21:58:13 [INFO] 正在后台加载语义模型……
+2026-08-03 21:58:16 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:16 [INFO] Tool: list_databases({})
+2026-08-03 21:58:16 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:18 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:58:18 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-03 21:58:18 [INFO] No device provided, using cpu
+2026-08-03 21:58:18 [INFO] No device provided, using cpu
+2026-08-03 21:58:18 [INFO] Tool: decompose_query({"question": "有哪些产品？销量如何？"})
+2026-08-03 21:58:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:18 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:19 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:58:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:19 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:19 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-03 21:58:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:20 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:58:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-08-03 21:58:21 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:21 [INFO] Query decomposed via LLM: 3 steps
+2026-08-03 21:58:21 [INFO] Decomposition found 2 ambiguit(ies), forcing clarification
+2026-08-03 21:58:21 [INFO] Tool: search_relevant_schema({"query": "product list sales volume"})
+2026-08-03 21:58:21 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Test to SQL\T2S\src\agent.py", line 444, in _execute_tool
+    return tool_fn(**args)
+           ^^^^^^^^^^^^^^^
+  File "D:\Test to SQL\T2S\src\tools.py", line 279, in _search_relevant_schema
+    linked = linker.link(query)
+             ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-03 21:58:21 [INFO] Tool: search_relevant_schema({"query": "sales order item quantity product"})
+2026-08-03 21:58:21 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Test to SQL\T2S\src\agent.py", line 444, in _execute_tool
+    return tool_fn(**args)
+           ^^^^^^^^^^^^^^^
+  File "D:\Test to SQL\T2S\src\tools.py", line 279, in _search_relevant_schema
+    linked = linker.link(query)
+             ^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-03 21:58:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:22 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:22 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:23 [INFO] Tool: ask_user_clarification({"clarification_question": "您指的\"销量\"是销售数量还是销售金额？", "options": "[\"销售数量（件数）\", \"销售金额（总销售额）\"]"})
+2026-08-03 21:58:23 [INFO] Clarification: '您指的"销量"是销售数量还是销售金额？' options=['销售数量（件数）', '销售金额（总销售额）']
+2026-08-03 21:58:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:23 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:24 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:25 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:25 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:25 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:25 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:25 [INFO] Tool: ask_user_clarification({"clarification_question": "您需要所有产品还是仅限当前在售的产品？", "options": "[\"所有产品（包括下架）\", \"仅在售产品\"]"})
+2026-08-03 21:58:25 [INFO] Clarification: '您需要所有产品还是仅限当前在售的产品？' options=['所有产品（包括下架）', '仅在售产品']
+2026-08-03 21:58:25 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:25 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:25 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:26 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:26 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:26 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:26 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:26 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:26 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:26 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:27 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:28 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:58:28 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:29 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:58:29 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-08-03 21:58:29 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-08-03 21:58:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:30 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:58:30 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:58:30 [INFO] Embedding model loaded (online).
+2026-08-03 21:58:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-08-03 21:58:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-08-03 21:58:32 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-08-03 21:58:32 [INFO] Embedding model loaded (online).
+2026-08-03 21:58:33 [INFO] Embedding model loaded via lazy init.
+2026-08-03 21:58:37 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:38 [INFO] Tool: get_full_schema({})
+2026-08-03 21:58:38 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:41 [INFO] Tool: link_values({"keywords": "[\"产品状态\", \"在售\", \"下架\", \"订单状态\"]"})
+2026-08-03 21:58:41 [INFO] Tool: retrieve_examples({"query": "列出所有产品及其销售数量"})
+2026-08-03 21:58:41 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:43 [INFO] Tool: validate_and_test_sql({"sql": "SELECT p.id AS 产品ID, p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is)
+2026-08-03 21:58:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:44 [INFO] Tool: execute_sql({"sql": "SELECT p.id AS 产品ID, p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is)
+2026-08-03 21:58:44 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:46 [INFO] Tool: verify_results({"sql": "SELECT p.id AS 产品ID, p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_item soi ON p.id = soi.product_id WHERE p.is)
+2026-08-03 21:58:46 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:48 [INFO] Tool: add_example_to_memory({"question": "有哪些产品？销量如何？（所有产品包括下架，按销售数量）", "sql": "SELECT p.id AS 产品ID, p.product_name AS 产品名称, p.spec AS 规格, COALESCE(SUM(soi.num), 0) AS 销售数量 FROM base_db.product p LEFT JOIN trade_db.sales_order_i)
+2026-08-03 21:58:48 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 21:58:52 [INFO] Agent finished at iteration 10.
+2026-08-03 22:00:42 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:00:43 [INFO] Tool: list_databases({})
+2026-08-03 22:00:43 [INFO] Tool: search_relevant_schema({"query": "customer spending highest consumption"})
+2026-08-03 22:00:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:00:45 [INFO] Tool: get_full_schema({})
+2026-08-03 22:00:45 [INFO] Tool: link_values({"keywords": "[\"customer\", \"spending\", \"consumption\", \"sales order\"]"})
+2026-08-03 22:00:45 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:00:48 [INFO] Tool: detect_ambiguity({"question": "消费最高的客户是谁？"})
+2026-08-03 22:00:48 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:00:50 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-03 22:00:50 [INFO] Tool: retrieve_examples({"query": "customer with highest total spending"})
+2026-08-03 22:00:50 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:00:52 [INFO] Tool: ask_user_clarification({"clarification_question": "这里的「消费」指的是哪个业务指标？", "options": "[\"销售订单总金额（trade_db.sales_order.total_amount）\", \"已收款金额（finance_db.receive_payment.pay_amount）\", \"应收账款金额（finance_db.receivable_account.re)
+2026-08-03 22:00:52 [INFO] Clarification: '这里的「消费」指的是哪个业务指标？' options=['销售订单总金额（trade_db.sales_order.total_amount）', '已收款金额（finance_db.receive_payment.pay_amount）', '应收账款金额（finance_db.receivable_account.receivable_amount）']
+2026-08-03 22:02:29 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:02:30 [INFO] Tool: ask_user_clarification({"clarification_question": "「最高」的统计范围是什么？", "options": "[\"单个客户所有订单的累计总金额\", \"单个客户单笔订单的最大金额\", \"单个客户所有订单的平均金额\"]"})
+2026-08-03 22:02:30 [INFO] Clarification: '「最高」的统计范围是什么？' options=['单个客户所有订单的累计总金额', '单个客户单笔订单的最大金额', '单个客户所有订单的平均金额']
+2026-08-03 22:02:42 [ERROR] Agent timed out after 120 seconds
+2026-08-03 22:05:20 [WARNING] Agent timed out after 278s
+2026-08-03 22:05:53 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:05:54 [INFO] Tool: list_databases({})
+2026-08-03 22:05:54 [INFO] Tool: search_relevant_schema({"query": "customer spending highest consumption"})
+2026-08-03 22:05:54 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:05:56 [INFO] Tool: search_relevant_schema({"query": "customer sales order amount total spending"})
+2026-08-03 22:05:56 [INFO] Tool: get_full_schema({})
+2026-08-03 22:05:56 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:05:58 [INFO] Tool: detect_ambiguity({"question": "消费最高的客户是谁？"})
+2026-08-03 22:05:59 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:00 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-03 22:06:00 [INFO] Tool: retrieve_examples({"query": "customer with highest total spending"})
+2026-08-03 22:06:00 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:03 [INFO] Tool: ask_user_clarification({"clarification_question": "这里的「消费」指的是哪个业务指标？", "options": "[\"销售订单总金额（trade_db.sales_order.total_amount）\", \"已收款金额（finance_db.receive_payment.pay_amount）\", \"应收账款金额（finance_db.receivable_account.re)
+2026-08-03 22:06:03 [INFO] Clarification: '这里的「消费」指的是哪个业务指标？' options=['销售订单总金额（trade_db.sales_order.total_amount）', '已收款金额（finance_db.receive_payment.pay_amount）', '应收账款金额（finance_db.receivable_account.receivable_amount）']
+2026-08-03 22:06:11 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:13 [INFO] Tool: ask_user_clarification({"clarification_question": "「最高」的统计范围是什么？", "options": "[\"单个客户所有订单的总金额最高\", \"单个客户单笔订单金额最高\", \"单个客户累计已支付金额最高\"]"})
+2026-08-03 22:06:13 [INFO] Clarification: '「最高」的统计范围是什么？' options=['单个客户所有订单的总金额最高', '单个客户单笔订单金额最高', '单个客户累计已支付金额最高']
+2026-08-03 22:06:14 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:16 [INFO] Tool: link_values({"keywords": "[\"order_status\", \"已取消\", \"取消\"]"})
+2026-08-03 22:06:17 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:18 [INFO] Tool: execute_sql({"sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'"})
+2026-08-03 22:06:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:20 [INFO] Tool: validate_and_test_sql({"sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status != 4 AND so.is_deleted = 0\n)
+2026-08-03 22:06:20 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:21 [INFO] Tool: execute_sql({"sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status != 4 AND so.is_deleted = 0\n)
+2026-08-03 22:06:21 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:22 [INFO] Tool: verify_results({"sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status != 4 AND so.is_deleted = 0\n)
+2026-08-03 22:06:22 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:24 [INFO] Tool: add_example_to_memory({"question": "消费最高的客户是谁？", "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_consumption\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.status !=)
+2026-08-03 22:06:25 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:06:27 [INFO] Agent finished at iteration 12.
+2026-08-03 22:10:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:10:03 [INFO] Tool: list_databases({})
+2026-08-03 22:10:03 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:10:04 [INFO] Tool: get_full_schema({})
+2026-08-03 22:10:04 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-03 22:10:14 [INFO] Agent finished at iteration 3.
