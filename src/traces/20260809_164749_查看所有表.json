@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-08-09T16:47:49.472737",
+  "question": "查看所有表",
+  "sql": null,
+  "schema_snapshot": "",
+  "result_summary": "系统中共有 **8 个数据库**，全部连接正常。以下是各数据库及其包含的表：\n\n## 📊 数据库总览\n\n| 数据库 | 表数量 | 包含的表 |\n|--------|--------|----------|\n| **base_db** | 15 | customer, customer_bank, customer_contact, customer_credit_log, dict_data, dict_type, product, product_brand, product_category, product_price_policy, product_unit, supplier, supplier_bank, supplier_contact, warehouse |\n| **crm_db** | 3 | customer_follow_log, customer_follow_plan, customer_visit_record |\n| **finance_db** | 11 | commission_calc_log, commission_rule, invoice, pay_payment, pay_payment_allocation, payable_account, purchase_order, purchase_order_item, receivable_account, receive_payment, receive_payment_allocation |\n| **inventory_db** | 8 | inventory, inventory_log, purchase_receipt, purchase_receipt_item, stock_check, stock_check_item, warehouse_transfer, warehouse_transfer_item |\n| **school** | 2 | course, user |\n| **student_course_db** | 3 | course, score, student |\n| **sys_db** | 7 | employee, operation_log, sys_department, sys_menu, sys_role, sys_user, sys_user_role |\n| **trade_db** | 7 | sales_delivery, sales_delivery_item, sales_order, sales_order_item, sales_return, sales_return_item |\n\n## 📝 说明\n\n- **base_db** 是基础主数据库，涵盖客户、产品、供应商、仓库等核心主数据。\n- **trade_db** 负责销售业务（订单、发货、退货）。\n- **finance_db** 负责财务（采购、应付、应收、发票、佣金）。\n- **inventory_db** 负责库存管理（库存、盘点、调拨、收货）。\n- **crm_db** 负责客户跟进与拜访。\n- **sys_db** 负责系统管理（用户、角色、部门、菜单）。\n- **school** 和 **student_course_db** 为教学示例库。\n\n---\n\n💡 您可以进一步查询，例如：\n- \"查看 base_db 中客户表的结构\"\n- \"有哪些产品？销量如何？\"\n- \"查看销售订单的完整信息\"",
+  "success": true,
+  "error": null,
+  "iterations": 2,
+  "feedback": null
+}

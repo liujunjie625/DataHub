@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-08-09T16:41:22.713932",
+  "question": "查看所有表",
+  "sql": null,
+  "schema_snapshot": "",
+  "result_summary": "系统中共有 **8 个数据库**，全部连接正常。以下是各数据库及其包含的表：\n\n### 📦 base_db（基础数据）\n| 表名 | 说明 |\n|------|------|\n| customer | 客户 |\n| customer_bank | 客户银行 |\n| customer_contact | 客户联系人 |\n| customer_credit_log | 客户信用记录 |\n| dict_data / dict_type | 字典数据/类型 |\n| product | 产品 |\n| product_brand | 产品品牌 |\n| product_category | 产品分类 |\n| product_price_policy | 产品价格策略 |\n| product_unit | 产品单位 |\n| supplier | 供应商 |\n| supplier_bank / supplier_contact | 供应商银行/联系人 |\n| warehouse | 仓库 |\n\n### 📦 crm_db（客户关系）\n- customer_follow_log（跟进记录）、customer_follow_plan（跟进计划）、customer_visit_record（拜访记录）\n\n### 📦 finance_db（财务）\n- commission_calc_log / commission_rule（佣金）、invoice（发票）、pay_payment（付款）、payable_account（应付）、purchase_order（采购订单）、receivable_account（应收）、receive_payment（收款）等\n\n### 📦 inventory_db（库存）\n- inventory（库存）、inventory_log（库存日志）、purchase_receipt（采购入库）、stock_check（盘点）、warehouse_transfer（调拨）等\n\n### 📦 school / student_course_db（教学）\n- course、user / course、score、student\n\n### 📦 sys_db（系统）\n- employee、operation_log、sys_department、sys_menu、sys_role、sys_user、sys_user_role\n\n### 📦 trade_db（交易）\n- logistics_company（物流公司）、sales_delivery（销售发货）、sales_order（销售订单）、sales_return（销售退货）等\n\n---\n\n💡 如需查看某个具体数据库或表的详细字段结构，或查询某类业务数据，请告诉我！例如：\n- \"查看 base_db 中 product 表的字段\"\n- \"有哪些产品？销量如何？\"\n- \"分析销售订单趋势\"",
+  "success": true,
+  "error": null,
+  "iterations": 2,
+  "feedback": null
+}

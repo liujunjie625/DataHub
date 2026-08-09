@@ -1,6 +1,7 @@
 # database.py
 import logging
 import re
+from collections import deque
 from urllib.parse import quote_plus
 from sqlalchemy import create_engine, inspect, MetaData, text, func
 from sqlalchemy.exc import SQLAlchemyError
@@ -310,6 +311,276 @@ class Database:
         }
 
 
+    # ==================================================================
+    # Foreign Key Graph — for wide-table construction
+    # ==================================================================
+
+    def get_foreign_key_graph(self) -> dict:
+        """Build a directed graph of FK relationships for this database.
+
+        Returns:
+            {
+                "table_a": [
+                    {"from_col": "customer_id", "to_table": "customers", "to_col": "id"},
+                    ...
+                ],
+                ...
+            }
+        """
+        if not self.connected:
+            return {}
+        inspector = inspect(self.engine)
+        graph = {}
+        for table_name in inspector.get_table_names():
+            fks = inspector.get_foreign_keys(table_name)
+            edges = []
+            for fk in fks:
+                constrained = fk.get("constrained_columns", [])
+                referred = fk.get("referred_columns", [])
+                referred_table = fk.get("referred_table", "")
+                for i, col in enumerate(constrained):
+                    ref_col = referred[i] if i < len(referred) else "id"
+                    edges.append({
+                        "from_col": col,
+                        "to_table": referred_table,
+                        "to_col": ref_col,
+                    })
+            graph[table_name] = edges
+        return graph
+
+    def discover_related_tables(self, center_table: str, max_depth: int = 2) -> dict:
+        """BFS traversal of FK graph to find tables related to *center_table*.
+
+        Args:
+            center_table: The table to start from.
+            max_depth: Maximum depth of FK traversal (1-3 recommended).
+
+        Returns:
+            {
+                "center_table": str,
+                "relations": [
+                    {
+                        "from_table": str,
+                        "from_col": str,
+                        "to_table": str,
+                        "to_col": str,
+                        "depth": int,
+                        "direction": "fk" | "reverse_fk",
+                    },
+                    ...
+                ],
+                "related_tables": [str, ...],   # all tables in the subgraph
+                "join_path": str,                 # human-readable join path
+            }
+        """
+        if not self.connected:
+            return {"center_table": center_table, "relations": [], "related_tables": [], "join_path": "数据库未连接"}
+        import json as _json
+        fk_graph = self.get_foreign_key_graph()
+        if not fk_graph:
+            return {
+                "center_table": center_table,
+                "relations": [],
+                "related_tables": [center_table] if center_table in self.get_table_names() else [],
+                "join_path": "（该数据库未定义外键关系，请手动指定关联字段）",
+            }
+
+        # Verify center_table exists
+        all_tables = set(fk_graph.keys())
+        if center_table not in all_tables:
+            return {
+                "center_table": center_table,
+                "relations": [],
+                "related_tables": [],
+                "join_path": f"表 '{center_table}' 不存在。可用表: {sorted(all_tables)}",
+            }
+
+        visited = {center_table}
+        queue = deque([(center_table, 0)])
+        relations = []
+
+        while queue:
+            current, depth = queue.popleft()
+            if depth >= max_depth:
+                continue
+
+            # Outgoing FKs: current -> other
+            for edge in fk_graph.get(current, []):
+                ref_table = edge["to_table"]
+                if ref_table not in visited and ref_table in all_tables:
+                    visited.add(ref_table)
+                    queue.append((ref_table, depth + 1))
+                    relations.append({
+                        "from_table": current,
+                        "from_col": edge["from_col"],
+                        "to_table": ref_table,
+                        "to_col": edge["to_col"],
+                        "depth": depth + 1,
+                        "direction": "fk",
+                    })
+
+            # Incoming FKs: other -> current (reverse lookup)
+            for other_table, edges in fk_graph.items():
+                if other_table == current or other_table not in all_tables:
+                    continue
+                for edge in edges:
+                    if edge["to_table"] == current and other_table not in visited:
+                        visited.add(other_table)
+                        queue.append((other_table, depth + 1))
+                        relations.append({
+                            "from_table": other_table,
+                            "from_col": edge["from_col"],
+                            "to_table": current,
+                            "to_col": edge["to_col"],
+                            "depth": depth + 1,
+                            "direction": "reverse_fk",
+                        })
+
+        # Build human-readable join path
+        join_lines = [f"中心表: {center_table}"]
+        for r in relations:
+            arrow = "→" if r["direction"] == "fk" else "←"
+            join_lines.append(
+                f"  {r['from_table']}.{r['from_col']} {arrow} {r['to_table']}.{r['to_col']}  (深度 {r['depth']})"
+            )
+
+        return {
+            "center_table": center_table,
+            "relations": relations,
+            "related_tables": sorted(visited),
+            "join_path": "\n".join(join_lines),
+        }
+
+    def build_wide_table_query(self, center_table: str, max_depth: int = 2,
+                                include_columns: list | None = None,
+                                exclude_columns: list | None = None) -> dict:
+        """Generate a JOIN query that creates a wide/flat table centered on *center_table*.
+
+        Args:
+            center_table: The central table for the wide view.
+            max_depth: How many FK levels to traverse (1-3).
+            include_columns: If provided, only include these columns (qualified as table.col).
+            exclude_columns: Columns to exclude (qualified as table.col).  Useful for
+                             skipping *_id FK columns or sensitive fields.
+
+        Returns:
+            {
+                "sql": str,              # the generated SELECT ... LEFT JOIN ... query
+                "center_table": str,
+                "table_count": int,
+                "total_columns": int,
+                "columns_by_table": {table: [col, ...]},
+                "join_chain": str,        # description of the joins
+            }
+        """
+        if not self.connected:
+            return {"error": "数据库未连接", "sql": "", "center_table": center_table}
+
+        inspector = inspect(self.engine)
+        all_table_names = set(inspector.get_table_names())
+        if center_table not in all_table_names:
+            return {
+                "error": f"中心表 '{center_table}' 不存在。可用表: {sorted(all_table_names)}",
+                "sql": "",
+                "center_table": center_table,
+            }
+
+        # Discover related tables
+        discovery = self.discover_related_tables(center_table, max_depth)
+        related = discovery.get("related_tables", [center_table])
+
+        # Build a set of tables actually reachable
+        reachable = set(related)
+
+        # Collect columns for each table
+        columns_by_table = {}
+        for tbl in sorted(reachable):
+            cols_info = inspector.get_columns(tbl)
+            col_names = [c["name"] for c in cols_info]
+            # Apply include/exclude filters
+            filtered = []
+            for cn in col_names:
+                qualified = f"{tbl}.{cn}"
+                if exclude_columns and (cn in exclude_columns or qualified in exclude_columns):
+                    continue
+                if include_columns and qualified not in include_columns:
+                    continue
+                filtered.append(cn)
+            columns_by_table[tbl] = filtered
+
+        # Build the FROM/JOIN chain — start with center_table, then add others
+        center_cols = columns_by_table.get(center_table, [])
+        select_parts = [f"  `{center_table}`.`{c}` AS `{center_table}_{c}`" for c in center_cols]
+
+        join_clauses = []
+        joined = {center_table}
+        join_chain_desc = []
+
+        # BFS order: relations closest to center_table first
+        for r in discovery.get("relations", []):
+            from_t, to_t = r["from_table"], r["to_table"]
+            # Determine which table to join
+            if from_t in joined and to_t not in joined:
+                join_table = to_t
+                join_clause = (
+                    f"LEFT JOIN `{join_table}` "
+                    f"ON `{from_t}`.`{r['from_col']}` = `{to_t}`.`{r['to_col']}`"
+                )
+                join_clauses.append(join_clause)
+                joined.add(join_table)
+                join_chain_desc.append(
+                    f"{from_t} ──({r['from_col']})──▶ {to_t}"
+                )
+                # Add columns
+                for c in columns_by_table.get(join_table, []):
+                    select_parts.append(f"  `{join_table}`.`{c}` AS `{join_table}_{c}`")
+            elif to_t in joined and from_t not in joined:
+                join_table = from_t
+                join_clause = (
+                    f"LEFT JOIN `{join_table}` "
+                    f"ON `{join_table}`.`{r['from_col']}` = `{to_t}`.`{r['to_col']}`"
+                )
+                join_clauses.append(join_clause)
+                joined.add(join_table)
+                join_chain_desc.append(
+                    f"{join_table} ──({r['from_col']})──▶ {to_t}"
+                )
+                # Add columns
+                for c in columns_by_table.get(join_table, []):
+                    select_parts.append(f"  `{join_table}`.`{c}` AS `{join_table}_{c}`")
+
+        # Handle tables that were discovered but not yet joined (fallback)
+        for tbl in sorted(reachable - joined):
+            join_clauses.append(f"-- 表 {tbl} 无法通过 FK 路径自动关联，已省略")
+            join_chain_desc.append(f"⚠ 表 {tbl} 无直接 FK 路径，跳过")
+
+        if not join_clauses:
+            # Only the center table — simple SELECT
+            select_str = ",\n".join(select_parts)
+            sql = f"SELECT\n{select_str}\nFROM `{center_table}`\nLIMIT 100"
+        else:
+            select_str = ",\n".join(select_parts)
+            join_str = "\n".join(join_clauses)
+            sql = (
+                f"SELECT\n{select_str}\n"
+                f"FROM `{center_table}`\n"
+                f"{join_str}\n"
+                f"LIMIT 100"
+            )
+
+        total_cols = sum(len(v) for v in columns_by_table.values())
+
+        return {
+            "sql": sql,
+            "center_table": center_table,
+            "table_count": len(joined),
+            "total_columns": total_cols,
+            "columns_by_table": columns_by_table,
+            "join_chain": "\n".join(join_chain_desc) if join_chain_desc else "（单表，无需关联）",
+            "related_tables": sorted(joined),
+        }
+
+
 # ==================================================================
 # Multi-database manager
 # ==================================================================
@@ -566,6 +837,107 @@ class MultiDatabase:
 
     DANGEROUS_KEYWORDS = Database.DANGEROUS_KEYWORDS
     SAFE_DML = Database.SAFE_DML
+
+    # ------------------------------------------------------------------
+    # Foreign Key Graph & Wide Table (Multi-DB aware)
+    # ------------------------------------------------------------------
+
+    def get_foreign_key_graph(self, database: str | None = None) -> dict:
+        """Build a FK graph for a specific database or all databases.
+
+        When *database* is None, returns the graph for the default database.
+        """
+        if database:
+            db = self.databases.get(database)
+            if db and db.connected:
+                return db.get_foreign_key_graph()
+            return {}
+        if self.default_db:
+            return self.default_db.get_foreign_key_graph()
+        return {}
+
+    def discover_related_tables(self, table_ref: str, max_depth: int = 2) -> dict:
+        """Discover tables related to *table_ref* via FK relationships.
+
+        *table_ref* may be ``db.table`` (preferred) or bare ``table``
+        (searched across all databases).
+        """
+        db_alias, table_name = self._parse_table_ref(table_ref)
+        if db_alias:
+            db = self.databases.get(db_alias)
+            if db and db.connected:
+                result = db.discover_related_tables(table_name, max_depth)
+                result["database"] = db_alias
+                return result
+            return {"center_table": table_ref, "relations": [], "related_tables": [], "join_path": f"数据库 '{db_alias}' 未连接"}
+        # Bare table name — search all databases
+        for db in self._db_list:
+            if not db.connected:
+                continue
+            if table_name in db.get_table_names():
+                result = db.discover_related_tables(table_name, max_depth)
+                result["database"] = db.db_name
+                return result
+        return {
+            "center_table": table_ref,
+            "relations": [],
+            "related_tables": [],
+            "join_path": f"表 '{table_ref}' 在所有数据库中均未找到",
+        }
+
+    def build_wide_table_query(self, table_ref: str, max_depth: int = 2,
+                                include_columns: list | None = None,
+                                exclude_columns: list | None = None) -> dict:
+        """Generate a wide-table JOIN query centered on *table_ref*.
+
+        *table_ref* may be ``db.table`` or bare ``table``.  FK
+        relationships only work within the same database, so the
+        result is scoped to whichever database owns the center table.
+        """
+        db_alias, table_name = self._parse_table_ref(table_ref)
+        if db_alias:
+            db = self.databases.get(db_alias)
+            if db and db.connected:
+                result = db.build_wide_table_query(table_name, max_depth, include_columns, exclude_columns)
+                # Qualify table names in the result SQL with the database prefix
+                if result.get("sql"):
+                    result["sql"] = self._prefix_sql_tables(result["sql"], db_alias)
+                result["database"] = db_alias
+                return result
+            return {"error": f"数据库 '{db_alias}' 未连接", "sql": "", "center_table": table_ref}
+
+        # Bare name — search for the table across all databases
+        for db in self._db_list:
+            if not db.connected:
+                continue
+            if table_name in db.get_table_names():
+                result = db.build_wide_table_query(table_name, max_depth, include_columns, exclude_columns)
+                if result.get("sql"):
+                    result["sql"] = self._prefix_sql_tables(result["sql"], db.db_name)
+                result["database"] = db.db_name
+                return result
+
+        return {
+            "error": f"表 '{table_ref}' 在所有数据库中均未找到",
+            "sql": "",
+            "center_table": table_ref,
+        }
+
+    @staticmethod
+    def _prefix_sql_tables(sql: str, db_name: str) -> str:
+        """Rewrite bare table references in SQL to db-qualified form.
+
+        Only touches table names that appear after FROM, JOIN, or
+        that are NOT already qualified with a database prefix.
+        """
+        import re as _re
+        keywords = r'(?:FROM|JOIN|INTO|UPDATE|TABLE|INSERT\s+INTO)'
+        # Add database prefix to table names in FROM/JOIN clauses
+        pattern = _re.compile(
+            rf'({keywords})\s+`?(?!{_re.escape(db_name)}\.)(\w+)`?',
+            _re.IGNORECASE
+        )
+        return pattern.sub(rf'\1 `{db_name}`.`\2`', sql)
 
     # ------------------------------------------------------------------
     # Factory: discover + connect to all databases on a server

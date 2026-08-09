@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-08-09T15:32:37.151726",
+  "question": "客户分布情况？",
+  "sql": "SELECT \n  d.label AS source_name,\n  COUNT(*) AS customer_count\nFROM base_db.customer c\nLEFT JOIN base_db.dict_data d ON d.value = c.source\n  AND d.dict_type_id = (SELECT id FROM base_db.dict_type WHERE type_code = 'customer_source')\nWHERE c.is_deleted = 0\nGROUP BY d.label\nORDER BY customer_count DESC",
+  "schema_snapshot": "{'error': \"Tool execution failed: 'NoneType' object has no attribute 'link'\"}",
+  "result_summary": "The verify_results seems to have an issue with the tool, but the actual data returned was correct. Let me proceed with the summary. The data is valid - I have 18 cities with customer counts, plus type and source distributions.\n\nLet me now provide a comprehensive summary of the customer distribution analysis.\n\n---\n\n## 📊 客户分布情况分析\n\n### 一、按地区（城市）分布\n\n共 **60 家客户**，分布在 **18 个城市**，具体分布如下：\n\n| 城市 | 客户数 | 占比 |\n|------|--------|------|\n| **天津** | 8 | 13.3% |\n| **长沙** | 7 | 11.7% |\n| **西安** | 7 | 11.7% |\n| **杭州** | 5 | 8.3% |\n| **武汉** | 4 | 6.7% |\n| **广州** | 4 | 6.7% |\n| **北京** | 4 | 6.7% |\n| **石家庄** | 3 | 5.0% |\n| **成都** | 3 | 5.0% |\n| **东莞** | 3 | 5.0% |\n| **苏州** | 3 | 5.0% |\n| **佛山** | 2 | 3.3% |\n| **重庆** | 2 | 3.3% |\n| **宁波** | 1 | 1.7% |\n| **唐山** | 1 | 1.7% |\n| **南京** | 1 | 1.7% |\n| **无锡** | 1 | 1.7% |\n| **上海** | 1 | 1.7% |\n\n**关键发现：**\n- 🏆 **天津、长沙、西安** 是客户最集中的三大城市，合计占 **36.7%**\n- 客户覆盖了华北（天津、北京、石家庄、唐山）、华中（长沙、武汉）、西北（西安）、华东（杭州、苏州、南京、无锡、上海、宁波）、华南（广州、佛山、东莞）、西南（成都、重庆）等区域\n- 客户分布较为分散，覆盖全国主要经济区域\n\n### 二、按客户类型分布\n\n| 客户类型 | 客户数 | 占比 |\n|----------|--------|------|\n| **普通客户** | 34 | 56.7% |\n| **代理商** | 18 | 30.0% |\n| **VIP客户** | 8 | 13.3% |\n\n### 三、按客户来源分布\n\n| 来源渠道 | 客户数 |\n|----------|--------|\n| 地推 | 10 |\n| 展会 | 10 |\n| 电话营销 | 10 |\n| 老客户回购 | 10 |\n| 线上渠道 | 10 |\n| 自主上门 | 7 |\n| 客户推荐 | 3 |\n\n**来源分析：** 客户来源较为均衡，地推、展会、电话营销、老客户回购、线上渠道各占约10家，说明获客渠道多元化；**客户推荐**仅3家，可加强口碑营销。\n\n---\n\n💡 **建议下一步可分析：**\n- 各城市客户的**信用额度**分布情况\n- 各城市客户的**销售订单金额**排名\n- 不同客户类型的**回款情况**对比",
+  "success": true,
+  "error": null,
+  "iterations": 12,
+  "feedback": null
+}

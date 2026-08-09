@@ -15,10 +15,10 @@ TOOL_DEFINITIONS = [
         "function": {
             "name": "list_databases",
             "description": (
-                "List all available databases, their connection status, and the "
-                "tables each one contains. Use this FIRST when you need to know "
-                "which databases are available or when a user's question might "
-                "span multiple databases."
+                "List all available databases and their tables. "
+                "ONLY use this when the user asks about database/table structure "
+                "(e.g., '有哪些数据库', '查看所有表', 'base_db有哪些表'). "
+                "Do NOT call this for data queries — use search_relevant_schema instead."
             ),
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
@@ -52,8 +52,8 @@ TOOL_DEFINITIONS = [
             "description": (
                 "Return the COMPLETE database structure: all tables, columns (with types), "
                 "foreign key relationships, sample values for text columns, and value ranges "
-                "for numeric columns. Use when search_relevant_schema is insufficient or "
-                "you need to see FK relationships and data samples."
+                "for numeric columns. ONLY use when search_relevant_schema returns insufficient "
+                "results. For most queries, search_relevant_schema is enough."
             ),
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
@@ -88,11 +88,11 @@ TOOL_DEFINITIONS = [
         "function": {
             "name": "decompose_query",
             "description": (
-                "For COMPLEX queries involving multiple tables, aggregations, subqueries, or rankings: "
-                "decompose the user question into 2-5 simpler sub-questions that can be answered independently, "
-                "then compose the final answer. This dramatically improves accuracy on complex queries. "
-                "Use this when: multi-table JOINs, nested aggregations, ranking + filtering, "
-                "comparative analysis, or time-window analysis."
+                "For GENUINELY COMPLEX queries only (3+ table JOINs, nested subqueries, "
+                "window functions with ranking, multi-level aggregation). "
+                "Do NOT use for simple queries, listing queries, or basic aggregations. "
+                "These are NOT complex: single-table SELECT, GROUP BY with one JOIN, "
+                "simple COUNT/SUM/AVG, ORDER BY + LIMIT."
             ),
             "parameters": {
                 "type": "object",
@@ -254,6 +254,64 @@ TOOL_DEFINITIONS = [
             },
         },
     },
+
+    # --- Wide Table Tools ---
+    {
+        "type": "function",
+        "function": {
+            "name": "discover_table_relations",
+            "description": (
+                "Discover all tables related to a given table via foreign key relationships. "
+                "Traverses FK graph up to specified depth (default 2). "
+                "Use this to understand the data landscape around a topic BEFORE building a wide table. "
+                "Returns the join paths and all related table names. "
+                "Table name can be 'table' or 'database.table' for multi-DB setups."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "table": {
+                        "type": "string",
+                        "description": "The central table name (e.g. 'student' or 'base_db.student').",
+                    },
+                    "depth": {
+                        "type": "integer",
+                        "description": "How many FK levels to traverse (1-3, default 2).",
+                    },
+                },
+                "required": ["table"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "build_wide_table",
+            "description": (
+                "Build a wide/flat denormalized table by JOINing a central table with all its "
+                "FK-related tables. This creates one wide result set where each row from the center "
+                "table is enriched with columns from related tables. Useful when a user asks for "
+                "'all information about X' or wants to explore a topic comprehensively. "
+                "Returns the generated SQL query and column mapping. "
+                "Use discover_table_relations FIRST to understand the FK landscape, "
+                "then call build_wide_table to generate the actual SQL."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "table": {
+                        "type": "string",
+                        "description": "The central table to build the wide view around (e.g. 'student' or 'base_db.student').",
+                    },
+                    "depth": {
+                        "type": "integer",
+                        "description": "FK traversal depth (1-3, default 2). 1 = direct relations only.",
+                    },
+                },
+                "required": ["table"],
+            },
+        },
+    },
 ]
 
 # ====================================================================
@@ -317,19 +375,33 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
 
 用户查询：{question}
 
+## ⛔ 第一步：先判断是否需要拆解！
+
+以下情况 **不需要拆解** (is_complex=false)：
+- 查看数据库/表结构 → 直接 list_databases
+- 列表查询（"有哪些X"、"显示所有Y"、"列出Z"）→ 直接 SELECT + GROUP BY 维度列
+- 简单统计（"各分类下有多少产品"、"本月销售额"）→ 直接 GROUP BY
+- 条件筛选（"500元以上的产品"、"数学成绩>80的学生"）→ 直接 SELECT + WHERE
+- 单一聚合（"平均评分"、"最高分"、"总金额"）→ 直接 SELECT + 聚合函数
+
+以下情况 **需要拆解** (is_complex=true)：
+- 3个以上表的 JOIN + 聚合 + 排序
+- 嵌套子查询（先算基准再比较）
+- 窗口函数排名（每个班级平均分最高的学生）
+- 对比分析（去年同期对比、多维度对比）
+- 时间范围分析（各月趋势 + 累计 + 环比）
+
 ## 任务一：查询拆解
-1. 简单查询（单表筛选/列出数据/直接统计）→ is_complex=false，sub_queries 只含1步
-2. 复杂查询（多表JOIN、聚合+条件筛选、子查询、窗口函数排名、对比分析、时间范围）→ 拆为2-5步
-3. 每步必须指明：description（中文描述）、approach（SQL模式如GROUP BY/JOIN/子查询/窗口函数/CTE）、tables（涉及的表名数组）
-4. depends_on 标注依赖（null=独立执行，[1]=依赖第1步结果）
+1. 先判断类型（上面5种不需要拆解的类型直接 is_complex=false）
+2. 需要拆解时：拆为2-5步，每步指明 description/approach/tables/depends_on
+3. **列表类查询使用 GROUP BY 维度列（产品名/客户名等）+ 聚合函数，确保每行代表一个实体**
 
 ## 任务二：歧义检测 ⚠️ 重要！
-仔细检查用户查询中是否存在以下歧义，如果存在必须列为 ambiguity：
+仔细检查用户查询中是否存在以下歧义：
 - 指代不明："最高分"是指最高分的学生？最高分的科目？单次考试最高分？
 - 范围模糊："最近"是近7天？30天？本周？本月？
 - 条件冲突或缺失：没说按什么排序、没说筛选哪个字段的值
 - 一词多义：字段名有多种理解（如"成绩"可能指单科/平均/总分）
-- 表名/列名有歧义：schema里存在可互相替代的相似字段
 只需要标记真正存在歧义的地方，不要过度标记。
 
 严格只输出JSON（不要markdown代码块标记）：
@@ -405,6 +477,37 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
     def _heuristic_decompose(question: str) -> dict:
         """Keyword-pattern fallback when LLM is unavailable."""
         sub_queries = []
+
+        # ⛔ Listing query pattern (HIGHEST PRIORITY)
+        # "有哪些X"、"显示所有X"、"列出X" — must return per-item rows
+        _listing_keywords = ['有哪些', '显示所有', '列出', '什么产品', '哪些商品',
+                             '哪些客户', '哪些订单', '有什么', '都有哪些', '都有什么']
+        if any(w in question for w in _listing_keywords):
+            sub_queries.append({
+                "step": 1,
+                "description": "列表查询 — 返回每个实体的逐条记录",
+                "approach": (
+                    "SELECT 中包含实体名称列 + 相关指标聚合。"
+                    "使用 LEFT JOIN 关联相关表，GROUP BY 实体ID和名称。"
+                    "⚠️ 绝对不能只返回聚合总计，每行必须是一个实体（产品/客户等）。"
+                    "例如：SELECT p.name, SUM(o.num) FROM product p LEFT JOIN ... GROUP BY p.id, p.name"
+                ),
+                "tables": [],
+                "depends_on": None,
+            })
+            return {
+                "original_question": question,
+                "sub_queries": sub_queries,
+                "total_steps": 1,
+                "reasoning": "列表类查询 — 直接返回逐条实体记录，不拆分",
+                "is_complex": False,
+                "ambiguities": [],
+                "method": "heuristic",
+                "suggestion": (
+                    "这是一个列表类查询，直接用一条 SELECT 返回每个实体的记录。"
+                    "GROUP BY 必须包含主键和名称列。不要拆分为多步。"
+                ),
+            }
 
         # GROUP BY pattern
         if any(w in question for w in ['每个', '每种', '各', '每类', '各个', '分别', '统计']):
@@ -539,6 +642,32 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         fewshot.add_example(question, sql)
         return {"added": True, "total_examples": len(fewshot.examples)}
 
+    # --- Wide Table Tools ---
+    def _discover_table_relations(table: str, depth: int = 2) -> dict:
+        depth = max(1, min(depth, 3))
+        return db.discover_related_tables(table, depth)
+
+    def _build_wide_table(table: str, depth: int = 2) -> dict:
+        depth = max(1, min(depth, 3))
+        result = db.build_wide_table_query(table, depth)
+        if result.get("error"):
+            return result
+        return {
+            "sql": result.get("sql", ""),
+            "center_table": result.get("center_table", table),
+            "table_count": result.get("table_count", 0),
+            "total_columns": result.get("total_columns", 0),
+            "columns_by_table": result.get("columns_by_table", {}),
+            "join_chain": result.get("join_chain", ""),
+            "related_tables": result.get("related_tables", []),
+            "hint": (
+                "宽表 SQL 已生成。你可以：\n"
+                "1. 直接执行此 SQL 获取完整的宽表数据\n"
+                "2. 如需筛选/排序，在 WHERE/ORDER BY 中添加条件后执行\n"
+                "3. 建议先用 validate_and_test_sql 验证语法"
+            ),
+        }
+
     def _ask_user_clarification(clarification_question: str, options: str) -> dict:
         return {
             "error": "ask_user_clarification must be handled by the Agent loop, not called directly."
@@ -557,4 +686,6 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         "execute_sql": _execute_sql,
         "verify_results": _verify_results,
         "add_example_to_memory": _add_example_to_memory,
+        "discover_table_relations": _discover_table_relations,
+        "build_wide_table": _build_wide_table,
     }

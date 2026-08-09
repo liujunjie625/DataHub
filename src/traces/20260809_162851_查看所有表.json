@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-08-09T16:28:51.223304",
+  "question": "查看所有表",
+  "sql": null,
+  "schema_snapshot": "",
+  "result_summary": "系统中共有 **8 个数据库**，全部连接正常。以下是各数据库及其表结构概览：\n\n## 📊 数据库总览\n\n| 数据库 | 表数量 | 主要表 |\n|--------|--------|--------|\n| **base_db** | 15 | customer（客户）、customer_bank、customer_contact、customer_credit_log、dict_data、dict_type、product（产品）、product_brand、product_category、product_price_policy、product_unit、supplier（供应商）、supplier_bank、supplier_contact、warehouse（仓库） |\n| **crm_db** | 3 | customer_follow_log、customer_follow_plan、customer_visit_record（客户跟进/拜访） |\n| **finance_db** | 11 | commission_calc_log、commission_rule、invoice、pay_payment、pay_payment_allocation、payable_account、purchase_order、purchase_order_item、receivable_account、receive_payment、receive_payment_allocation（财务/采购/收付款） |\n| **inventory_db** | 8 | inventory、inventory_log、purchase_receipt、purchase_receipt_item、stock_check、stock_check_item、warehouse_transfer、warehouse_transfer_item（库存/入库/盘点） |\n| **school** | 2 | course、user |\n| **student_course_db** | 3 | course、score、student（学生成绩） |\n| **sys_db** | 7 | employee、operation_log、sys_department、sys_menu、sys_role、sys_user、sys_user_role（系统管理） |\n| **trade_db** | 7 | logistics_company、sales_delivery、sales_delivery_item、sales_order、sales_order_item、sales_return、sales_return_item（销售/物流） |\n\n## 📝 说明\n\n- **base_db** 是核心基础库，涵盖客户、产品、供应商、仓库等主数据。\n- **trade_db** 与 **finance_db**、**inventory_db** 分别对应销售、财务、库存三大业务域。\n- **student_course_db** 与 **school** 为教学/学生相关数据。\n\n如需查看某个具体表的字段结构，或针对某个业务域（如销售、库存、财务）做进一步查询，请告诉我！",
+  "success": true,
+  "error": null,
+  "iterations": 2,
+  "feedback": null
+}

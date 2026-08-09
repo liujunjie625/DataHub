@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-08-09T16:33:00.253046",
+  "question": "消费最高的客户是谁？",
+  "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spent DESC\nLIMIT 1",
+  "schema_snapshot": "{'linked_schema': 'Table trade_db.sales_order: columns customer_id, total_amount, customer_name, salesman_user_id, order_time, order_no, deposit, create_user_id, settle_type, id\\nTable trade_db.sales_order_item: columns sales_order_id, item_amount, price, product_id, product_name, return_num, send_num, unit, spec, id\\nTable finance_db.purchase_order_item: columns purchase_order_id, item_amount, price, product_id, product_name, receive_num, id, is_deleted, create_time, num\\nTable trade_db.sales_return_item: columns sales_order_item_id, return_num, return_id, id, is_deleted, create_time\\nTable inventory_db.purchase_receipt_item: columns purchase_order_item_id, product_id, receive_num, receipt_id, id, is_deleted, create_time'}",
+  "result_summary": "## 查询结果\n\n**使用的 SQL：**\n```sql\nSELECT customer_id, customer_name, SUM(total_amount) AS total_spent\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spent DESC\nLIMIT 1\n```\n\n**结果：**\n\n| customer_id | customer_name | total_spent |\n|-------------|---------------|-------------|\n| 39 | 西安实业有限公司 | 187,920.25 |\n\n### 中文总结\n\n根据您的定义（按销售订单总金额 `sales_order.total_amount` 计算），**消费最高的客户是「西安实业有限公司」**（客户ID: 39），其累计消费金额为 **187,920.25 元**。\n\n### 说明与建议\n- 该查询按客户ID和名称分组，汇总了该客户所有销售订单的总金额，并取最高者。\n- 如需了解该客户的消费明细（如订单列表、购买产品），或对比前几名客户的消费情况，可以进一步查询。\n\n**可继续追问：**\n1. 消费排名前5的客户分别是谁？\n2. 西安实业有限公司的订单明细有哪些？",
+  "success": true,
+  "error": null,
+  "iterations": 8,
+  "feedback": null
+}

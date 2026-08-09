@@ -56,8 +56,8 @@ class QueryBlock(ttk.Frame):
     inspect their thinking processes at any time.
     """
 
-    THINK_MIN_HEIGHT = 3   # lines when empty / just started
-    THINK_MAX_HEIGHT = 20  # lines before scrollbar takes over
+    THINK_MIN_HEIGHT = 2   # compact start
+    THINK_MAX_HEIGHT = 12  # moderate cap — room for steps but result still has space
 
     def __init__(self, parent, question, gui):
         super().__init__(parent)
@@ -87,33 +87,34 @@ class QueryBlock(ttk.Frame):
                  wraplength=700, padx=10, pady=6).pack(fill=tk.X)
 
         # ---- Thinking panel (collapsible, scrollable) ----
-        self.think_container = ttk.LabelFrame(
-            self, text="💭 思考过程", padding=(4, 2))
+        self.think_container = tk.Frame(self, bg='#FAFAFA',
+                                        highlightbackground='#E0E0E0',
+                                        highlightthickness=1)
 
-        # Title bar
-        think_title = tk.Frame(self.think_container, bg='#ECEFF1')
-        think_title.pack(fill=tk.X)
+        # Title row — label + collapse button on same line
+        think_title = tk.Frame(self.think_container, bg='#FAFAFA')
+        think_title.pack(fill=tk.X, padx=6, pady=(6, 2))
 
-        tk.Label(think_title, text="AI 推理步骤",
+        tk.Label(think_title, text="💭 思考过程",
                  font=('Microsoft YaHei', 9, 'bold'),
-                 fg='#37474F', bg='#ECEFF1',
-                 anchor='w').pack(side=tk.LEFT, padx=6, pady=3)
+                 fg='#37474F', bg='#FAFAFA',
+                 anchor='w').pack(side=tk.LEFT)
 
         self.think_collapse_btn = tk.Button(
             think_title,
             text="▲ 收起",
-            font=('Microsoft YaHei', 10, 'bold'),
+            font=('Microsoft YaHei', 9, 'bold'),
             bg='#FF7043', fg='white',
             activebackground='#F4511E', activeforeground='white',
             relief='flat', cursor='hand2',
-            padx=14, pady=3,
+            padx=10, pady=2,
             command=self._collapse,
         )
-        self.think_collapse_btn.pack(side=tk.RIGHT, padx=4, pady=2)
+        self.think_collapse_btn.pack(side=tk.RIGHT)
 
         # Scrollable text area for thinking steps
         think_text_frame = tk.Frame(self.think_container, bg='#FAFAFA')
-        think_text_frame.pack(fill=tk.X, padx=2, pady=(0, 2))
+        think_text_frame.pack(fill=tk.X, padx=4, pady=(0, 4))
 
         self.thinking_text = tk.Text(
             think_text_frame,
@@ -307,15 +308,39 @@ class QueryBlock(ttk.Frame):
 
         tree_frame = tk.Frame(table_outer, bg='white')
         tree_frame.pack(fill=tk.X, padx=8, pady=4)
-        visible = min(len(rows), 20)
-        self.tree = ttk.Treeview(tree_frame, show='headings', height=visible)
+        tree_height = min(len(rows), 20) if len(rows) <= 20 else 18
+        self.tree = ttk.Treeview(tree_frame, show='headings', height=tree_height)
         self.tree['columns'] = [str(c) for c in columns]
         for col in columns:
             self.tree.heading(col, text=str(col))
             self.tree.column(col, width=100, anchor='center')
         for row in rows:
             self.tree.insert('', tk.END, values=[str(v) for v in row])
-        self.tree.pack(fill=tk.X)
+        tree_vsb = ttk.Scrollbar(tree_frame, orient='vertical', command=self.tree.yview)
+        self.tree.configure(yscrollcommand=tree_vsb.set)
+        tree_hsb = ttk.Scrollbar(tree_frame, orient='horizontal', command=self.tree.xview)
+        self.tree.configure(xscrollcommand=tree_hsb.set)
+        self.tree.grid(row=0, column=0, sticky='nsew')
+        tree_vsb.grid(row=0, column=1, sticky='ns')
+        tree_hsb.grid(row=1, column=0, sticky='ew')
+        tree_frame.grid_rowconfigure(0, weight=1)
+        tree_frame.grid_columnconfigure(0, weight=1)
+
+        # ── Stop mousewheel propagation: scroll table only ──
+        def _on_tree_mousewheel(event):
+            self.tree.yview_scroll(int(-1 * (event.delta / 120)), 'units')
+            return 'break'
+        def _on_tree_enter(event):
+            self.gui.chat_canvas.unbind_all('<MouseWheel>')
+        def _on_tree_leave(event):
+            self.gui.chat_canvas.bind_all('<MouseWheel>', self.gui._on_mousewheel)
+
+        for w in (self.tree, tree_vsb, tree_hsb):
+            w.bind('<Enter>', _on_tree_enter)
+            w.bind('<Leave>', _on_tree_leave)
+        self.tree.bind('<MouseWheel>', _on_tree_mousewheel)
+        tree_vsb.bind('<MouseWheel>', _on_tree_mousewheel)
+        tree_hsb.bind('<MouseWheel>', _on_tree_mousewheel)
 
     def _build_result_text(self, message, success=True):
         bg_color = '#E8F5E9' if success else '#FFEBEE'
@@ -516,18 +541,31 @@ class ResultCard(ttk.Frame):
                   relief='flat', bg='#C8E6C9', cursor='hand2', padx=6,
                   command=self._export).pack(side=tk.RIGHT, padx=2)
 
-        # Treeview — show ALL rows, scrollable
+        # Treeview — fixed height + own scrollbar
         tree_frame = tk.Frame(table_outer, bg='white')
         tree_frame.pack(fill=tk.X, padx=8, pady=4)
-        visible = min(len(self.rows), 20)
-        self.tree = ttk.Treeview(tree_frame, show='headings', height=visible)
+        tree_height = min(len(self.rows), 20) if len(self.rows) <= 20 else 18
+        self.tree = ttk.Treeview(tree_frame, show='headings', height=tree_height)
         self.tree['columns'] = [str(c) for c in self.columns]
         for col in self.columns:
             self.tree.heading(col, text=str(col))
             self.tree.column(col, width=100, anchor='center')
         for row in self.rows:
             self.tree.insert('', tk.END, values=[str(v) for v in row])
-        self.tree.pack(fill=tk.X)
+        tree_vsb = ttk.Scrollbar(tree_frame, orient='vertical', command=self.tree.yview)
+        self.tree.configure(yscrollcommand=tree_vsb.set)
+        tree_hsb = ttk.Scrollbar(tree_frame, orient='horizontal', command=self.tree.xview)
+        self.tree.configure(xscrollcommand=tree_hsb.set)
+        self.tree.grid(row=0, column=0, sticky='nsew')
+        tree_vsb.grid(row=0, column=1, sticky='ns')
+        tree_hsb.grid(row=1, column=0, sticky='ew')
+        tree_frame.grid_rowconfigure(0, weight=1)
+        tree_frame.grid_columnconfigure(0, weight=1)
+
+        # Stop mousewheel propagation — scroll table only
+        def _on_tree_mousewheel(event):
+            self.tree.yview_scroll(int(-1 * (event.delta / 120)), 'units')
+            return 'break'
 
     def _copy(self, text):
         self.winfo_toplevel().clipboard_clear()
@@ -653,6 +691,7 @@ class Text2SQLGUI:
         self.history_file = os.path.join(os.path.dirname(__file__), "query_history.json")
         self.load_history()
         self.current_model = LLM_PROVIDER
+        self.auto_collapse_thinking = tk.BooleanVar(value=False)  # "收起所有思考过程" 开关
 
         # Build UI
         self._create_widgets()
@@ -695,6 +734,10 @@ class Text2SQLGUI:
         ttk.Button(ctrl, text="重连数据库", command=self._reset_db).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="导出CSV", command=self._export_csv).pack(side=tk.LEFT, padx=3)
 
+        ttk.Separator(ctrl, orient='vertical').pack(side=tk.LEFT, padx=6, fill=tk.Y)
+        ttk.Checkbutton(ctrl, text="收起所有思考过程",
+                        variable=self.auto_collapse_thinking).pack(side=tk.LEFT, padx=3)
+
         self.status_label = tk.Label(top, text="正在初始化……",
                                      font=('Microsoft YaHei', 8),
                                      fg='#888', bg='#FAFAFA')
@@ -706,14 +749,16 @@ class Text2SQLGUI:
 
         # Conversation canvas (scrollable)
         self.chat_canvas = tk.Canvas(main, bg='#FAFAFA', highlightthickness=0)
-        scrollbar = ttk.Scrollbar(main, orient='vertical', command=self.chat_canvas.yview)
+        scrollbar = ttk.Scrollbar(main, orient='vertical',
+                                  command=self._canvas_yview)
         self.chat_frame = ttk.Frame(self.chat_canvas)
 
         self.chat_frame.bind('<Configure>',
                              lambda e: self.chat_canvas.configure(
                                  scrollregion=self.chat_canvas.bbox('all')))
-        self.chat_canvas.create_window((0, 0), window=self.chat_frame, anchor='nw',
-                                       width=self.chat_canvas.winfo_reqwidth())
+        self._canvas_window_id = self.chat_canvas.create_window(
+            (0, 0), window=self.chat_frame, anchor='nw',
+            width=self.chat_canvas.winfo_reqwidth())
         self.chat_canvas.configure(yscrollcommand=scrollbar.set)
 
         self.chat_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -856,6 +901,14 @@ class Text2SQLGUI:
                        fg='#555', bg='#FAFAFA', justify='left')
         msg.pack(anchor='w')
 
+    def _canvas_yview(self, *args):
+        """统一 Canvas 滚动入口 — 所有滚动操作（滚轮/滚动条拖动/点击箭头）
+        都通过此方法，确保滚动后强制重绘以避免 Windows 下的重影模糊。"""
+        self.chat_canvas.yview(*args)
+        # 关键：用 root.update_idletasks() 而非 canvas.update_idletasks()
+        # root 级别能触发完整的窗口重绘链，解决 Windows GDI 渲染残留
+        self.root.update_idletasks()
+
     def _bind_mousewheel(self, event):
         self.chat_canvas.bind_all('<MouseWheel>', self._on_mousewheel)
 
@@ -863,10 +916,15 @@ class Text2SQLGUI:
         self.chat_canvas.unbind_all('<MouseWheel>')
 
     def _on_mousewheel(self, event):
-        self.chat_canvas.yview_scroll(int(-1 * (event.delta / 120)), 'units')
+        # 滚轮滚动也走统一入口
+        self._canvas_yview('scroll', int(-1 * (event.delta / 120)), 'units')
 
     def _on_canvas_configure(self, event):
-        self.chat_canvas.itemconfig(1, width=event.width)
+        """Keep inner frame width synced with canvas width; refresh scroll region."""
+        if hasattr(self, '_canvas_window_id'):
+            self.chat_canvas.itemconfig(self._canvas_window_id, width=event.width)
+        # 确保 scrollregion 总是最新，避免滚动出界/重影
+        self.chat_canvas.configure(scrollregion=self.chat_canvas.bbox('all'))
 
     # ==================================================================
     # Logging
@@ -897,8 +955,11 @@ class Text2SQLGUI:
 
     def _update_scroll_region(self):
         """Refresh the chat canvas scroll region after content changes."""
-        self.root.after(100, lambda: self.chat_canvas.configure(
-            scrollregion=self.chat_canvas.bbox('all')))
+        def _refresh():
+            self.chat_canvas.configure(
+                scrollregion=self.chat_canvas.bbox('all'))
+            self.root.update_idletasks()
+        self.root.after(100, _refresh)
 
     # ==================================================================
     # Actions
@@ -1330,12 +1391,16 @@ class Text2SQLGUI:
         self.query_blocks.append(block)
         self.active_block = block
 
+        # 如果勾选了"收起所有思考过程"，自动折叠新查询块的思考过程
+        if self.auto_collapse_thinking.get():
+            self.root.after(100, block._collapse)
+
         # Show initial thinking step
         block.add_thinking_step("🚀", "收到查询请求",
                                 f"正在开始处理你的问题……")
 
         # Auto-scroll to the new block
-        self.root.after(100, lambda: self.chat_canvas.yview_moveto(1.0))
+        self.root.after(100, lambda: (self.chat_canvas.yview_moveto(1.0), self.root.update_idletasks()))
 
         # Process in background
         threading.Thread(

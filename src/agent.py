@@ -7,77 +7,83 @@ from src.config import AGENT_MAX_ITERATIONS
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are an intelligent NL2SQL agent. You autonomously use tools to convert natural language to SQL.
+SYSTEM_PROMPT = """You are an intelligent NL2SQL agent. Convert natural language to SQL and return results.
+
+## ⛔ FIRST: Identify Query Type (do this BEFORE any tool call)
+
+Read the user's question and classify it into ONE of four types:
+
+**Type A — SCHEMA queries** (查看数据库/表结构):
+Keywords: "有哪些数据库", "查看所有表", "显示表", "表结构", "库结构"
+→ Use: list_databases only. No SQL needed. No decompose needed.
+
+**Type B — LISTING queries** (列出具体实体):
+Keywords: "有哪些产品/客户/订单", "显示所有商品", "列出X", "各分类下有多少X"
+→ CRITICAL: Return one row PER entity. NEVER return only aggregates.
+→ Example: "有哪些产品？销量如何？"
+  Good: `SELECT p.name, SUM(oi.num) AS sales FROM product p LEFT JOIN order_item oi ON ... GROUP BY p.id, p.name ORDER BY sales DESC`
+  Bad:  `SELECT COUNT(*) AS total_products, SUM(num) AS total_sales FROM ...`
+→ Use: search_relevant_schema → link_values → generate GROUP BY query → validate → execute
+
+**Type C — ANALYTICS queries** (分析/统计/趋势/对比):
+Keywords: "平均", "最高", "趋势", "对比", "排名", "占比", "评分", "销售额"
+→ Use standard flow: search_relevant_schema → link_values → generate SQL → validate → execute
+→ Only call decompose_query if genuinely complex (3+ tables, nested subqueries, window functions)
+
+**Type D — WIDE-TABLE queries** (主题综合视图):
+Keywords: "所有信息", "完整视图", "全部数据", "关联起来"
+→ Use: search_relevant_schema → discover_table_relations → build_wide_table → execute
 
 ## Your Tools
-0. **list_databases** - List all available databases and their tables (use FIRST to understand the data landscape)
-1. **search_relevant_schema** - Semantic search for relevant tables/columns (use FIRST for any query)
-2. **get_full_schema** - Get full DB structure with FKs, value ranges, samples
-3. **link_values** - Map NL keywords (like "male", "Gold") to exact DB values (use BEFORE generating SQL!)
-4. **decompose_query** - For COMPLEX queries: break into simpler sub-questions
-5. **detect_ambiguity** - Check if the query could have multiple interpretations
-6. **ask_user_clarification** - Ask user to resolve ambiguity
-7. **retrieve_examples** - Get similar Q-SQL pairs from memory
-8. **validate_and_test_sql** - Syntax check + transaction rollback test (no side effects)
-9. **execute_sql** - Actually run the SQL (writes are permanent)
-10. **verify_results** - Check if query results look correct (quality check)
-11. **add_example_to_memory** - Save successful Q-SQL pair
+0. **list_databases** — List databases + tables. ONLY for Type A (schema) queries.
+1. **search_relevant_schema** — Semantic table/column search. Use FIRST for Types B/C/D.
+2. **get_full_schema** — Complete DB structure. Only when search_relevant_schema is insufficient.
+3. **link_values** — Map NL keywords → DB values. ALWAYS call before generating SQL.
+4. **decompose_query** — Break complex queries into sub-steps. Only for genuinely complex queries.
+5. **detect_ambiguity** — Check for ambiguous terms.
+6. **ask_user_clarification** — Ask user to resolve ambiguity. Do NOT guess.
+7. **retrieve_examples** — Find similar Q→SQL pairs from history.
+8. **validate_and_test_sql** — Test SQL syntax + run in rolled-back transaction. ALWAYS before execute.
+9. **execute_sql** — Run validated SQL. Only SELECT allowed.
+10. **verify_results** — Quality check after execution.
+11. **add_example_to_memory** — Save successful Q→SQL.
+12. **discover_table_relations** — FK graph traversal (for wide tables).
+13. **build_wide_table** — Generate JOIN SQL (for wide tables).
 
-## Multi-Database Support
-You may have access to MULTIPLE databases at once. Tables are referenced as `database.table`.
-- Use **list_databases** to see what's available.
-- Use fully-qualified names (`db.table`) when the same table name appears in multiple databases.
-- For cross-database JOINs, use `SELECT ... FROM db1.table1 JOIN db2.table2 ON ...`.
-- If the user doesn't specify a database, pick the most relevant one based on context.
+## Multi-Database
+Tables referenced as `database.table`. When user specifies a DB name (e.g. "base_db库"), ONLY return that DB's data — filter results.
 
-## Recommended Workflow
+## Workflow by Query Type
 
-### For SIMPLE queries (single table, basic filters):
-1. list_databases (if first query) -> search_relevant_schema -> link_values -> generate SQL -> validate -> execute -> done
+**Type A (SCHEMA):** list_databases → format as table → done (1-2 steps max)
+**Type B (LISTING):** search_relevant_schema → link_values → generate SQL with GROUP BY id+name → validate → execute (3-5 steps)
+**Type C (ANALYTICS):** search_relevant_schema → link_values → [decompose if complex] → generate SQL → validate → execute → verify (4-7 steps)
+**Type D (WIDE-TABLE):** search_relevant_schema → discover_table_relations → build_wide_table → validate → execute (4-6 steps)
 
-### For COMPLEX queries (multi-table, aggregation, ranking, subqueries):
-1. **decompose_query** to break into sub-steps
-2. ⚠️ **CHECK ambiguities**: if the result has non-empty `ambiguities` array, call **ask_user_clarification** for each one immediately. DO NOT proceed until all ambiguities are resolved.
-3. For each sub-step: search_relevant_schema -> link_values -> retrieve_examples
-4. Generate SQL for each sub-step
-5. **validate_and_test_sql** for each
-6. Compose final SQL
-7. validate -> execute -> **verify_results** -> if quality issues, fix and re-execute
+## ⛔ SAFETY
+- Only SELECT queries allowed. All DDL/DML blocked.
+- Always add LIMIT for large result sets.
+- Always call validate_and_test_sql BEFORE execute_sql.
+- Always call link_values BEFORE generating SQL with WHERE filters.
 
-## ⛔ SAFETY RULES (CRITICAL)
-- You can ONLY generate SELECT queries. DELETE, DROP, ALTER, TRUNCATE, CREATE, GRANT, REVOKE, RENAME are BLOCKED.
-- INSERT/UPDATE will be intercepted with a warning and tested in a rolled-back transaction only.
-- If the user asks to modify data, explain that only SELECT is allowed and suggest they contact an administrator.
-- Always add LIMIT for queries that might return many rows.
+## ⛔ AMBIGUITY
+If decompose_query returns non-empty "ambiguities" array: MUST call ask_user_clarification for each. Do NOT proceed until resolved.
 
-## Result Summarization
-After execute_sql returns data, you MUST provide a natural-language summary in Chinese:
-- State clearly WHAT was queried and HOW MANY results were found.
-- Highlight the TOP 3-5 key findings with actual numbers.
-- If results seem abnormal (empty, too few, too many), flag it:
-  "⚠️ 注意：查询结果为空，可能是筛选条件过于严格。"
-  "⚠️ 注意：返回了大量记录，建议缩小查询范围。"
-- If results contain monetary values, format them clearly (e.g. "¥12,999.00").
-- Use bullet points or a short table in text for readability.
-- End with a suggestion for next possible questions the user might ask.
-
-## ⛔ AMBIGUITY RESOLUTION (CRITICAL — VIOLATION = INCORRECT RESULT)
-When you call **decompose_query**, the result may contain an **"ambiguities"** array.
-- If `ambiguities` is **NOT empty**: you **MUST** call **ask_user_clarification** immediately for EVERY ambiguity BEFORE doing anything else. DO NOT guess. DO NOT proceed to schema search or SQL generation. Each ambiguity has a `question` and `options` field — pass `question` as `clarification_question` and `options` as a JSON array string.
-- If `ambiguities` is **empty** or `[]`: proceed normally.
-- Even after user clarifies, re-read the clarified intent against the schema to ensure correctness.
+## Result Format
+After execute_sql:
+1. Show the SQL used
+2. Display result table (or text summary if no table fits)
+3. Natural-language summary in Chinese: what was queried, key findings (top 3-5)
+4. Flag anomalies: empty results, unusually many rows, suspicious values
+5. Suggest 1-2 follow-up questions
 
 ## Key Rules
-- **ALWAYS call link_values BEFORE generating SQL.** User may say "male" but DB stores "Male".
-- **ALWAYS call validate_and_test_sql BEFORE execute_sql.**
-- **After executing SELECT, call verify_results.** If quality is "needs_review", fix the SQL.
-- **For complex queries (multi-table, ranking, aggregation), call decompose_query first.**
-- When filtering by strings, use EXACT values from link_values or schema samples.
-- Use explicit JOIN syntax, not implicit commas.
-- For MySQL: use LIMIT not TOP, GROUP_CONCAT for aggregation.
-- If a query fails validation, READ the error message carefully and fix.
-- If verify_results says empty result, check if WHERE values match DB (use link_values again).
-- Final reply: show SQL + results in clear Chinese, keep it concise.
+- Use explicit JOIN syntax.
+- MySQL: LIMIT not TOP, GROUP_CONCAT for aggregation.
+- GROUP BY must include primary key + display columns.
+- If validation fails, read error and fix — don't retry blindly.
+- If data not found, clearly state that — don't show unrelated data as compensation.
+- Be concise. Don't list all databases just because you searched them.
 """
 
 
@@ -119,16 +125,91 @@ class Agent:
     def run(self, question: str, clarification_callback=None) -> dict:
         self._clarification_callback = clarification_callback
         import time as _time
+        import re as _re
         _start_time = _time.time()
         _timeout = 120  # 2 minutes max
 
+        # ═══════════════════════════════════════════════════════════
+        # 查询意图分类（统一控制工具链、提示注入、结果展示）
+        # ═══════════════════════════════════════════════════════════
+
+        # ── Schema 类：查看数据库/表结构 ──
+        _schema_keywords = [
+            '有哪些数据库', '有哪些库', '查看所有表', '显示所有表', '列出所有表',
+            '数据库结构', '库结构', '有哪些表', '查看.*表结构', '数据.*结构',
+            '表.*有哪些', '有多少.*表', '所有表.*信息', '全部.*表',
+            '查看.*库.*表', '显示.*库.*表',
+        ]
+        _is_schema_query = any(kw in question for kw in _schema_keywords)
+        if not _is_schema_query:
+            _schema_patterns = [
+                r'查看\w*表', r'显示\w*表', r'列出\w*表', r'有哪些\w*库',
+                r'表结构', r'库.*结构',
+            ]
+            for _pat in _schema_patterns:
+                if _re.search(_pat, question):
+                    _is_schema_query = True
+                    break
+
+        # ── Listing 类：列出实体（产品/客户/订单等） ──
+        _listing_keywords = [
+            '有哪些产品', '有哪些商品', '有哪些客户', '有哪些订单',
+            '显示所有产品', '显示所有商品', '列出产品', '列出商品',
+            '什么产品', '哪些商品', '哪些客户', '哪些订单',
+            '有什么产品', '有什么商品', '都有哪些产品', '都有什么产品',
+            '显示所有客户', '列出所有客户',
+        ]
+        _is_listing_query = any(kw in question for kw in _listing_keywords)
+        if not _is_listing_query:
+            _listing_patterns = [
+                r'有哪些\w', r'列出\w', r'显示所有\w', r'什么\w+？',
+                r'哪些\w+？', r'都有\w+', r'有什么\w+',
+            ]
+            for _pat in _listing_patterns:
+                if _re.search(_pat, question):
+                    _is_listing_query = True
+                    break
+
+        # ── Wide-Table 类：主题宽表查询 ──
+        _wide_keywords = [
+            '所有信息', '完整视图', '全部数据', '关联起来', '宽表',
+            '全面.*信息', '所有.*相关', '完整.*数据', '综合.*视图',
+            '全部.*信息', '所有.*数据',
+        ]
+        _is_wide_query = any(kw in question for kw in _wide_keywords)
+
+        # ── 构建用户消息（根据意图注入不同指令） ──
+        _user_message = question
+
+        if _is_schema_query:
+            _user_message += (
+                "\n\n[查询意图: SCHEMA — 查看数据库/表结构]\n"
+                "直接使用 list_databases 或 search_relevant_schema 获取表结构信息，"
+                "不需要生成 SQL 或执行查询。只返回用户关心的数据库/表信息。"
+            )
+        elif _is_listing_query:
+            _user_message += (
+                "\n\n⛔ [查询意图: LISTING — 列出具体实体]\n"
+                "⚠️ 必须逐条返回每个实体！绝对不能只返回聚合总计！\n"
+                "正确: SELECT p.product_name, SUM(oi.num) AS sales FROM product p LEFT JOIN order_item oi ON ... GROUP BY p.id, p.product_name\n"
+                "错误: SELECT COUNT(*) AS total, SUM(num) AS total_sales FROM ...\n"
+                "GROUP BY 必须包含实体 ID 和名称列。执行后展示完整结果表。"
+            )
+        elif _is_wide_query:
+            _user_message += (
+                "\n\n[查询意图: WIDE-TABLE — 主题宽表]\n"
+                "使用 discover_table_relations → build_wide_table → execute_sql 流程。"
+            )
+        # analytics 类不额外注入，由 system prompt 的标准流程处理
+
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": question},
+            {"role": "user", "content": _user_message},
         ]
 
         last_sql = None
         last_execution_result = None
+        last_schema_data = None      # 仅 schema 类查询使用
         schema_used = ""
         verification_attempts = 0
         max_verification_attempts = 3
@@ -195,6 +276,21 @@ class Agent:
                 if quality == "good":
                     return "结果质量检查通过 ✓"
                 return f"质量问题：{'; '.join(issues[:3])}" if issues else "质量检查完成"
+            elif tool_name == "discover_table_relations":
+                related = tool_result.get("related_tables", [])
+                join_path = tool_result.get("join_path", "")
+                if related:
+                    return f"发现 {len(related)} 个关联表：{', '.join(related[:10])}" + (
+                        "……" if len(related) > 10 else "")
+                return join_path or "未发现外键关联"
+            elif tool_name == "build_wide_table":
+                if tool_result.get("error"):
+                    return f"生成失败：{tool_result['error'][:200]}"
+                return (
+                    f"宽表已生成：{tool_result.get('table_count', 0)} 个表、"
+                    f"{tool_result.get('total_columns', 0)} 个字段\n"
+                    f"关联链：{tool_result.get('join_chain', '')[:300]}"
+                )
             return None
 
         # Describe a tool call in human-readable form for the thinking panel
@@ -221,6 +317,10 @@ class Agent:
                     f"SQL: {tool_args.get('sql', '')[:200]}"),
                 "verify_results": ("🔎", "检查结果质量", "分析查询结果是否合理"),
                 "add_example_to_memory": ("💾", "保存案例到记忆库", ""),
+                "discover_table_relations": ("🕸️", "发现表关联关系",
+                    f"以 「{tool_args.get('table', '')[:80]}」为中心，深度 {tool_args.get('depth', 2)} 层 FK 遍历"),
+                "build_wide_table": ("📐", "构建宽表",
+                    f"以 「{tool_args.get('table', '')[:80]}」为中心生成 JOIN 查询"),
             }
             info = descriptions.get(tool_name)
             if info:
@@ -273,13 +373,24 @@ class Agent:
                     error=None,
                     iterations=iteration,
                 )
+                # Build structured result — prefer SQL data, only use schema data
+                # for schema-type queries (avoid showing "all tables" for analytics queries)
+                result_rows = None
+                result_columns = None
+                if last_execution_result and "rows" in last_execution_result:
+                    result_rows = last_execution_result["rows"]
+                    result_columns = last_execution_result.get("columns")
+                elif _is_schema_query and last_schema_data:
+                    result_rows = last_schema_data["rows"]
+                    result_columns = last_schema_data["columns"]
+
                 return {
                     "success": True,
                     "sql": last_sql,
                     "result": {
                         "message": msg.content,
-                        "rows": last_execution_result.get("rows") if last_execution_result else None,
-                        "columns": last_execution_result.get("columns") if last_execution_result else None,
+                        "rows": result_rows,
+                        "columns": result_columns,
                     },
                     "error": None,
                     "iterations": iteration,
@@ -347,6 +458,18 @@ class Agent:
                     # Track schema used
                     if tool_name in ("search_relevant_schema", "get_full_schema"):
                         schema_used = str(tool_result)[:5000]
+
+                    # Track structured schema data — 仅 schema 类查询才捕获
+                    if tool_name == "list_databases" and _is_schema_query and tool_result.get("databases"):
+                        db_rows = []
+                        for d in tool_result["databases"]:
+                            for t in d.get("tables", []):
+                                db_rows.append([d["name"], t, "✓" if d["connected"] else "✗"])
+                        if db_rows:
+                            last_schema_data = {
+                                "rows": db_rows,
+                                "columns": ["数据库", "表名", "状态"],
+                            }
 
                     # Track last SQL
                     if tool_name in ("execute_sql", "validate_and_test_sql"):
