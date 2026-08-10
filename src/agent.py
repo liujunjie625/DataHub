@@ -53,6 +53,9 @@ Keywords: "所有信息", "完整视图", "全部数据", "关联起来"
 ## Multi-Database
 Tables referenced as `database.table`. When user specifies a DB name (e.g. "base_db库"), ONLY return that DB's data — filter results.
 
+## Knowledge Base
+Before answering knowledge questions (e.g. "what is...", "how does...", "explain..."), call search_knowledge_base first. If relevant documents exist, use them to ground your answer. If knowledge base is empty, rely on your training knowledge.
+
 ## Workflow by Query Type
 
 **Type A (SCHEMA):** list_databases → format as table → done (1-2 steps max)
@@ -69,13 +72,24 @@ Tables referenced as `database.table`. When user specifies a DB name (e.g. "base
 ## ⛔ AMBIGUITY
 If decompose_query returns non-empty "ambiguities" array: MUST call ask_user_clarification for each. Do NOT proceed until resolved.
 
+## Analysis Guidelines
+You are NOT just a SQL translator. You are a DATA ANALYST. After execute_sql returns results:
+- Call analyze_data when the user asks for deeper analysis or when data has interesting patterns
+- Only call generate_chart when the user explicitly asks for a chart or visualization
+- Look for patterns, anomalies, and business implications - don''t just list numbers
+- Flag data quality issues (NULL values, outliers, inconsistent data)
+- Suggest 2-3 actionable follow-up questions that would provide deeper insights
+- When results are surprising, explicitly call that out and offer to investigate
+
 ## Result Format
-After execute_sql:
+After all analysis is complete:
 1. Show the SQL used
 2. Display result table (or text summary if no table fits)
 3. Natural-language summary in Chinese: what was queried, key findings (top 3-5)
-4. Flag anomalies: empty results, unusually many rows, suspicious values
-5. Suggest 1-2 follow-up questions
+4. Statistical insights: trends, outliers, correlations (from analyze_data)
+5. At the END of your response, ask: "????????" (only if there are results that could be visualized)
+6. Flag anomalies: empty results, unusually many rows, suspicious values
+7. Suggest 2-3 actionable follow-up questions
 
 ## Key Rules
 - Use explicit JOIN syntax.
@@ -110,7 +124,7 @@ class Agent:
     """ReAct NL2SQL Agent with decomposition and self-correction."""
 
     def __init__(self, db, llm, linker, fewshot, clarifier,
-                 thinking_callback=None):
+                 thinking_callback=None, max_history_turns=5):
         self.db = db
         self.llm = llm
         self.linker = linker
@@ -121,9 +135,23 @@ class Agent:
         self.tool_map = create_tool_map(db, linker, fewshot, clarifier, llm)
         self._clarification_callback = None
         self._thinking_callback = thinking_callback
+        self.max_history_turns = max_history_turns
+        self.conversation_history = []  # list of {question, summary, sql, timestamp}
+        self._streaming_callback = None
 
-    def run(self, question: str, clarification_callback=None) -> dict:
+    def run(self, question: str, clarification_callback=None,
+            conversation_context: list | None = None) -> dict:
+        """Run the agent for a single query.
+
+        Args:
+            question: Natural language question
+            clarification_callback: Optional callback for ambiguity resolution
+            conversation_context: Optional list of previous turns, each
+                {"question": str, "summary": str, "sql": str}
+        """
         self._clarification_callback = clarification_callback
+        self._conversation_context = conversation_context or self.conversation_history[:]
+        self._streaming_callback = None  # reset per run
         import time as _time
         import re as _re
         _start_time = _time.time()
@@ -202,14 +230,34 @@ class Agent:
             )
         # analytics 类不额外注入，由 system prompt 的标准流程处理
 
+        # Build conversation context for system prompt
+        _conv_context_text = ""
+        if self._conversation_context:
+            _recent = self._conversation_context[-self.max_history_turns:]
+            _context_parts = []
+            for i, turn in enumerate(_recent):
+                _context_parts.append(
+                    f"Round {i+1}: When user asked: [{turn.get('question', '')}], "
+                    f"the SQL was: [{turn.get('sql', '')}], "
+                    f"the result summary: [{turn.get('summary', '')}].\n"
+                )
+            _conv_context_text = (
+                "\n## Conversation History (previous Q&A in this session)\n"
+                + "".join(_context_parts)
+                + "If the user's question references previous results (e.g. 'that one', 'the highest', 'just now'), "
+                + "use the conversation history above to understand the reference.\n"
+            )
+
         messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": SYSTEM_PROMPT + _conv_context_text},
             {"role": "user", "content": _user_message},
         ]
 
         last_sql = None
         last_execution_result = None
         last_schema_data = None      # 仅 schema 类查询使用
+        _chart_images = []           # track generated chart image paths
+        _column_translations = {}     # English->Chinese column name mapping
         schema_used = ""
         verification_attempts = 0
         max_verification_attempts = 3
@@ -291,6 +339,20 @@ class Agent:
                     f"{tool_result.get('total_columns', 0)} 个字段\n"
                     f"关联链：{tool_result.get('join_chain', '')[:300]}"
                 )
+            elif tool_name == "analyze_data":
+                summary = tool_result.get("summary", "")
+                trends = tool_result.get("trends", [])
+                outliers = tool_result.get("outliers", [])
+                parts = [summary]
+                if trends:
+                    parts.append("??: " + "; ".join(t["description"] for t in trends))
+                if outliers:
+                    parts.append("??: " + "; ".join(f"{o['column']}({o['count']}?)" for o in outliers))
+                return "\n".join(parts)
+            elif tool_name == "generate_chart":
+                if tool_result.get("success"):
+                    return f"?????: {tool_result.get('image_path', '')}"
+                return f"??????: {tool_result.get('error', '????')}"
             return None
 
         # Describe a tool call in human-readable form for the thinking panel
@@ -384,6 +446,17 @@ class Agent:
                     result_rows = last_schema_data["rows"]
                     result_columns = last_schema_data["columns"]
 
+                # Save to conversation history for multi-turn context
+                _summary = msg.content[:300] if msg.content else ""
+                self.conversation_history.append({
+                    "question": question,
+                    "summary": _summary,
+                    "sql": last_sql or "",
+                })
+                # Trim history if too long
+                if len(self.conversation_history) > self.max_history_turns * 2:
+                    self.conversation_history = self.conversation_history[-self.max_history_turns:]
+
                 return {
                     "success": True,
                     "sql": last_sql,
@@ -391,6 +464,8 @@ class Agent:
                         "message": msg.content,
                         "rows": result_rows,
                         "columns": result_columns,
+                        "chart_images": _chart_images if _chart_images else None,
+                        "column_translations": _column_translations if _column_translations else None,
                     },
                     "error": None,
                     "iterations": iteration,
@@ -527,6 +602,12 @@ class Agent:
                             f"前3条样本: {sample}"
                         )
                         self.fewshot.add_example(question, tool_args.get("sql", ""))
+
+                    # Capture chart image paths when generate_chart succeeds
+                    if tool_name == "generate_chart" and tool_result.get("success"):
+                        _chart_images.append(tool_result.get("image_path", ""))
+                    if tool_name == "translate_columns" and tool_result.get("mapping"):
+                        _column_translations.update(tool_result["mapping"])
 
                     messages.append({
                         "role": "tool",

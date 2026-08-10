@@ -2584,3 +2584,857 @@ AttributeError: 'NoneType' object has no attribute 'link'
 2026-08-09 16:50:18 [INFO] MultiDatabase: 8/8 database(s) connected.
 2026-08-09 16:50:18 [INFO] 已连接 8 个数据库
 2026-08-09 16:50:18 [INFO] 正在后台加载语义模型……
+2026-08-10 19:47:19 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 19:47:20 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 19:47:20 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 19:47:20 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 19:47:20 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 19:47:20 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 19:47:20 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 19:47:20 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 19:47:21 [INFO] 已连接 6 个数据库
+2026-08-10 19:47:21 [INFO] 正在后台加载语义模型……
+2026-08-10 19:47:35 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 19:47:36 [INFO] Tool: search_relevant_schema({"query": "customer distribution region location"})
+2026-08-10 19:47:36 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 567, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 337, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 19:47:36 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 19:47:37 [INFO] Tool: search_relevant_schema({"query": "客户 分布 地区"})
+2026-08-10 19:47:37 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 567, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 337, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 19:47:37 [INFO] Tool: list_databases({})
+2026-08-10 19:47:37 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 19:47:38 [INFO] Tool: get_full_schema({})
+2026-08-10 19:47:39 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 19:47:41 [INFO] Tool: detect_ambiguity({"question": "客户分布情况"})
+2026-08-10 19:47:42 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 19:47:43 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-10 19:47:43 [INFO] Tool: link_values({"keywords": "[\"长沙\", \"天津\", \"西安\", \"武汉\", \"客户分布\"]"})
+2026-08-10 19:47:45 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 19:47:47 [INFO] Tool: ask_user_clarification({"clarification_question": "您希望如何统计客户分布情况？", "options": "[\"按客户所在地区（根据地址字段的城市）统计客户数量\", \"按客户类型（普通客户、VIP客户、代理商）统计客户数量\", \"按客户来源（展会、电话营销、客户推荐等）统计客户数量\"]"})
+2026-08-10 19:47:47 [INFO] Clarification: '您希望如何统计客户分布情况？' options=['按客户所在地区（根据地址字段的城市）统计客户数量', '按客户类型（普通客户、VIP客户、代理商）统计客户数量', '按客户来源（展会、电话营销、客户推荐等）统计客户数量']
+2026-08-10 19:48:56 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 19:48:56 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 19:48:56 [INFO] No device provided, using cpu
+2026-08-10 19:48:56 [INFO] No device provided, using cpu
+2026-08-10 19:48:56 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 19:48:56 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 19:48:57 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:48:57 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:00 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 19:49:00 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 19:49:02 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:02 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:05 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 19:49:05 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 19:49:06 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:07 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:10 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 19:49:10 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 19:49:11 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:11 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:14 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 19:49:14 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 19:49:15 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:15 [WARNING] HTTP client closed, retrying...
+2026-08-10 19:49:18 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 19:49:18 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 19:49:26 [INFO] Embedding model loaded (online).
+2026-08-10 19:49:26 [INFO] Embedding model loaded (online).
+2026-08-10 19:49:28 [ERROR] Agent timed out after 120 seconds
+2026-08-10 19:49:31 [INFO] Embedding model loaded via lazy init.
+2026-08-10 20:35:45 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 20:35:46 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 20:35:46 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 20:35:46 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 20:35:46 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 20:35:46 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 20:35:46 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 20:35:46 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 20:35:47 [INFO] 已连接 6 个数据库
+2026-08-10 20:35:47 [INFO] 正在后台加载语义模型……
+2026-08-10 20:35:55 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 20:35:55 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 20:35:55 [INFO] No device provided, using cpu
+2026-08-10 20:35:55 [INFO] No device provided, using cpu
+2026-08-10 20:35:55 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 20:35:55 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 20:35:56 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:35:56 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:35:59 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 20:35:59 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 20:36:00 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:00 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:03 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 20:36:03 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 20:36:04 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:04 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:07 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 20:36:07 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 20:36:08 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:08 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:11 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 20:36:11 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 20:36:12 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:12 [WARNING] HTTP client closed, retrying...
+2026-08-10 20:36:15 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 20:36:15 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 20:36:17 [INFO] Embedding model loaded (online).
+2026-08-10 20:36:18 [INFO] Embedding model loaded (online).
+2026-08-10 20:36:20 [INFO] Embedding model loaded via lazy init.
+2026-08-10 20:37:41 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:42 [INFO] Tool: search_relevant_schema({"query": "customer consumption spending orders"})
+2026-08-10 20:37:43 [INFO] Tool: detect_ambiguity({"question": "消费最高的客户是谁？"})
+2026-08-10 20:37:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:45 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-10 20:37:45 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:46 [INFO] Tool: ask_user_clarification({"clarification_question": "您希望如何定义\"消费最高\"的客户？", "options": "[\"按销售订单总金额（total_amount）最高的客户\", \"按已收款金额最高的客户\", \"按未付款金额最高的客户\"]"})
+2026-08-10 20:37:46 [INFO] Clarification: '您希望如何定义"消费最高"的客户？' options=['按销售订单总金额（total_amount）最高的客户', '按已收款金额最高的客户', '按未付款金额最高的客户']
+2026-08-10 20:37:52 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:53 [INFO] Tool: search_relevant_schema({"query": "sales_order customer total_amount"})
+2026-08-10 20:37:53 [INFO] Tool: link_values({"keywords": "[\"customer\"]"})
+2026-08-10 20:37:53 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:55 [INFO] Tool: validate_and_test_sql({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spending\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spending DESC\nLIMIT 1"})
+2026-08-10 20:37:55 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:56 [INFO] Tool: execute_sql({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spending\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spending DESC\nLIMIT 1"})
+2026-08-10 20:37:56 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:57 [INFO] Tool: verify_results({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spending\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spending DESC\nLIMIT 1", "columns": "[\")
+2026-08-10 20:37:57 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:37:59 [INFO] Tool: add_example_to_memory({"question": "消费最高的客户是谁？", "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spending\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spending DESC\)
+2026-08-10 20:37:59 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:38:01 [INFO] Agent finished at iteration 8.
+2026-08-10 20:43:26 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:43:27 [INFO] Tool: search_relevant_schema({"query": "采购入库 销售出库 商品 毛利 库存 供应商 品牌"})
+2026-08-10 20:43:27 [INFO] Tool: search_relevant_schema({"query": "商品 品牌 供应商 库存 逻辑删除"})
+2026-08-10 20:43:28 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:43:30 [INFO] Tool: search_relevant_schema({"query": "商品档案 产品 品牌 供应商 逻辑删除"})
+2026-08-10 20:43:30 [INFO] Tool: search_relevant_schema({"query": "库存 现有可用数量 锁定库存"})
+2026-08-10 20:43:30 [INFO] Tool: search_relevant_schema({"query": "采购入库单 采购订单 供应商"})
+2026-08-10 20:43:30 [INFO] Tool: search_relevant_schema({"query": "销售出库单 销售订单 毛利"})
+2026-08-10 20:43:30 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:43:32 [INFO] Tool: search_relevant_schema({"query": "品牌 brand 供应商 supplier 采购订单"})
+2026-08-10 20:43:32 [INFO] Tool: search_relevant_schema({"query": "采购入库单 purchase receipt 供应商"})
+2026-08-10 20:43:32 [INFO] Tool: get_full_schema({})
+2026-08-10 20:43:32 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:43:36 [INFO] Tool: decompose_query({"question": "统计2025年1-7月所有采购入库商品的总成本，结合同期销售出库的同商品毛利；筛选出月度毛利为负的商品，展示商品名称、所属品牌、对应供应商、总采购入库量、总销售出库量、库存现有可用数量、锁定库存数量，并且排除已逻辑删除的商品档案。"})
+2026-08-10 20:43:36 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:43:43 [INFO] Query decomposed via LLM: 5 steps
+2026-08-10 20:43:43 [INFO] Decomposition found 4 ambiguit(ies), forcing clarification
+2026-08-10 20:43:43 [INFO] Tool: detect_ambiguity({"question": "统计2025年1-7月所有采购入库商品的总成本，结合同期销售出库的同商品毛利；筛选出月度毛利为负的商品"})
+2026-08-10 20:43:44 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:43:46 [INFO] LLM detected ambiguity: 3 clarification(s)
+2026-08-10 20:43:46 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:43:49 [INFO] Tool: ask_user_clarification({"clarification_question": "关于\"采购入库商品的总成本\"，您希望如何计算？", "options": "[\"采购订单单价 × 实际入库数量（purchase_order_item.price × purchase_receipt_item.receive_num）\", \"商品档案中的成本价 × 实际入库数量（base_db.product.cost_price)
+2026-08-10 20:43:49 [INFO] Clarification: '关于"采购入库商品的总成本"，您希望如何计算？' options=['采购订单单价 × 实际入库数量（purchase_order_item.price × purchase_receipt_item.receive_num）', '商品档案中的成本价 × 实际入库数量（base_db.product.cost_price × receive_num）']
+2026-08-10 20:43:53 [INFO] Tool: ask_user_clarification({"clarification_question": "关于\"销售出库的同商品毛利\"，您希望如何计算？", "options": "[\"销售出库收入（sales_delivery_item.delivery_num × 销售单价）减去采购入库成本\", \"销售订单收入（sales_order_item.item_amount）减去采购入库成本\"]"})
+2026-08-10 20:43:53 [INFO] Clarification: '关于"销售出库的同商品毛利"，您希望如何计算？' options=['销售出库收入（sales_delivery_item.delivery_num × 销售单价）减去采购入库成本', '销售订单收入（sales_order_item.item_amount）减去采购入库成本']
+2026-08-10 20:43:55 [INFO] Tool: ask_user_clarification({"clarification_question": "关于\"月度毛利为负\"的筛选逻辑，您希望如何理解？", "options": "[\"按自然月分别计算毛利，筛选出至少有一个月毛利为负的商品\", \"按整个1-7月期间累计毛利为负的商品\"]"})
+2026-08-10 20:43:55 [INFO] Clarification: '关于"月度毛利为负"的筛选逻辑，您希望如何理解？' options=['按自然月分别计算毛利，筛选出至少有一个月毛利为负的商品', '按整个1-7月期间累计毛利为负的商品']
+2026-08-10 20:43:57 [INFO] Tool: ask_user_clarification({"clarification_question": "关于\"对应供应商\"的信息来源，您希望从哪里获取？", "options": "[\"从采购订单（finance_db.purchase_order.supplier_name）获取该商品的供应商\", \"从商品档案关联的供应商获取\"]"})
+2026-08-10 20:43:57 [INFO] Clarification: '关于"对应供应商"的信息来源，您希望从哪里获取？' options=['从采购订单（finance_db.purchase_order.supplier_name）获取该商品的供应商', '从商品档案关联的供应商获取']
+2026-08-10 20:43:59 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:44:01 [INFO] Tool: link_values({"keywords": "[\"2025\", \"1月\", \"7月\", \"采购入库\", \"销售出库\"]"})
+2026-08-10 20:44:02 [INFO] Tool: discover_table_relations({"table": "inventory_db.purchase_receipt_item"})
+2026-08-10 20:44:02 [INFO] Tool: discover_table_relations({"table": "trade_db.sales_delivery_item"})
+2026-08-10 20:44:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:44:17 [INFO] Retrying request to /chat/completions in 0.466394 seconds
+2026-08-10 20:44:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:44:33 [INFO] Retrying request to /chat/completions in 0.818412 seconds
+2026-08-10 20:44:34 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:44:49 [WARNING] Network error on attempt 1/2, retrying in 1.0s: Request timed out.
+2026-08-10 20:44:51 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:45:06 [INFO] Retrying request to /chat/completions in 0.396487 seconds
+2026-08-10 20:45:07 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:45:07 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:45:09 [INFO] Tool: list_databases({})
+2026-08-10 20:45:09 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:45:11 [INFO] Agent finished at iteration 2.
+2026-08-10 20:45:22 [INFO] Retrying request to /chat/completions in 0.903568 seconds
+2026-08-10 20:45:23 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 20:45:25 [ERROR] Agent timed out after 120 seconds
+2026-08-10 21:07:29 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 21:07:30 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 21:07:30 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 21:07:30 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 21:07:30 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 21:07:30 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 21:07:30 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 21:07:30 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 21:07:31 [INFO] 已连接 6 个数据库
+2026-08-10 21:07:31 [INFO] 正在后台加载语义模型……
+2026-08-10 21:07:34 [ERROR] 处理异常: name 'block' is not defined
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\gui.py", line 1478, in _run_agent
+    stream_block = block  # capture block reference
+NameError: name 'block' is not defined
+2026-08-10 21:07:39 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:07:39 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:07:39 [INFO] No device provided, using cpu
+2026-08-10 21:07:39 [INFO] No device provided, using cpu
+2026-08-10 21:07:39 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:07:39 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:07:40 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:40 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:43 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:07:43 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:07:44 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:44 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:47 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:07:47 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:07:48 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:48 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:51 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:07:51 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:07:52 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:52 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:55 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:07:55 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:07:56 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:56 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:07:59 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:08:01 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:08:01 [INFO] Embedding model loaded (online).
+2026-08-10 21:08:03 [INFO] Embedding model loaded (online).
+2026-08-10 21:08:05 [INFO] Embedding model loaded via lazy init.
+2026-08-10 21:08:32 [ERROR] 处理异常: name 'block' is not defined
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\gui.py", line 1478, in _run_agent
+    stream_block = block  # capture block reference
+NameError: name 'block' is not defined
+2026-08-10 21:08:43 [ERROR] 处理异常: name 'block' is not defined
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\gui.py", line 1478, in _run_agent
+    stream_block = block  # capture block reference
+NameError: name 'block' is not defined
+2026-08-10 21:12:08 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 21:12:09 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 21:12:09 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 21:12:09 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 21:12:09 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 21:12:09 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 21:12:09 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 21:12:09 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 21:12:10 [INFO] 已连接 6 个数据库
+2026-08-10 21:12:10 [INFO] 正在后台加载语义模型……
+2026-08-10 21:12:13 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:15 [INFO] Tool: search_relevant_schema({"query": "订单 order 情况"})
+2026-08-10 21:12:15 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 639, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:12:15 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:16 [INFO] Tool: search_relevant_schema({"query": "order"})
+2026-08-10 21:12:16 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 639, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:12:16 [INFO] Tool: list_databases({})
+2026-08-10 21:12:17 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:18 [INFO] Tool: get_full_schema({})
+2026-08-10 21:12:19 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:21 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:12:21 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:12:21 [INFO] No device provided, using cpu
+2026-08-10 21:12:21 [INFO] No device provided, using cpu
+2026-08-10 21:12:21 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:12:21 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:12:22 [INFO] Tool: link_values({"keywords": "[\"order_status\", \"订单状态\", \"recent\", \"最近\"]"})
+2026-08-10 21:12:22 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:22 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:22 [INFO] Tool: execute_sql({"sql": "SELECT id, type_code, type_name FROM base_db.dict_type WHERE type_code = 'order_status'"})
+2026-08-10 21:12:23 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:24 [INFO] Tool: execute_sql({"sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'"})
+2026-08-10 21:12:24 [INFO] Tool: execute_sql({"sql": "SELECT DATE_FORMAT(order_time, '%Y-%m') AS month, COUNT(*) AS order_count, SUM(total_amount) AS total_amount, AVG(total_amount) AS avg_amount FROM trade_db.sales_order GROUP BY DATE_FORMAT(or)
+2026-08-10 21:12:24 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:25 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:12:25 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:12:26 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:26 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:26 [INFO] Tool: execute_sql({"sql": "SELECT order_no, customer_name, total_amount, status, order_time FROM trade_db.sales_order WHERE order_time >= '2025-07-01' ORDER BY order_time DESC LIMIT 25"})
+2026-08-10 21:12:26 [INFO] Tool: execute_sql({"sql": "SELECT status, COUNT(*) AS cnt, SUM(total_amount) AS amount FROM trade_db.sales_order WHERE order_time >= '2025-07-01' GROUP BY status"})
+2026-08-10 21:12:27 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:29 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:12:29 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:12:30 [INFO] Tool: generate_chart({"columns": "[\"month\", \"order_count\", \"total_amount\"]", "rows_json": "[[\"2025-01\",26,616167.37],[\"2025-02\",23,425314.47],[\"2025-03\",24,628897.23],[\"2025-04\",18,521922.60],[\"2025-05\",18)
+2026-08-10 21:12:30 [INFO] Tool: generate_chart({"columns": "[\"status\", \"cnt\"]", "rows_json": "[[\"已完成\",14],[\"待审核\",3],[\"已取消\",3],[\"已审核\",1]]", "chart_type": "pie", "title": "2025年7月订单状态分布"})
+2026-08-10 21:12:30 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:30 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:30 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:33 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:12:33 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:12:34 [INFO] Tool: analyze_data({"columns": "[\"month\", \"order_count\", \"total_amount\"]", "rows_json": "[[\"2025-01\",26,616167.37],[\"2025-02\",23,425314.47],[\"2025-03\",24,628897.23],[\"2025-04\",18,521922.60],[\"2025-05\",18)
+2026-08-10 21:12:34 [INFO] Tool: analyze_data({"columns": "[\"order_no\", \"customer_name\", \"total_amount\", \"status\"]", "rows_json": "[[\"SO202507290031\",\"北京机电设备有限公司\",39619.44,1],[\"SO202507280099\",\"长沙精密制造有限公司\",47783.56,3],[\"SO2025072)
+2026-08-10 21:12:34 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:12:34 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:34 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:12:37 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:12:38 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:14:10 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 21:14:11 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 21:14:11 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 21:14:11 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 21:14:11 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 21:14:11 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 21:14:11 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 21:14:11 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 21:14:11 [INFO] 已连接 6 个数据库
+2026-08-10 21:14:11 [INFO] 正在后台加载语义模型……
+2026-08-10 21:14:16 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:17 [INFO] Tool: search_relevant_schema({"query": "customer consumption spending amount"})
+2026-08-10 21:14:17 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 639, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:14:17 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:18 [INFO] Tool: search_relevant_schema({"query": "customer order amount total spending"})
+2026-08-10 21:14:18 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 639, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:14:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:20 [INFO] Tool: get_full_schema({})
+2026-08-10 21:14:20 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:20 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:14:20 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:14:20 [INFO] No device provided, using cpu
+2026-08-10 21:14:20 [INFO] No device provided, using cpu
+2026-08-10 21:14:20 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:14:20 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:14:22 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:22 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:23 [INFO] Tool: detect_ambiguity({"question": "消费最高的客户是谁？"})
+2026-08-10 21:14:23 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:25 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:14:25 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:14:25 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-10 21:14:25 [INFO] Tool: link_values({"keywords": "[\"消费\", \"客户\"]"})
+2026-08-10 21:14:25 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:26 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:26 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:27 [INFO] Tool: ask_user_clarification({"clarification_question": "您希望如何定义\"消费最高\"？", "options": "[\"按销售订单总金额（total_amount）最高的客户\", \"按已收款金额（receive_payment.pay_amount）最高的客户\", \"按应收账款（receivable_account.receivable_amount）最高的客户\"]"})
+2026-08-10 21:14:27 [INFO] Clarification: '您希望如何定义"消费最高"？' options=['按销售订单总金额（total_amount）最高的客户', '按已收款金额（receive_payment.pay_amount）最高的客户', '按应收账款（receivable_account.receivable_amount）最高的客户']
+2026-08-10 21:14:29 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:14:29 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:14:29 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:30 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:30 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:31 [INFO] Tool: validate_and_test_sql({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_consumption, COUNT(*) AS order_count\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER)
+2026-08-10 21:14:31 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:32 [INFO] Tool: execute_sql({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_consumption, COUNT(*) AS order_count\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER)
+2026-08-10 21:14:32 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:33 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:14:33 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:14:34 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:34 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:35 [INFO] Tool: verify_results({"sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_consumption, COUNT(*) AS order_count\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER)
+2026-08-10 21:14:35 [INFO] Tool: analyze_data({"columns": "[\"customer_name\", \"total_consumption\", \"order_count\"]", "rows_json": "[[\"西安实业有限公司\",187920.25,6],[\"上海精密制造有限公司\",175592.30,5],[\"杭州实业有限公司\",151527.10,6],[\"佛山自动化设备有限公司\",135595.79,)
+2026-08-10 21:14:35 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:37 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:14:37 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:14:37 [INFO] Tool: generate_chart({"columns": "[\"customer_name\", \"total_consumption\"]", "rows_json": "[[\"西安实业有限公司(39)\",187920.25],[\"上海精密制造有限公司\",175592.30],[\"杭州实业有限公司\",151527.10],[\"佛山自动化设备有限公司\",135595.79],[\"长沙五金制品有限公司\",12)
+2026-08-10 21:14:38 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:38 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:14:39 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:40 [INFO] Tool: add_example_to_memory({"question": "消费最高的客户是谁？", "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_consumption, COUNT(*) AS order_count\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY custome)
+2026-08-10 21:14:40 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:14:41 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:14:42 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:14:42 [INFO] Embedding model loaded (online).
+2026-08-10 21:14:44 [INFO] Embedding model loaded (online).
+2026-08-10 21:14:45 [INFO] Agent finished at iteration 11.
+2026-08-10 21:14:45 [ERROR] 处理异常: name '_chart_images' is not defined
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\gui.py", line 1483, in _run_agent
+    result_holder["result"] = agent.run(
+  File "D:\Acode\Python work\T2S\src\agent.py", line 465, in run
+    "chart_images": _chart_images if _chart_images else None,
+NameError: name '_chart_images' is not defined
+2026-08-10 21:14:47 [INFO] Embedding model loaded via lazy init.
+2026-08-10 21:20:47 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 21:20:49 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 21:20:49 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 21:20:49 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 21:20:49 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 21:20:49 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 21:20:49 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 21:20:49 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 21:20:50 [INFO] 已连接 6 个数据库
+2026-08-10 21:20:50 [INFO] 正在后台加载语义模型……
+2026-08-10 21:20:58 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:20:58 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:20:58 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:20:58 [INFO] No device provided, using cpu
+2026-08-10 21:20:58 [INFO] No device provided, using cpu
+2026-08-10 21:20:58 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:20:58 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:20:59 [INFO] Tool: search_relevant_schema({"query": "customer spending orders total amount"})
+2026-08-10 21:20:59 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 644, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:20:59 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:20:59 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:20:59 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:01 [INFO] Tool: search_relevant_schema({"query": "customer order total amount"})
+2026-08-10 21:21:01 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 644, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:21:01 [INFO] Tool: list_databases({})
+2026-08-10 21:21:01 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:02 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:21:02 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:21:03 [INFO] Tool: get_full_schema({})
+2026-08-10 21:21:03 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:04 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:04 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:06 [INFO] Tool: detect_ambiguity({"question": "消费最高的客户是谁？"})
+2026-08-10 21:21:07 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:21:07 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:07 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:21:08 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:08 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:09 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-10 21:21:09 [INFO] Tool: retrieve_examples({"query": "customer with highest spending total order amount"})
+2026-08-10 21:21:10 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:11 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:21:11 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:21:11 [INFO] Tool: ask_user_clarification({"clarification_question": "\"消费最高\"指的是哪个金额？", "options": "[\"销售订单累计总金额最高的客户（trade_db.sales_order.total_amount 求和）\", \"已收款金额最高的客户（finance_db.receive_payment.pay_amount 求和）\", \"单个订单金额最高的客户\"]"})
+2026-08-10 21:21:11 [INFO] Clarification: '"消费最高"指的是哪个金额？' options=['销售订单累计总金额最高的客户（trade_db.sales_order.total_amount 求和）', '已收款金额最高的客户（finance_db.receive_payment.pay_amount 求和）', '单个订单金额最高的客户']
+2026-08-10 21:21:12 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:12 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:14 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:15 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:21:15 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:21:16 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:16 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:21:16 [INFO] Tool: validate_and_test_sql({"sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY c.id, c.custo)
+2026-08-10 21:21:17 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:18 [INFO] Tool: execute_sql({"sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY c.id, c.custo)
+2026-08-10 21:21:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:19 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:21:19 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:21:20 [INFO] Tool: verify_results({"sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY c.id, c.custo)
+2026-08-10 21:21:21 [INFO] Embedding model loaded (online).
+2026-08-10 21:21:21 [INFO] Embedding model loaded (online).
+2026-08-10 21:21:22 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:23 [INFO] Embedding model loaded via lazy init.
+2026-08-10 21:21:25 [INFO] Tool: execute_sql({"sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_delete)
+2026-08-10 21:21:26 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:29 [INFO] Tool: analyze_data({"columns": "[\"customer_name\", \"total_spending\", \"order_count\"]", "rows_json": "[[\"西安实业有限公司\",187920.25,6],[\"上海精密制造有限公司\",175592.30,5],[\"杭州实业有限公司\",151527.10,6],[\"佛山自动化设备有限公司\",135595.79,4],)
+2026-08-10 21:21:29 [INFO] Tool: generate_chart({"columns": "[\"customer_name\", \"total_spending\"]", "rows_json": "[[\"西安实业有限公司\",187920.25],[\"上海精密制造有限公司\",175592.30],[\"杭州实业有限公司\",151527.10],[\"佛山自动化设备有限公司\",135595.79],[\"长沙五金制品有限公司\",127968.18)
+2026-08-10 21:21:30 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:32 [INFO] Tool: execute_sql({"sql": "SELECT c.id, c.customer_name, c.customer_type, c.source, c.address, COUNT(so.id) AS order_count, SUM(so.total_amount) AS total_spending\nFROM base_db.customer c\nLEFT JOIN trade_db.sales_orde)
+2026-08-10 21:21:33 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:34 [INFO] Tool: add_example_to_memory({"question": "消费最高的客户是谁？", "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted =)
+2026-08-10 21:21:35 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:21:40 [INFO] Agent finished at iteration 13.
+2026-08-10 21:22:15 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:17 [INFO] Tool: search_relevant_schema({"query": "客户分布 customer distribution"})
+2026-08-10 21:22:17 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 644, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:22:17 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:18 [INFO] Tool: search_relevant_schema({"query": "customer 客户"})
+2026-08-10 21:22:18 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 644, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:22:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:20 [INFO] Tool: get_full_schema({})
+2026-08-10 21:22:20 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:23 [INFO] Tool: link_values({"keywords": "[\"客户来源\", \"客户类型\", \"source\", \"customer_type\"]"})
+2026-08-10 21:22:23 [INFO] Tool: detect_ambiguity({"question": "客户分布情况"})
+2026-08-10 21:22:24 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:26 [INFO] LLM detected ambiguity: 2 clarification(s)
+2026-08-10 21:22:26 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:27 [INFO] Tool: ask_user_clarification({"clarification_question": "您希望查看客户分布的哪个维度？", "options": "[\"按客户类型（普通客户、VIP客户、代理商）统计客户数量\", \"按客户来源（展会、电话营销、客户推荐等）统计客户数量\", \"按客户所在地区（根据地址字段）统计客户数量\"]"})
+2026-08-10 21:22:27 [INFO] Clarification: '您希望查看客户分布的哪个维度？' options=['按客户类型（普通客户、VIP客户、代理商）统计客户数量', '按客户来源（展会、电话营销、客户推荐等）统计客户数量', '按客户所在地区（根据地址字段）统计客户数量']
+2026-08-10 21:22:53 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:54 [INFO] Tool: link_values({"keywords": "[\"长沙\", \"天津\", \"西安\", \"武汉\", \"广州\", \"佛山\", \"苏州\", \"北京\", \"上海\", \"深圳\"]"})
+2026-08-10 21:22:56 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:22:58 [INFO] Tool: execute_sql({"sql": "SELECT DISTINCT SUBSTRING_INDEX(address, '工业园', 1) AS city_part FROM base_db.customer WHERE is_deleted = 0"})
+2026-08-10 21:22:58 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:00 [INFO] Tool: execute_sql({"sql": "SELECT LEFT(address, 2) AS city, COUNT(*) AS customer_count\nFROM base_db.customer\nWHERE is_deleted = 0\nGROUP BY LEFT(address, 2)\nORDER BY customer_count DESC"})
+2026-08-10 21:23:00 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:02 [INFO] Tool: execute_sql({"sql": "SELECT address FROM base_db.customer WHERE address LIKE '石家庄%' AND is_deleted = 0"})
+2026-08-10 21:23:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:04 [INFO] Tool: validate_and_test_sql({"sql": "SELECT \n  CASE \n    WHEN address LIKE '石家庄%' THEN '石家庄'\n    ELSE LEFT(address, 2)\n  END AS city,\n  COUNT(*) AS customer_count\nFROM base_db.customer\nWHERE is_deleted = 0\nGROUP BY \n  C)
+2026-08-10 21:23:04 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:06 [INFO] Tool: execute_sql({"sql": "SELECT \n  CASE \n    WHEN address LIKE '石家庄%' THEN '石家庄'\n    ELSE LEFT(address, 2)\n  END AS city,\n  COUNT(*) AS customer_count\nFROM base_db.customer\nWHERE is_deleted = 0\nGROUP BY \n  C)
+2026-08-10 21:23:06 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:08 [INFO] Tool: verify_results({"sql": "SELECT CASE WHEN address LIKE '石家庄%' THEN '石家庄' ELSE LEFT(address, 2) END AS city, COUNT(*) AS customer_count FROM base_db.customer WHERE is_deleted = 0 GROUP BY CASE WHEN address LIKE '石家庄%')
+2026-08-10 21:23:08 [INFO] Tool: analyze_data({"columns": "[\"city\", \"customer_count\"]", "rows_json": "[[\"天津\",8],[\"长沙\",7],[\"西安\",7],[\"杭州\",5],[\"武汉\",4],[\"广州\",4],[\"北京\",4],[\"石家庄\",3],[\"成都\",3],[\"东莞\",3],[\"苏州\",3],[\"佛山\",2],[\"重庆\)
+2026-08-10 21:23:08 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:10 [INFO] Tool: generate_chart({"columns": "[\"city\", \"customer_count\"]", "rows_json": "[[\"天津\",8],[\"长沙\",7],[\"西安\",7],[\"杭州\",5],[\"武汉\",4],[\"广州\",4],[\"北京\",4],[\"石家庄\",3],[\"成都\",3],[\"东莞\",3],[\"苏州\",3],[\"佛山\",2],[\"重庆\)
+2026-08-10 21:23:11 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:12 [INFO] Tool: add_example_to_memory({"question": "客户分布情况（按地区统计客户数量）", "sql": "SELECT CASE WHEN address LIKE '石家庄%' THEN '石家庄' ELSE LEFT(address, 2) END AS city, COUNT(*) AS customer_count FROM base_db.customer WHERE is_deleted = 0 GROUP)
+2026-08-10 21:23:13 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:18 [INFO] Agent finished at iteration 15.
+2026-08-10 21:23:28 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:31 [INFO] Tool: search_relevant_schema({"query": "sales order product monthly sales amount"})
+2026-08-10 21:23:31 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 644, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:23:31 [INFO] Tool: search_relevant_schema({"query": "purchase inbound cost product"})
+2026-08-10 21:23:31 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 644, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 432, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:23:31 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:32 [INFO] Tool: get_full_schema({})
+2026-08-10 21:23:33 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:35 [INFO] Tool: decompose_query({"question": "按月统计每种商品的销售占比，筛选每月销售额排名前10的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于15%的数据，按年月、毛利率倒序展示。"})
+2026-08-10 21:23:36 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:40 [INFO] Query decomposed via LLM: 3 steps
+2026-08-10 21:23:40 [INFO] Decomposition found 3 ambiguit(ies), forcing clarification
+2026-08-10 21:23:40 [INFO] Tool: detect_ambiguity({"question": "按月统计每种商品的销售占比，筛选每月销售额排名前10的商品；对比同期该商品采购入库成本，计算月度毛利率"})
+2026-08-10 21:23:41 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:44 [INFO] LLM detected ambiguity: 3 clarification(s)
+2026-08-10 21:23:44 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:45 [INFO] Tool: ask_user_clarification({"clarification_question": "「销售占比」的分母是什么？", "options": "[\"该商品销售额占当月所有商品总销售额的比例\", \"该商品销售额占当月排名前10商品总销售额的比例\", \"该商品销售额占全年总销售额的比例\"]"})
+2026-08-10 21:23:45 [INFO] Clarification: '「销售占比」的分母是什么？' options=['该商品销售额占当月所有商品总销售额的比例', '该商品销售额占当月排名前10商品总销售额的比例', '该商品销售额占全年总销售额的比例']
+2026-08-10 21:23:54 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:23:55 [INFO] Tool: ask_user_clarification({"clarification_question": "「采购入库成本」如何计算？", "options": "[\"按采购订单的采购单价乘以当月该商品的采购入库数量\", \"按采购入库单（purchase_receipt）的实际入库数量乘以采购订单单价\", \"按商品的平均采购成本（成本价）乘以当月销售数量\"]"})
+2026-08-10 21:23:55 [INFO] Clarification: '「采购入库成本」如何计算？' options=['按采购订单的采购单价乘以当月该商品的采购入库数量', '按采购入库单（purchase_receipt）的实际入库数量乘以采购订单单价', '按商品的平均采购成本（成本价）乘以当月销售数量']
+2026-08-10 21:24:28 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:24:30 [INFO] Tool: ask_user_clarification({"clarification_question": "「月度毛利率」的计算口径是什么？", "options": "[\"(当月销售额 - 当月销售成本) / 当月销售额，销售成本按当月采购入库成本计算\", \"(当月销售额 - 当月销售成本) / 当月销售额，销售成本按商品成本价乘以销售数量计算\", \"(当月销售额 - 当月采购入库成本) / 当月销售额，直接使用采购入库成本作为成本\")
+2026-08-10 21:24:30 [INFO] Clarification: '「月度毛利率」的计算口径是什么？' options=['(当月销售额 - 当月销售成本) / 当月销售额，销售成本按当月采购入库成本计算', '(当月销售额 - 当月销售成本) / 当月销售额，销售成本按商品成本价乘以销售数量计算', '(当月销售额 - 当月采购入库成本) / 当月销售额，直接使用采购入库成本作为成本']
+2026-08-10 21:24:32 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:24:41 [INFO] Tool: validate_and_test_sql({"sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FR)
+2026-08-10 21:24:41 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:24:44 [INFO] Tool: execute_sql({"sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FR)
+2026-08-10 21:24:44 [INFO] Self-correction: result quality issues detected (attempt 1/3)
+2026-08-10 21:24:44 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:24:46 [INFO] Tool: verify_results({"sql": "WITH monthly_sales AS (...)", "columns": "[\"ym\", \"product_id\", \"product_name\", \"sales_amount\", \"sales_share\", \"purchase_cost\", \"gross_margin\"]", "row_count": 69})
+2026-08-10 21:24:46 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:24:57 [INFO] Tool: analyze_data({"columns": "[\"ym\", \"product_name\", \"sales_amount\", \"sales_share\", \"purchase_cost\", \"gross_margin\"]", "rows_json": "[[\"2025-01\",\"包装袋-096\",272838.09,0.112221,0,1.0],[\"2025-01\",\"螺丝-07)
+2026-08-10 21:24:57 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:25:00 [INFO] Tool: generate_chart({"columns": "[\"ym\", \"gross_margin\"]", "rows_json": "[[\"2025-01\",0.9911701],[\"2025-02\",0.1712057],[\"2025-02\",0.62461794],[\"2025-02\",0.66561782],[\"2025-02\",0.67941273],[\"2025-02\",0.81224)
+2026-08-10 21:25:00 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:25:02 [INFO] Tool: generate_chart({"chart_type": "bar", "columns": "[\"product_name\", \"sales_amount\"]", "rows_json": "[[\"包装袋-096\",272838.09],[\"螺丝-078\",223629.07],[\"电感-085\",175597.45],[\"包装袋-055\",168427.47],[\"弹簧-009\",121060)
+2026-08-10 21:25:03 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:25:06 [INFO] Tool: add_example_to_memory({"question": "按月统计每种商品的销售占比，筛选每月销售额排名前10的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于15%的数据，按年月、毛利率倒序展示。", "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym, soi.product_id, p)
+2026-08-10 21:25:06 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:25:18 [INFO] Agent finished at iteration 14.
+2026-08-10 21:31:05 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 21:31:06 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 21:31:06 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 21:31:06 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 21:31:06 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 21:31:06 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 21:31:06 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 21:31:06 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 21:31:07 [INFO] 已连接 6 个数据库
+2026-08-10 21:31:07 [INFO] 正在后台加载语义模型……
+2026-08-10 21:31:15 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:31:15 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:31:15 [INFO] No device provided, using cpu
+2026-08-10 21:31:15 [INFO] No device provided, using cpu
+2026-08-10 21:31:15 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:31:15 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:31:16 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:16 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:16 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:17 [INFO] Tool: search_relevant_schema({"query": "customer name email"})
+2026-08-10 21:31:17 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 648, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 451, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:31:17 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:18 [INFO] Tool: get_full_schema({})
+2026-08-10 21:31:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:19 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:31:19 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:31:20 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:20 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:22 [INFO] Tool: execute_sql({"sql": "SELECT c.id, c.customer_name, cc.contact_name, cc.phone, cc.position\nFROM base_db.customer c\nLEFT JOIN base_db.customer_contact cc ON cc.customer_id = c.id AND cc.is_deleted = 0\nWHERE c.is)
+2026-08-10 21:31:22 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:24 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:31:24 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:31:24 [INFO] Tool: verify_results({"sql": "SELECT c.id, c.customer_name, cc.contact_name, cc.phone, cc.position\nFROM base_db.customer c\nLEFT JOIN base_db.customer_contact cc ON cc.customer_id = c.id AND cc.is_deleted = 0\nWHERE c.is)
+2026-08-10 21:31:24 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:25 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:25 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:28 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:31:28 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:31:29 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:29 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:29 [INFO] Agent finished at iteration 5.
+2026-08-10 21:31:32 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:31:32 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:31:33 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:33 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:31:36 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:31:36 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:31:38 [INFO] Embedding model loaded (online).
+2026-08-10 21:31:38 [INFO] Embedding model loaded (online).
+2026-08-10 21:31:40 [INFO] Embedding model loaded via lazy init.
+2026-08-10 21:31:41 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:43 [INFO] Tool: search_relevant_schema({"query": "product sales order item quantity"})
+2026-08-10 21:31:43 [ERROR] Tool search_relevant_schema error: 'NoneType' object has no attribute 'link'
+Traceback (most recent call last):
+  File "D:\Acode\Python work\T2S\src\agent.py", line 648, in _execute_tool
+    return tool_fn(**args)
+  File "D:\Acode\Python work\T2S\src\tools.py", line 451, in _search_relevant_schema
+    linked = linker.link(query)
+AttributeError: 'NoneType' object has no attribute 'link'
+2026-08-10 21:31:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:44 [INFO] Tool: get_full_schema({})
+2026-08-10 21:31:44 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:47 [INFO] Tool: validate_and_test_sql({"sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN )
+2026-08-10 21:31:47 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:48 [INFO] Tool: execute_sql({"sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN )
+2026-08-10 21:31:48 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:50 [INFO] Tool: verify_results({"sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN )
+2026-08-10 21:31:50 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:31:52 [INFO] Tool: translate_columns({"columns_json": "[\"id\", \"product_name\", \"spec\", \"total_sales_qty\", \"total_sales_amount\"]"})
+2026-08-10 21:31:52 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:32:00 [INFO] Tool: analyze_data({"columns": "[\"product_name\", \"total_sales_qty\", \"total_sales_amount\"]", "rows_json": "[[\"电感-085\",1106.48,449624.56],[\"弹簧-024\",1008.45,116900.16],[\"标签纸-086\",884.56,283683.26],[\"垫片-035\",8)
+2026-08-10 21:32:01 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:32:02 [INFO] Tool: add_example_to_memory({"question": "有哪些产品？销量如何？", "sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM ba)
+2026-08-10 21:32:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:32:09 [INFO] Agent finished at iteration 9.
+2026-08-10 21:33:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:33:04 [INFO] Tool: execute_sql({"sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN )
+2026-08-10 21:33:04 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:33:06 [INFO] Tool: generate_chart({"columns": "[\"product_name\", \"total_sales_qty\"]", "rows_json": "[[\"电感-085\",1106.48],[\"弹簧-024\",1008.45],[\"标签纸-086\",884.56],[\"垫片-035\",850.38],[\"A4纸-048\",821.83],[\"电容-007\",802.78],[\"包装袋)
+2026-08-10 21:33:07 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:33:09 [INFO] Tool: generate_chart({"chart_type": "bar", "columns": "[\"product_name\", \"total_sales_amount\"]", "rows_json": "[[\"包装袋-072\",565642.93],[\"螺丝-078\",476987.23],[\"包装袋-096\",476931.17],[\"电感-085\",449624.56],[\"IC芯片-067\)
+2026-08-10 21:33:09 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:33:13 [INFO] Agent finished at iteration 4.
+2026-08-10 21:35:08 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 21:35:09 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 21:35:09 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 21:35:09 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 21:35:09 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 21:35:09 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 21:35:09 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 21:35:09 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 21:35:10 [INFO] 已连接 6 个数据库
+2026-08-10 21:35:10 [INFO] 正在后台加载语义模型……
+2026-08-10 21:35:28 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:35:28 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:35:28 [INFO] No device provided, using cpu
+2026-08-10 21:35:28 [INFO] No device provided, using cpu
+2026-08-10 21:35:28 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:35:28 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:35:29 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:29 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:32 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:35:32 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:35:35 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:35 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:38 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:35:38 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:35:39 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:39 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:42 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:35:42 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:35:43 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:43 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:46 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:35:47 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:35:50 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:35:55 [INFO] Embedding model loaded (online).
+2026-08-10 21:36:11 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:36:12 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:36:15 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:36:16 [INFO] Embedding model loaded (online).
+2026-08-10 21:36:18 [INFO] Embedding model loaded via lazy init.
+2026-08-10 21:36:18 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:20 [INFO] Tool: search_relevant_schema({"query": "salesperson order return amount 退货 订单 业务员"})
+2026-08-10 21:36:20 [INFO] Tool: link_values({"keywords": "[\"退货\", \"订单\", \"业务员\"]"})
+2026-08-10 21:36:20 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:21 [INFO] Tool: get_full_schema({})
+2026-08-10 21:36:22 [INFO] Tool: discover_table_relations({"table": "trade_db.sales_order"})
+2026-08-10 21:36:22 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:29 [INFO] Tool: validate_and_test_sql({"sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,\n    ra.total_return_amount,\n    ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct\nFR)
+2026-08-10 21:36:29 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:31 [INFO] Tool: execute_sql({"sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,\n    ra.total_return_amount,\n    ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct\nFR)
+2026-08-10 21:36:31 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:33 [INFO] Tool: verify_results({"sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,\n    ra.total_return_amount,\n    ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct\nFR)
+2026-08-10 21:36:33 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:36 [INFO] Tool: execute_sql({"sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,\n    ra.total_return_amount,\n    ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct\nFR)
+2026-08-10 21:36:36 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:39 [INFO] Tool: execute_sql({"sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,\n    ra.total_return_amount,\n    ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct\nFR)
+2026-08-10 21:36:39 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:43 [INFO] Tool: verify_results({"columns": "[\"salesman_name\", \"total_order_amount\", \"total_return_amount\", \"return_ratio_pct\"]", "row_count": 5, "sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,)
+2026-08-10 21:36:43 [INFO] Tool: add_example_to_memory({"question": "找出退货金额占订单金额超过 20% 的业务员", "sql": "SELECT u.real_name AS salesman_name, oa.total_order_amount, ra.total_return_amount, ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS ret)
+2026-08-10 21:36:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:36:48 [INFO] Agent finished at iteration 9.
+2026-08-10 21:51:12 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:51:15 [INFO] Agent finished at iteration 1.
+2026-08-10 21:52:18 [INFO] Discovered 6 user database(s) on localhost:3306: ['base_db', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-08-10 21:52:28 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-08-10 21:52:29 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-08-10 21:52:29 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-08-10 21:52:29 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-08-10 21:52:29 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-08-10 21:52:29 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-08-10 21:52:29 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-08-10 21:52:29 [INFO] 已连接 6 个数据库
+2026-08-10 21:52:29 [INFO] 正在后台加载语义模型……
+2026-08-10 21:52:38 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:52:38 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-08-10 21:52:38 [INFO] No device provided, using cpu
+2026-08-10 21:52:38 [INFO] No device provided, using cpu
+2026-08-10 21:52:38 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:52:38 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-08-10 21:52:39 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:39 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:42 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:52:42 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\adapter_config.json
+2026-08-10 21:52:44 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:44 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:47 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:52:47 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\processor_config.json
+2026-08-10 21:52:48 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:49 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:52 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:52:52 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:52:53 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:53 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:56 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:52:56 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\video_preprocessor_config.json
+2026-08-10 21:52:57 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:52:57 [WARNING] HTTP client closed, retrying...
+2026-08-10 21:53:00 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:53:00 [WARNING] Using cached: C:\Users\DXX02\.cache\huggingface\hub\models--sentence-transformers--all-MiniLM-L6-v2\.no_exist\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\preprocessor_config.json
+2026-08-10 21:53:10 [INFO] Embedding model loaded (online).
+2026-08-10 21:53:11 [INFO] Embedding model loaded (online).
+2026-08-10 21:53:13 [INFO] Embedding model loaded via lazy init.
+2026-08-10 21:53:23 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:53:26 [INFO] Tool: search_relevant_schema({"query": "sales department wholesale customer order product category commission gross profit inventory"})
+2026-08-10 21:53:26 [INFO] Tool: decompose_query({"question": "今年二季度销售二部欠款未结清的批发大客户，下单货品中每种品类卖了多少、退了多少、业务员提成多少，只看毛利正数商品，库存不够预警的商品单独标出"})
+2026-08-10 21:53:26 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:53:34 [INFO] Query decomposed via LLM: 4 steps
+2026-08-10 21:53:34 [INFO] Decomposition found 5 ambiguit(ies), forcing clarification
+2026-08-10 21:53:34 [INFO] Tool: detect_ambiguity({"question": "今年二季度销售二部欠款未结清的批发大客户，每种品类销量、退货量、业务员提成，毛利正数商品，库存预警"})
+2026-08-10 21:53:35 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:53:39 [INFO] LLM detected ambiguity: 8 clarification(s)
+2026-08-10 21:53:39 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:53:42 [INFO] Tool: ask_user_clarification({"clarification_question": "关于\"销售二部\"和\"批发大客户\"的定义，请确认：", "options": "[\"销售二部=sys_department中dept_name为'销售二部'的部门；批发大客户=customer_type为'代理商'(agent)且信用额度高于平均值\", \"销售二部=部门ID为2；批发大客户=customer_type为'VIP客户)
+2026-08-10 21:53:42 [INFO] Clarification: '关于"销售二部"和"批发大客户"的定义，请确认：' options=["销售二部=sys_department中dept_name为'销售二部'的部门；批发大客户=customer_type为'代理商'(agent)且信用额度高于平均值", "销售二部=部门ID为2；批发大客户=customer_type为'VIP客户'(vip)", "销售二部=dept_name为'销售部'且parent指向总经办；批发大客户=累计订单金额超10万"]
+2026-08-10 21:53:51 [INFO] Tool: ask_user_clarification({"clarification_question": "关于\"毛利正数\"和\"库存预警\"的定义，请确认：", "options": "[\"毛利=销售价格-成本价格>0；库存预警=库存数量低于warn_min_num\", \"毛利=销售订单收入-采购成本>0；库存预警=库存数量低于安全阈值10\", \"毛利=销售价格-市场价格>0；库存预警=库存数量为0或负数\"]"})
+2026-08-10 21:53:51 [INFO] Clarification: '关于"毛利正数"和"库存预警"的定义，请确认：' options=['毛利=销售价格-成本价格>0；库存预警=库存数量低于warn_min_num', '毛利=销售订单收入-采购成本>0；库存预警=库存数量低于安全阈值10', '毛利=销售价格-市场价格>0；库存预警=库存数量为0或负数']
+2026-08-10 21:53:53 [INFO] Tool: ask_user_clarification({"clarification_question": "关于\"业务员提成\"的计算方式，请确认：", "options": "[\"使用commission_calc_log中的commission_amount按销售员汇总\", \"根据commission_rule规则按订单利润计算\", \"按订单金额乘以固定提成比例计算\"]"})
+2026-08-10 21:53:53 [INFO] Clarification: '关于"业务员提成"的计算方式，请确认：' options=['使用commission_calc_log中的commission_amount按销售员汇总', '根据commission_rule规则按订单利润计算', '按订单金额乘以固定提成比例计算']
+2026-08-10 21:53:55 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:53:56 [INFO] Tool: search_relevant_schema({"query": "sys_department sys_user customer receivable_account commission_calc_log product_category inventory warn_min_num"})
+2026-08-10 21:53:56 [INFO] Tool: get_full_schema({})
+2026-08-10 21:53:57 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:01 [INFO] Tool: link_values({"keywords": "[\"销售二部\", \"代理商\", \"agent\", \"批发\"]"})
+2026-08-10 21:54:01 [INFO] Tool: search_relevant_schema({"query": "sys_department dept_name sales department 销售部"})
+2026-08-10 21:54:02 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:04 [INFO] Tool: execute_sql({"sql": "SELECT id, parent_id, dept_name, sort, status FROM sys_db.sys_department WHERE is_deleted=0"})
+2026-08-10 21:54:04 [INFO] Tool: execute_sql({"sql": "SELECT id, dept_id, username, real_name FROM sys_db.sys_user WHERE is_deleted=0"})
+2026-08-10 21:54:04 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:09 [INFO] Tool: execute_sql({"sql": "SELECT d.id, d.label, d.value, d.sort FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id=t.id WHERE t.type_code='customer_type' AND d.is_deleted=0"})
+2026-08-10 21:54:09 [INFO] Tool: execute_sql({"sql": "SELECT customer_type, COUNT(*) cnt, AVG(credit_limit) avg_limit FROM base_db.customer WHERE is_deleted=0 GROUP BY customer_type"})
+2026-08-10 21:54:10 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:16 [INFO] Tool: execute_sql({"sql": "SELECT AVG(credit_limit) AS avg_limit FROM base_db.customer WHERE is_deleted=0"})
+2026-08-10 21:54:16 [INFO] Tool: execute_sql({"sql": "SELECT COUNT(*) AS q2_orders FROM trade_db.sales_order WHERE order_time BETWEEN '2025-04-01' AND '2025-06-30' AND is_deleted=0"})
+2026-08-10 21:54:16 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:19 [INFO] Tool: execute_sql({"sql": "SELECT so.id, so.order_no, so.customer_id, so.customer_name, so.salesman_user_id, so.order_time, ra.unpaid_amount\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sa)
+2026-08-10 21:54:19 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:23 [INFO] Tool: execute_sql({"sql": "SELECT pc.category_name,\n       SUM(soi.num) AS sold_qty,\n       SUM(soi.return_num) AS return_qty,\n       SUM(soi.num * (soi.price - p.cost_price)) AS gross_profit,\n       COUNT(DISTINCT)
+2026-08-10 21:54:23 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:27 [INFO] Tool: execute_sql({"sql": "SELECT u.real_name AS salesman, SUM(cc.commission_amount) AS total_commission\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_delet)
+2026-08-10 21:54:27 [INFO] Tool: execute_sql({"sql": "SELECT pc.category_name, p.product_name, soi.product_id, SUM(soi.num) AS sold_qty, inv.stock_num, inv.warn_min_num\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.s)
+2026-08-10 21:54:27 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:31 [INFO] Tool: validate_and_test_sql({"sql": "SELECT pc.category_name,\n       SUM(soi.num) AS sold_qty,\n       SUM(soi.return_num) AS return_qty,\n       SUM(soi.num * (soi.price - p.cost_price)) AS gross_profit,\n       COUNT(DISTINCT)
+2026-08-10 21:54:31 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:36 [INFO] Tool: execute_sql({"sql": "SELECT pc.category_name,\n       SUM(soi.num) AS sold_qty,\n       SUM(soi.return_num) AS return_qty,\n       SUM(soi.num * (soi.price - p.cost_price)) AS gross_profit,\n       COUNT(DISTINCT)
+2026-08-10 21:54:36 [INFO] Tool: validate_and_test_sql({"sql": "SELECT u.real_name AS salesman, SUM(cc.commission_amount) AS total_commission\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_delet)
+2026-08-10 21:54:36 [INFO] Tool: validate_and_test_sql({"sql": "SELECT pc.category_name, p.product_name, soi.product_id, SUM(soi.num) AS sold_qty, inv.stock_num, inv.warn_min_num\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.s)
+2026-08-10 21:54:36 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:39 [INFO] Tool: execute_sql({"sql": "SELECT u.real_name AS salesman, SUM(cc.commission_amount) AS total_commission\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_delet)
+2026-08-10 21:54:39 [INFO] Tool: execute_sql({"sql": "SELECT pc.category_name, p.product_name, soi.product_id, SUM(soi.num) AS sold_qty, inv.stock_num, inv.warn_min_num\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.s)
+2026-08-10 21:54:40 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:43 [INFO] Tool: verify_results({"sql": "SELECT pc.category_name, SUM(soi.num) AS sold_qty, SUM(soi.return_num) AS return_qty, SUM(soi.num * (soi.price - p.cost_price)) AS gross_profit, COUNT(DISTINCT soi.product_id) AS product_cnt )
+2026-08-10 21:54:43 [INFO] Tool: analyze_data({"columns": "[\"category_name\", \"sold_qty\", \"return_qty\", \"gross_profit\", \"product_cnt\"]", "rows_json": "[[\"电阻电容\",557.89,0,210090.87,5],[\"化工原料\",182.91,0,9975.91,1],[\"五金配件\",178.02,0,6610)
+2026-08-10 21:54:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:54:46 [INFO] Tool: generate_chart({"columns": "[\"category_name\", \"sold_qty\", \"gross_profit\"]", "rows_json": "[[\"电阻电容\",557.89,210090.87],[\"化工原料\",182.91,9975.91],[\"五金配件\",178.02,66101.03],[\"办公用品\",81.47,18329.94],[\"集成电路\",4)
+2026-08-10 21:54:46 [INFO] Tool: generate_chart({"columns": "[\"salesman\", \"total_commission\"]", "rows_json": "[[\"陈静\",3138.84],[\"刘强\",1540.90],[\"王芳\",1526.35]]", "chart_type": "bar", "title": "业务员提成对比", "x_col": "salesman", "y_col": "total_c)
+2026-08-10 21:54:46 [WARNING] Agent exceeded max iterations (15).
+2026-08-10 21:55:36 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:55:38 [INFO] Tool: search_relevant_schema({"query": "product sales order item purchase cost inventory"})
+2026-08-10 21:55:38 [INFO] Tool: detect_ambiguity({"question": "按月统计每种商品的销售占比，筛选每月销售额排名前10的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于15%的数据"})
+2026-08-10 21:55:39 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:55:41 [INFO] LLM detected ambiguity: 4 clarification(s)
+2026-08-10 21:55:41 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:55:42 [INFO] Tool: get_full_schema({})
+2026-08-10 21:55:43 [INFO] Tool: retrieve_examples({"query": "monthly sales share top 10 products purchase cost gross margin"})
+2026-08-10 21:55:43 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:55:47 [INFO] Tool: validate_and_test_sql({"sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FR)
+2026-08-10 21:55:47 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:55:50 [INFO] Tool: execute_sql({"sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FR)
+2026-08-10 21:55:50 [INFO] Self-correction: result quality issues detected (attempt 1/3)
+2026-08-10 21:55:50 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:55:52 [INFO] Tool: verify_results({"sql": "WITH monthly_sales AS (...)", "columns": "[\"ym\", \"product_id\", \"product_name\", \"sales_amount\", \"sales_share\", \"purchase_cost\", \"gross_margin\"]", "row_count": 69})
+2026-08-10 21:55:52 [INFO] Tool: translate_columns({"columns_json": "[\"ym\", \"product_id\", \"product_name\", \"sales_amount\", \"sales_share\", \"purchase_cost\", \"gross_margin\"]"})
+2026-08-10 21:55:52 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:56:04 [INFO] Tool: analyze_data({"columns": "[\"ym\", \"product_id\", \"product_name\", \"sales_amount\", \"sales_share\", \"purchase_cost\", \"gross_margin\"]", "rows_json": "[[\"2025-01\",96,\"包装袋-096\",272838.09,0.112221,0,1.0],[)
+2026-08-10 21:56:05 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:56:08 [INFO] Tool: add_example_to_memory({"question": "按月统计每种商品的销售占比，筛选每月销售额排名前10的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于15%的数据，按年月、毛利率倒序展示。", "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym, soi.product_id, p)
+2026-08-10 21:56:08 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:56:17 [INFO] Agent finished at iteration 8.
+2026-08-10 21:56:49 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:56:53 [INFO] Tool: validate_and_test_sql({"sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FR)
+2026-08-10 21:56:53 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:56:56 [INFO] Tool: execute_sql({"sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FR)
+2026-08-10 21:56:56 [INFO] Self-correction: result quality issues detected (attempt 1/3)
+2026-08-10 21:56:56 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:57:03 [INFO] Tool: generate_chart({"columns": "[\"ym\", \"sales_amount\", \"gross_margin\"]", "rows_json": "[[\"2025-01\",272838.09,1.0],[\"2025-01\",223629.07,1.0],[\"2025-01\",175597.45,1.0],[\"2025-01\",168427.47,1.0],[\"2025-01\",)
+2026-08-10 21:57:04 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:57:06 [INFO] Tool: generate_chart({"chart_type": "line", "columns": "[\"ym\", \"sales_amount\"]", "rows_json": "[[\"2025-01\",1479282.48],[\"2025-02\",965437.42],[\"2025-03\",1134273.41],[\"2025-04\",882700.55],[\"2025-05\",921341.40])
+2026-08-10 21:57:07 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:57:08 [INFO] Tool: generate_chart({"chart_type": "pie", "columns": "[\"product_name\", \"sales_share\"]", "rows_json": "[[\"包装袋-072\",0.079008],[\"螺母-060\",0.073364],[\"电感-085\",0.072999],[\"二极管-097\",0.068667],[\"螺丝-063\",0.060634],[)
+2026-08-10 21:57:09 [INFO] HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-10 21:57:14 [INFO] Agent finished at iteration 6.

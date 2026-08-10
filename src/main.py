@@ -330,7 +330,9 @@ def _get_or_connect_db() -> MultiDatabase | None:
 # ====================================================================
 
 def run_agent_query(question: str, db=None, llm=None, linker=None,
-                    fewshot=None, clarifier=None, show_thinking=True) -> dict:
+                    fewshot=None, clarifier=None, show_thinking=True,
+                    conversation_context: list | None = None,
+                    agent_instance: "Agent | None" = None) -> dict:
     """运行一次 Agent 查询，返回结果 dict。
 
     Args:
@@ -345,10 +347,14 @@ def run_agent_query(question: str, db=None, llm=None, linker=None,
 
     thinking_cb = _cli_thinking_callback if show_thinking else None
 
-    agent = Agent(db, llm, linker, fewshot, clarifier, thinking_callback=thinking_cb)
+    if agent_instance is not None:
+        agent = agent_instance
+    else:
+        agent = Agent(db, llm, linker, fewshot, clarifier, thinking_callback=thinking_cb)
     global _last_step_time
     _last_step_time = time.time()
-    return agent.run(question, clarification_callback=_cli_clarification_callback)
+    return agent.run(question, clarification_callback=_cli_clarification_callback,
+                     conversation_context=conversation_context)
 
 
 def print_result(result: dict):
@@ -375,6 +381,9 @@ def print_result(result: dict):
         msg = result.get("result", {}).get("message", "完成。")
         rows = result.get("result", {}).get("rows")
         columns = result.get("result", {}).get("columns")
+        col_trans = result.get("result", {}).get("column_translations") or {}
+        if col_trans and columns:
+            columns = [col_trans.get(c, c) for c in columns]
 
         if rows is not None and columns is not None and len(rows) > 0:
             _print_table(rows, columns)
@@ -640,6 +649,10 @@ def main():
     fewshot = DynamicFewShot()
     clarifier = Clarifier(llm)
 
+    # Create shared Agent instance for multi-turn conversation
+    agent = Agent(db, llm, linker, fewshot, clarifier,
+                  thinking_callback=_cli_thinking_callback)
+
     print()
     print(_c("╔" + "═" * 58 + "╗", TermColor.BOLD))
     print(_c("║", TermColor.BOLD) + "  🧠 NL2SQL Agent (ReAct) — 自然语言转 SQL 智能助手"
@@ -706,9 +719,17 @@ def main():
                         _print_table(rows, columns)
                 continue
 
+        # Handle context clearing command
+        if question.lower() in ("/clear", "/reset"):
+            agent.conversation_history.clear()
+            print(f"  {_c('????????', TermColor.GREEN)}")
+            continue
+
         result = run_agent_query(question, db=db, llm=llm, linker=linker,
                                  fewshot=fewshot, clarifier=clarifier,
-                                 show_thinking=not args.quiet)
+                                 show_thinking=not args.quiet,
+                                 agent_instance=agent,
+                                 conversation_context=agent.conversation_history)
         print_result(result)
 
 

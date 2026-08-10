@@ -1473,5 +1473,220 @@
     "question": "最近订单情况如何？",
     "sql": "SELECT order_no, customer_name, total_amount, \n  CASE status WHEN 1 THEN '待审核' WHEN 2 THEN '已审核' WHEN 3 THEN '已完成' WHEN 4 THEN '已取消' END AS status_label,\n  order_time\nFROM trade_db.sales_order\nWHERE order_time >= '2025-07-01'\nORDER BY order_time DESC\nLIMIT 15",
     "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spending\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spending DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_spending\nFROM trade_db.sales_order\nGROUP BY customer_id, customer_name\nORDER BY total_spending DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT id, type_code, type_name FROM base_db.dict_type WHERE type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT DATE_FORMAT(order_time, '%Y-%m') AS month, COUNT(*) AS order_count, SUM(total_amount) AS total_amount, AVG(total_amount) AS avg_amount FROM trade_db.sales_order GROUP BY DATE_FORMAT(order_time, '%Y-%m') ORDER BY month",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT order_no, customer_name, total_amount, status, order_time FROM trade_db.sales_order WHERE order_time >= '2025-07-01' ORDER BY order_time DESC LIMIT 25",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT status, COUNT(*) AS cnt, SUM(total_amount) AS amount FROM trade_db.sales_order WHERE order_time >= '2025-07-01' GROUP BY status",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_consumption, COUNT(*) AS order_count\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY total_consumption DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT customer_id, customer_name, SUM(total_amount) AS total_consumption, COUNT(*) AS order_count\nFROM trade_db.sales_order\nWHERE is_deleted = 0\nGROUP BY customer_id, customer_name\nORDER BY total_consumption DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.id, c.customer_name, c.customer_type, c.source, c.address, COUNT(so.id) AS order_count, SUM(so.total_amount) AS total_spending\nFROM base_db.customer c\nLEFT JOIN trade_db.sales_order so ON so.customer_id = c.id AND so.is_deleted = 0\nWHERE c.customer_name = '西安实业有限公司'\nGROUP BY c.id, c.customer_name, c.customer_type, c.source, c.address",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.customer_name, SUM(so.total_amount) AS total_spending\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 1",
+    "schema": ""
+  },
+  {
+    "question": "客户分布情况？",
+    "sql": "SELECT DISTINCT SUBSTRING_INDEX(address, '工业园', 1) AS city_part FROM base_db.customer WHERE is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "客户分布情况？",
+    "sql": "SELECT LEFT(address, 2) AS city, COUNT(*) AS customer_count\nFROM base_db.customer\nWHERE is_deleted = 0\nGROUP BY LEFT(address, 2)\nORDER BY customer_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "客户分布情况？",
+    "sql": "SELECT address FROM base_db.customer WHERE address LIKE '石家庄%' AND is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "客户分布情况？",
+    "sql": "SELECT \n  CASE \n    WHEN address LIKE '石家庄%' THEN '石家庄'\n    ELSE LEFT(address, 2)\n  END AS city,\n  COUNT(*) AS customer_count\nFROM base_db.customer\nWHERE is_deleted = 0\nGROUP BY \n  CASE \n    WHEN address LIKE '石家庄%' THEN '石家庄'\n    ELSE LEFT(address, 2)\n  END\nORDER BY customer_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "客户分布情况（按地区统计客户数量）",
+    "sql": "SELECT CASE WHEN address LIKE '石家庄%' THEN '石家庄' ELSE LEFT(address, 2) END AS city, COUNT(*) AS customer_count FROM base_db.customer WHERE is_deleted = 0 GROUP BY CASE WHEN address LIKE '石家庄%' THEN '石家庄' ELSE LEFT(address, 2) END ORDER BY customer_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "按月统计每种商品的销售占比，筛选每月销售额排名前 10 的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于 15% 的数据，按年月、毛利率倒序展示。",
+    "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FROM trade_db.sales_order so\n    JOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted = 0\n    JOIN base_db.product p ON p.id = soi.product_id\n    WHERE so.is_deleted = 0\n    GROUP BY ym, soi.product_id, p.product_name\n),\nmonthly_total AS (\n    SELECT ym, SUM(sales_amount) AS total_sales\n    FROM monthly_sales\n    GROUP BY ym\n),\nmonthly_purchase AS (\n    SELECT DATE_FORMAT(pr.create_time, '%Y-%m') AS ym,\n           pri.product_id,\n           SUM(poi.price * pri.receive_num) AS purchase_cost\n    FROM inventory_db.purchase_receipt pr\n    JOIN inventory_db.purchase_receipt_item pri ON pri.receipt_id = pr.id AND pri.is_deleted = 0\n    JOIN finance_db.purchase_order_item poi ON poi.id = pri.purchase_order_item_id AND poi.is_deleted = 0\n    WHERE pr.is_deleted = 0\n    GROUP BY ym, pri.product_id\n),\nranked AS (\n    SELECT ms.ym, ms.product_id, ms.product_name, ms.sales_amount,\n           mt.total_sales,\n           ms.sales_amount / mt.total_sales AS sales_share,\n           COALESCE(mp.purchase_cost, 0) AS purchase_cost,\n           ROW_NUMBER() OVER (PARTITION BY ms.ym ORDER BY ms.sales_amount DESC) AS rn\n    FROM monthly_sales ms\n    JOIN monthly_total mt ON mt.ym = ms.ym\n    LEFT JOIN monthly_purchase mp ON mp.ym = ms.ym AND mp.product_id = ms.product_id\n)\nSELECT ym, product_id, product_name, sales_amount, sales_share, purchase_cost,\n       (sales_amount - purchase_cost) / sales_amount AS gross_margin\nFROM ranked\nWHERE rn <= 10\n  AND (sales_amount - purchase_cost) / sales_amount > 0.15\nORDER BY ym, gross_margin DESC",
+    "schema": ""
+  },
+  {
+    "question": "按月统计每种商品的销售占比，筛选每月销售额排名前10的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于15%的数据，按年月、毛利率倒序展示。",
+    "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym, soi.product_id, p.product_name, SUM(soi.item_amount) AS sales_amount\n    FROM trade_db.sales_order so\n    JOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted = 0\n    JOIN base_db.product p ON p.id = soi.product_id\n    WHERE so.is_deleted = 0\n    GROUP BY ym, soi.product_id, p.product_name\n),\nmonthly_total AS (\n    SELECT ym, SUM(sales_amount) AS total_sales FROM monthly_sales GROUP BY ym\n),\nmonthly_purchase AS (\n    SELECT DATE_FORMAT(pr.create_time, '%Y-%m') AS ym, pri.product_id, SUM(poi.price * pri.receive_num) AS purchase_cost\n    FROM inventory_db.purchase_receipt pr\n    JOIN inventory_db.purchase_receipt_item pri ON pri.receipt_id = pr.id AND pri.is_deleted = 0\n    JOIN finance_db.purchase_order_item poi ON poi.id = pri.purchase_order_item_id AND poi.is_deleted = 0\n    WHERE pr.is_deleted = 0\n    GROUP BY ym, pri.product_id\n),\nranked AS (\n    SELECT ms.ym, ms.product_id, ms.product_name, ms.sales_amount, mt.total_sales,\n           ms.sales_amount / mt.total_sales AS sales_share,\n           COALESCE(mp.purchase_cost, 0) AS purchase_cost,\n           ROW_NUMBER() OVER (PARTITION BY ms.ym ORDER BY ms.sales_amount DESC) AS rn\n    FROM monthly_sales ms\n    JOIN monthly_total mt ON mt.ym = ms.ym\n    LEFT JOIN monthly_purchase mp ON mp.ym = ms.ym AND mp.product_id = ms.product_id\n)\nSELECT ym, product_id, product_name, sales_amount, sales_share, purchase_cost,\n       (sales_amount - purchase_cost) / sales_amount AS gross_margin\nFROM ranked\nWHERE rn <= 10 AND (sales_amount - purchase_cost) / sales_amount > 0.15\nORDER BY ym, gross_margin DESC",
+    "schema": ""
+  },
+  {
+    "question": "查询所有客户姓名和邮箱",
+    "sql": "SELECT c.id, c.customer_name, cc.contact_name, cc.phone, cc.position\nFROM base_db.customer c\nLEFT JOIN base_db.customer_contact cc ON cc.customer_id = c.id AND cc.is_deleted = 0\nWHERE c.is_deleted = 0\nORDER BY c.id\nLIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON soi.product_id = p.id AND soi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec\nORDER BY total_sales_qty DESC\nLIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON soi.product_id = p.id AND soi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec\nORDER BY total_sales_qty DESC\nLIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "根据销量生成图",
+    "sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON soi.product_id = p.id AND soi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec\nORDER BY total_sales_qty DESC\nLIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "找出退货金额占订单金额超过 20% 的业务员",
+    "sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,\n    ra.total_return_amount,\n    ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct\nFROM (\n    SELECT salesman_user_id, SUM(total_amount) AS total_order_amount\n    FROM trade_db.sales_order\n    WHERE is_deleted = 0\n    GROUP BY salesman_user_id\n) oa\nJOIN (\n    SELECT so.salesman_user_id, SUM(soi.return_num * soi.price) AS total_return_amount\n    FROM trade_db.sales_order_item soi\n    JOIN trade_db.sales_order so ON so.id = soi.sales_order_id\n    WHERE soi.is_deleted = 0 AND so.is_deleted = 0\n    GROUP BY so.salesman_user_id\n) ra ON ra.salesman_user_id = oa.salesman_user_id\nJOIN sys_db.sys_user u ON u.id = oa.salesman_user_id\nORDER BY return_ratio_pct DESC",
+    "schema": ""
+  },
+  {
+    "question": "找出退货金额占订单金额超过 20% 的业务员",
+    "sql": "SELECT \n    u.real_name AS salesman_name,\n    oa.total_order_amount,\n    ra.total_return_amount,\n    ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct\nFROM (\n    SELECT salesman_user_id, SUM(total_amount) AS total_order_amount\n    FROM trade_db.sales_order\n    WHERE is_deleted = 0\n    GROUP BY salesman_user_id\n) oa\nJOIN (\n    SELECT so.salesman_user_id, SUM(sri.return_num * soi.price) AS total_return_amount\n    FROM trade_db.sales_return_item sri\n    JOIN trade_db.sales_order_item soi ON soi.id = sri.sales_order_item_id\n    JOIN trade_db.sales_order so ON so.id = soi.sales_order_id\n    WHERE sri.is_deleted = 0 AND soi.is_deleted = 0 AND so.is_deleted = 0\n    GROUP BY so.salesman_user_id\n) ra ON ra.salesman_user_id = oa.salesman_user_id\nJOIN sys_db.sys_user u ON u.id = oa.salesman_user_id\nORDER BY return_ratio_pct DESC",
+    "schema": ""
+  },
+  {
+    "question": "找出退货金额占订单金额超过 20% 的业务员",
+    "sql": "SELECT u.real_name AS salesman_name, oa.total_order_amount, ra.total_return_amount, ROUND(ra.total_return_amount / oa.total_order_amount * 100, 2) AS return_ratio_pct FROM (SELECT salesman_user_id, SUM(total_amount) AS total_order_amount FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY salesman_user_id) oa JOIN (SELECT so.salesman_user_id, SUM(sri.return_num * soi.price) AS total_return_amount FROM trade_db.sales_return_item sri JOIN trade_db.sales_order_item soi ON soi.id = sri.sales_order_item_id JOIN trade_db.sales_order so ON so.id = soi.sales_order_id WHERE sri.is_deleted = 0 AND soi.is_deleted = 0 AND so.is_deleted = 0 GROUP BY so.salesman_user_id) ra ON ra.salesman_user_id = oa.salesman_user_id JOIN sys_db.sys_user u ON u.id = oa.salesman_user_id WHERE ra.total_return_amount / oa.total_order_amount > 0.20 ORDER BY return_ratio_pct DESC",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT id, parent_id, dept_name, sort, status FROM sys_db.sys_department WHERE is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT id, dept_id, username, real_name FROM sys_db.sys_user WHERE is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT d.id, d.label, d.value, d.sort FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id=t.id WHERE t.type_code='customer_type' AND d.is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT customer_type, COUNT(*) cnt, AVG(credit_limit) avg_limit FROM base_db.customer WHERE is_deleted=0 GROUP BY customer_type",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT AVG(credit_limit) AS avg_limit FROM base_db.customer WHERE is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT COUNT(*) AS q2_orders FROM trade_db.sales_order WHERE order_time BETWEEN '2025-04-01' AND '2025-06-30' AND is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT so.id, so.order_no, so.customer_id, so.customer_name, so.salesman_user_id, so.order_time, ra.unpaid_amount\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_deleted=0\nJOIN base_db.customer c ON c.id = so.customer_id AND c.is_deleted=0\nJOIN sys_db.sys_user u ON u.id = so.salesman_user_id AND u.is_deleted=0\nWHERE so.is_deleted=0\n  AND so.order_time BETWEEN '2025-04-01' AND '2025-06-30'\n  AND u.dept_id = 2\n  AND c.customer_type = 3\n  AND c.credit_limit > 100463.02\n  AND ra.unpaid_amount > 0\nORDER BY so.order_time",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT pc.category_name,\n       SUM(soi.num) AS sold_qty,\n       SUM(soi.return_num) AS return_qty,\n       SUM(soi.num * (soi.price - p.cost_price)) AS gross_profit,\n       COUNT(DISTINCT soi.product_id) AS product_cnt\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_deleted=0\nJOIN base_db.customer c ON c.id = so.customer_id AND c.is_deleted=0\nJOIN sys_db.sys_user u ON u.id = so.salesman_user_id AND u.is_deleted=0\nJOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted=0\nJOIN base_db.product p ON p.id = soi.product_id AND p.is_deleted=0\nJOIN base_db.product_category pc ON pc.id = p.category_id AND pc.is_deleted=0\nWHERE so.is_deleted=0\n  AND so.order_time BETWEEN '2025-04-01' AND '2025-06-30'\n  AND u.dept_id = 2\n  AND c.customer_type = 3\n  AND c.credit_limit > 100463.02\n  AND ra.unpaid_amount > 0\n  AND soi.price > p.cost_price\nGROUP BY pc.category_name\nORDER BY sold_qty DESC",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT u.real_name AS salesman, SUM(cc.commission_amount) AS total_commission\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_deleted=0\nJOIN base_db.customer c ON c.id = so.customer_id AND c.is_deleted=0\nJOIN sys_db.sys_user u ON u.id = so.salesman_user_id AND u.is_deleted=0\nJOIN finance_db.commission_calc_log cc ON cc.sales_order_id = so.id AND cc.is_deleted=0\nWHERE so.is_deleted=0\n  AND so.order_time BETWEEN '2025-04-01' AND '2025-06-30'\n  AND u.dept_id = 2\n  AND c.customer_type = 3\n  AND c.credit_limit > 100463.02\n  AND ra.unpaid_amount > 0\nGROUP BY u.real_name\nORDER BY total_commission DESC",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT pc.category_name, p.product_name, soi.product_id, SUM(soi.num) AS sold_qty, inv.stock_num, inv.warn_min_num\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_deleted=0\nJOIN base_db.customer c ON c.id = so.customer_id AND c.is_deleted=0\nJOIN sys_db.sys_user u ON u.id = so.salesman_user_id AND u.is_deleted=0\nJOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted=0\nJOIN base_db.product p ON p.id = soi.product_id AND p.is_deleted=0\nJOIN base_db.product_category pc ON pc.id = p.category_id AND pc.is_deleted=0\nJOIN inventory_db.inventory inv ON inv.product_id = p.id AND inv.is_deleted=0\nWHERE so.is_deleted=0\n  AND so.order_time BETWEEN '2025-04-01' AND '2025-06-30'\n  AND u.dept_id = 2\n  AND c.customer_type = 3\n  AND c.credit_limit > 100463.02\n  AND ra.unpaid_amount > 0\n  AND soi.price > p.cost_price\n  AND inv.stock_num < inv.warn_min_num\nGROUP BY pc.category_name, p.product_name, soi.product_id, inv.stock_num, inv.warn_min_num\nORDER BY pc.category_name, sold_qty DESC",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT pc.category_name,\n       SUM(soi.num) AS sold_qty,\n       SUM(soi.return_num) AS return_qty,\n       SUM(soi.num * (soi.price - p.cost_price)) AS gross_profit,\n       COUNT(DISTINCT soi.product_id) AS product_cnt\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_deleted=0\nJOIN base_db.customer c ON c.id = so.customer_id AND c.is_deleted=0\nJOIN sys_db.sys_user u ON u.id = so.salesman_user_id AND u.is_deleted=0\nJOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted=0\nJOIN base_db.product p ON p.id = soi.product_id AND p.is_deleted=0\nJOIN base_db.product_category pc ON pc.id = p.category_id AND pc.is_deleted=0\nWHERE so.is_deleted=0\n  AND so.order_time BETWEEN '2025-04-01' AND '2025-06-30'\n  AND u.dept_id = 2\n  AND c.customer_type = 3\n  AND c.credit_limit > 100463.02\n  AND ra.unpaid_amount > 0\n  AND soi.price > p.cost_price\nGROUP BY pc.category_name\nORDER BY sold_qty DESC",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT u.real_name AS salesman, SUM(cc.commission_amount) AS total_commission\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_deleted=0\nJOIN base_db.customer c ON c.id = so.customer_id AND c.is_deleted=0\nJOIN sys_db.sys_user u ON u.id = so.salesman_user_id AND u.is_deleted=0\nJOIN finance_db.commission_calc_log cc ON cc.sales_order_id = so.id AND cc.is_deleted=0\nWHERE so.is_deleted=0\n  AND so.order_time BETWEEN '2025-04-01' AND '2025-06-30'\n  AND u.dept_id = 2\n  AND c.customer_type = 3\n  AND c.credit_limit > 100463.02\n  AND ra.unpaid_amount > 0\nGROUP BY u.real_name\nORDER BY total_commission DESC",
+    "schema": ""
+  },
+  {
+    "question": "帮我算一下今年二季度我们销售二部那些欠着钱没结清的批发大客户，他们下单的货里面每种品类卖了多少，退了多少，还有业务员能拿多少提成，只看毛利正数的商品，库存不够预警的商品单独标出来。并制成图",
+    "sql": "SELECT pc.category_name, p.product_name, soi.product_id, SUM(soi.num) AS sold_qty, inv.stock_num, inv.warn_min_num\nFROM trade_db.sales_order so\nJOIN finance_db.receivable_account ra ON ra.sales_order_id = so.id AND ra.is_deleted=0\nJOIN base_db.customer c ON c.id = so.customer_id AND c.is_deleted=0\nJOIN sys_db.sys_user u ON u.id = so.salesman_user_id AND u.is_deleted=0\nJOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted=0\nJOIN base_db.product p ON p.id = soi.product_id AND p.is_deleted=0\nJOIN base_db.product_category pc ON pc.id = p.category_id AND pc.is_deleted=0\nJOIN inventory_db.inventory inv ON inv.product_id = p.id AND inv.is_deleted=0\nWHERE so.is_deleted=0\n  AND so.order_time BETWEEN '2025-04-01' AND '2025-06-30'\n  AND u.dept_id = 2\n  AND c.customer_type = 3\n  AND c.credit_limit > 100463.02\n  AND ra.unpaid_amount > 0\n  AND soi.price > p.cost_price\n  AND inv.stock_num < inv.warn_min_num\nGROUP BY pc.category_name, p.product_name, soi.product_id, inv.stock_num, inv.warn_min_num\nORDER BY pc.category_name, sold_qty DESC",
+    "schema": ""
+  },
+  {
+    "question": "按月统计每种商品的销售占比，筛选每月销售额排名前 10 的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于 15% 的数据，按年月、毛利率倒序展示。",
+    "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FROM trade_db.sales_order so\n    JOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted = 0\n    JOIN base_db.product p ON p.id = soi.product_id\n    WHERE so.is_deleted = 0\n    GROUP BY ym, soi.product_id, p.product_name\n),\nmonthly_total AS (\n    SELECT ym, SUM(sales_amount) AS total_sales\n    FROM monthly_sales\n    GROUP BY ym\n),\nmonthly_purchase AS (\n    SELECT DATE_FORMAT(pr.create_time, '%Y-%m') AS ym,\n           pri.product_id,\n           SUM(poi.price * pri.receive_num) AS purchase_cost\n    FROM inventory_db.purchase_receipt pr\n    JOIN inventory_db.purchase_receipt_item pri ON pri.receipt_id = pr.id AND pri.is_deleted = 0\n    JOIN finance_db.purchase_order_item poi ON poi.id = pri.purchase_order_item_id AND poi.is_deleted = 0\n    WHERE pr.is_deleted = 0\n    GROUP BY ym, pri.product_id\n),\nranked AS (\n    SELECT ms.ym, ms.product_id, ms.product_name, ms.sales_amount,\n           mt.total_sales,\n           ms.sales_amount / mt.total_sales AS sales_share,\n           COALESCE(mp.purchase_cost, 0) AS purchase_cost,\n           ROW_NUMBER() OVER (PARTITION BY ms.ym ORDER BY ms.sales_amount DESC) AS rn\n    FROM monthly_sales ms\n    JOIN monthly_total mt ON mt.ym = ms.ym\n    LEFT JOIN monthly_purchase mp ON mp.ym = ms.ym AND mp.product_id = ms.product_id\n)\nSELECT ym, product_id, product_name, sales_amount, sales_share, purchase_cost,\n       (sales_amount - purchase_cost) / sales_amount AS gross_margin\nFROM ranked\nWHERE rn <= 10\n  AND (sales_amount - purchase_cost) / sales_amount > 0.15\nORDER BY ym, gross_margin DESC",
+    "schema": ""
+  },
+  {
+    "question": "按月统计每种商品的销售占比，筛选每月销售额排名前10的商品；对比同期该商品采购入库成本，计算月度毛利率，只保留毛利率高于15%的数据，按年月、毛利率倒序展示。",
+    "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym, soi.product_id, p.product_name, SUM(soi.item_amount) AS sales_amount\n    FROM trade_db.sales_order so\n    JOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted = 0\n    JOIN base_db.product p ON p.id = soi.product_id\n    WHERE so.is_deleted = 0\n    GROUP BY ym, soi.product_id, p.product_name\n),\nmonthly_total AS (\n    SELECT ym, SUM(sales_amount) AS total_sales FROM monthly_sales GROUP BY ym\n),\nmonthly_purchase AS (\n    SELECT DATE_FORMAT(pr.create_time, '%Y-%m') AS ym, pri.product_id, SUM(poi.price * pri.receive_num) AS purchase_cost\n    FROM inventory_db.purchase_receipt pr\n    JOIN inventory_db.purchase_receipt_item pri ON pri.receipt_id = pr.id AND pri.is_deleted = 0\n    JOIN finance_db.purchase_order_item poi ON poi.id = pri.purchase_order_item_id AND poi.is_deleted = 0\n    WHERE pr.is_deleted = 0\n    GROUP BY ym, pri.product_id\n),\nranked AS (\n    SELECT ms.ym, ms.product_id, ms.product_name, ms.sales_amount, mt.total_sales,\n           ms.sales_amount / mt.total_sales AS sales_share,\n           COALESCE(mp.purchase_cost, 0) AS purchase_cost,\n           ROW_NUMBER() OVER (PARTITION BY ms.ym ORDER BY ms.sales_amount DESC) AS rn\n    FROM monthly_sales ms\n    JOIN monthly_total mt ON mt.ym = ms.ym\n    LEFT JOIN monthly_purchase mp ON mp.ym = ms.ym AND mp.product_id = ms.product_id\n)\nSELECT ym, product_id, product_name, sales_amount, sales_share, purchase_cost,\n       (sales_amount - purchase_cost) / sales_amount AS gross_margin\nFROM ranked\nWHERE rn <= 10 AND (sales_amount - purchase_cost) / sales_amount > 0.15\nORDER BY ym, gross_margin DESC",
+    "schema": ""
+  },
+  {
+    "question": "制成图表",
+    "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FROM trade_db.sales_order so\n    JOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted = 0\n    JOIN base_db.product p ON p.id = soi.product_id\n    WHERE so.is_deleted = 0\n    GROUP BY ym, soi.product_id, p.product_name\n),\nmonthly_total AS (\n    SELECT ym, SUM(sales_amount) AS total_sales\n    FROM monthly_sales\n    GROUP BY ym\n),\nmonthly_purchase AS (\n    SELECT DATE_FORMAT(pr.create_time, '%Y-%m') AS ym,\n           pri.product_id,\n           SUM(poi.price * pri.receive_num) AS purchase_cost\n    FROM inventory_db.purchase_receipt pr\n    JOIN inventory_db.purchase_receipt_item pri ON pri.receipt_id = pr.id AND pri.is_deleted = 0\n    JOIN finance_db.purchase_order_item poi ON poi.id = pri.purchase_order_item_id AND poi.is_deleted = 0\n    WHERE pr.is_deleted = 0\n    GROUP BY ym, pri.product_id\n),\nranked AS (\n    SELECT ms.ym, ms.product_id, ms.product_name, ms.sales_amount,\n           mt.total_sales,\n           ms.sales_amount / mt.total_sales AS sales_share,\n           COALESCE(mp.purchase_cost, 0) AS purchase_cost,\n           ROW_NUMBER() OVER (PARTITION BY ms.ym ORDER BY ms.sales_amount DESC) AS rn\n    FROM monthly_sales ms\n    JOIN monthly_total mt ON mt.ym = ms.ym\n    LEFT JOIN monthly_purchase mp ON mp.ym = ms.ym AND mp.product_id = ms.product_id\n)\nSELECT ym, product_id, product_name, sales_amount, sales_share, purchase_cost,\n       (sales_amount - purchase_cost) / sales_amount AS gross_margin\nFROM ranked\nWHERE rn <= 10\n  AND (sales_amount - purchase_cost) / sales_amount > 0.15\nORDER BY ym, gross_margin DESC",
+    "schema": ""
   }
 ]

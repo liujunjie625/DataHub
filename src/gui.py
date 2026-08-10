@@ -116,6 +116,9 @@ class QueryBlock(ttk.Frame):
         think_text_frame = tk.Frame(self.think_container, bg='#FAFAFA')
         think_text_frame.pack(fill=tk.X, padx=4, pady=(0, 4))
 
+        self.stream_text = tk.StringVar(value="")
+        self._stream_buffer = []
+
         self.thinking_text = tk.Text(
             think_text_frame,
             height=self.THINK_MIN_HEIGHT,
@@ -252,7 +255,7 @@ class QueryBlock(ttk.Frame):
     # Result
     # ------------------------------------------------------------------
 
-    def show_result(self, sql, message, rows, columns, success=True):
+    def show_result(self, sql, message, rows, columns, success=True, chart_images=None):
         """Display query result below the thinking panel."""
         self._last_rows = rows
         self._last_columns = columns
@@ -260,6 +263,28 @@ class QueryBlock(ttk.Frame):
         def _show():
             for w in self.result_area.winfo_children():
                 w.destroy()
+
+            # Display chart images if any
+            if chart_images:
+                for img_path in chart_images:
+                    try:
+                        from PIL import Image, ImageTk
+                        img = Image.open(img_path)
+                        # Resize to fit width
+                        max_w = 700
+                        if img.width > max_w:
+                            ratio = max_w / img.width
+                            new_h = int(img.height * ratio)
+                            img = img.resize((max_w, new_h), Image.LANCZOS)
+                        photo = ImageTk.PhotoImage(img)
+                        img_label = tk.Label(self.result_area, image=photo, bg='white')
+                        img_label.image = photo  # keep reference
+                        img_label.pack(pady=4)
+                    except Exception as e:
+                        tk.Label(self.result_area,
+                                 text=f"??: {img_path} (????, ?????)",
+                                 font=('Microsoft YaHei', 9), fg='#666',
+                                 bg='white').pack(pady=4)
 
             if sql:
                 sql_frame = tk.Frame(self.result_area, bg='#FFF8E1')
@@ -341,6 +366,14 @@ class QueryBlock(ttk.Frame):
         self.tree.bind('<MouseWheel>', _on_tree_mousewheel)
         tree_vsb.bind('<MouseWheel>', _on_tree_mousewheel)
         tree_hsb.bind('<MouseWheel>', _on_tree_mousewheel)
+
+    def _typewriter_animate(self, label, text, index=0, speed=20):
+        if index < len(text):
+            label.config(text=text[:index+1])
+            self.gui.root.after(speed, lambda: self._typewriter_animate(
+                label, text, index+1, speed))
+        else:
+            self.gui._update_scroll_region()
 
     def _build_result_text(self, message, success=True):
         bg_color = '#E8F5E9' if success else '#FFEBEE'
@@ -686,6 +719,7 @@ class Text2SQLGUI:
         # Conversation state
         self.query_blocks = []   # QueryBlock instances for current session
         self.active_block = None  # the block currently receiving thinking steps
+        self.agent_instance = None  # shared Agent for multi-turn conversation
 
         # Settings
         self.history_file = os.path.join(os.path.dirname(__file__), "query_history.json")
@@ -1416,8 +1450,29 @@ class Text2SQLGUI:
         def _run_agent():
             try:
                 agent_question = context if context else question
-                agent = Agent(self.db, self.llm, self.linker, self.fewshot, self.clarifier,
-                              thinking_callback=self.add_thinking_step)
+
+                # Handle /clear and /reset commands
+                if question.strip().lower() in ("/clear", "/reset"):
+                    if self.agent_instance:
+                        self.agent_instance.conversation_history.clear()
+                    result_holder["result"] = {
+                        "success": True,
+                        "sql": "",
+                        "result": {
+                            "message": "????????????????",
+                            "rows": None, "columns": None,
+                        },
+                        "error": None,
+                        "iterations": 0,
+                    }
+                    return
+
+                # Reuse or create Agent instance
+                if self.agent_instance is None:
+                    self.agent_instance = Agent(
+                        self.db, self.llm, self.linker, self.fewshot, self.clarifier,
+                        thinking_callback=self.add_thinking_step)
+                agent = self.agent_instance
 
                 def _gui_clarify(prompt, options):
                     answers = self._show_clarification_dialog([{
@@ -1425,7 +1480,10 @@ class Text2SQLGUI:
                     }])
                     return answers[0][1] if answers else None
 
-                result_holder["result"] = agent.run(agent_question, clarification_callback=_gui_clarify)
+                result_holder["result"] = agent.run(
+                    agent_question,
+                    clarification_callback=_gui_clarify,
+                    conversation_context=agent.conversation_history)
             except Exception as e:
                 result_holder["error"] = str(e)
                 logging.error("处理异常: %s", e, exc_info=True)
@@ -1474,7 +1532,13 @@ class Text2SQLGUI:
                 "✅", "查询执行成功",
                 message,
                 status="done")
-            block.show_result(sql, message, rows, columns, success=True)
+            chart_imgs = result.get("result", {}).get("chart_images") or []
+            col_trans = result.get("result", {}).get("column_translations") or {}
+            # Apply column translations
+            if col_trans and columns:
+                columns = [col_trans.get(c, c) for c in columns]
+            block.show_result(sql, message, rows, columns, success=True,
+                              chart_images=chart_imgs)
         else:
             error = result.get("error", "未知错误")
             block.add_thinking_step(
@@ -1694,6 +1758,15 @@ class Text2SQLGUI:
     # ==================================================================
     # Export
     # ==================================================================
+
+    def append_stream_text(self, text):
+        self._stream_buffer.append(text)
+        # Update the stream_text StringVar
+        current = self.stream_text.get()
+        self.stream_text.set(current + text)
+
+    def finish_stream(self):
+        self._stream_buffer.clear()
 
     def _export_csv(self):
         # Find last block with data

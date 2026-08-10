@@ -1,6 +1,8 @@
 # tools.py - Agent tool definitions & implementations
 import json
 import logging
+from src.analyzer import analyze_data as _analyze_data_fn, generate_chart as _generate_chart_fn
+from src.knowledge_base import get_knowledge_base
 
 logger = logging.getLogger(__name__)
 
@@ -251,6 +253,118 @@ TOOL_DEFINITIONS = [
                     "sql": {"type": "string", "description": "The correct SQL."},
                 },
                 "required": ["question", "sql"],
+            },
+        },
+    },
+
+    # --- Data Analysis ---
+    {
+        "type": "function",
+        "function": {
+            "name": "analyze_data",
+            "description": (
+                "Perform statistical analysis on query results. Computes mean, median, std, "
+                "min, max, quartiles for numeric columns; value distributions for categorical "
+                "columns; detects trends, outliers, and correlations between columns. "
+                "Call this AFTER execute_sql returns data when the user wants deeper insights."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "columns": {
+                        "type": "string",
+                        "description": "JSON array of column names from the query result, e.g. [\"name\", \"sales\", \"profit\"].",
+                    },
+                    "rows_json": {
+                        "type": "string",
+                        "description": "JSON array of row arrays (first 200 rows max), e.g. [[\"A\",100,20],[\"B\",200,45]].",
+                    },
+                },
+                "required": ["columns", "rows_json"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "generate_chart",
+            "description": (
+                "Generate a chart (bar/line/pie/scatter) from query results. "
+                "Saves as PNG image. Call after execute_sql when user wants to visualize data. "
+                "The image path will be displayed in the UI."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "columns": {
+                        "type": "string",
+                        "description": "JSON array of column names from query result, e.g. [\"name\", \"sales\"].",
+                    },
+                    "rows_json": {
+                        "type": "string",
+                        "description": "JSON array of row arrays (first 100 rows max), e.g. [[\"A\",100],[\"B\",200]].",
+                    },
+                    "chart_type": {
+                        "type": "string",
+                        "description": "Chart type: 'bar', 'line', 'pie', or 'scatter'.",
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Chart title (Chinese OK).",
+                    },
+                    "x_col": {
+                        "type": "string",
+                        "description": "Column name for x-axis (auto-detected if omitted).",
+                    },
+                    "y_col": {
+                        "type": "string",
+                        "description": "Column name for y-axis (auto-detected if omitted).",
+                    },
+                },
+                "required": ["columns", "rows_json", "chart_type", "title"],
+            },
+        },
+    },
+
+    # --- Knowledge Base ---
+    {
+        "type": "function",
+        "function": {
+            "name": "search_knowledge_base",
+            "description": (
+                "Search domain knowledge documents for information related to the query. "
+                "Use this when the user asks about database concepts, business rules, "
+                "data dictionary definitions, or any domain-specific knowledge. "
+                "Returns relevant document chunks with relevance scores."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "Search query to find relevant knowledge, e.g. 'database schema conventions' or 'sales metric definition'.",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
+
+    # --- Column Translation ---
+    {
+        "type": "function",
+        "function": {
+            "name": "translate_columns",
+            "description": "Translate English column names to Chinese for display. Provide JSON array of column names, get Chinese translations back.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "columns_json": {
+                        "type": "string",
+                        "description": "JSON array of English column names, e.g. [\"customer_name\", \"total_sales\", \"order_count\"].",
+                    },
+                },
+                "required": ["columns_json"],
             },
         },
     },
@@ -642,6 +756,49 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         fewshot.add_example(question, sql)
         return {"added": True, "total_examples": len(fewshot.examples)}
 
+    # --- Knowledge Base ---
+    {
+        "type": "function",
+        "function": {
+            "name": "search_knowledge_base",
+            "description": (
+                "Search domain knowledge documents for information related to the query. "
+                "Use this when the user asks about database concepts, business rules, "
+                "data dictionary definitions, or any domain-specific knowledge. "
+                "Returns relevant document chunks with relevance scores."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "Search query to find relevant knowledge, e.g. 'database schema conventions' or 'sales metric definition'.",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
+
+    # --- Column Translation ---
+    {
+        "type": "function",
+        "function": {
+            "name": "translate_columns",
+            "description": "Translate English column names to Chinese for display. Provide JSON array of column names, get Chinese translations back.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "columns_json": {
+                        "type": "string",
+                        "description": "JSON array of English column names, e.g. [\"customer_name\", \"total_sales\", \"order_count\"].",
+                    },
+                },
+                "required": ["columns_json"],
+            },
+        },
+    },
+
     # --- Wide Table Tools ---
     def _discover_table_relations(table: str, depth: int = 2) -> dict:
         depth = max(1, min(depth, 3))
@@ -668,6 +825,118 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
             ),
         }
 
+    def _analyze_data(columns: str, rows_json: str) -> dict:
+        """Analyze query result data statistically."""
+        try:
+            cols = json.loads(columns)
+            rows = json.loads(rows_json)
+        except (json.JSONDecodeError, TypeError) as e:
+            return {"error": f"Failed to parse input: {e}"}
+        if not rows:
+            return {"error": "No data to analyze", "summary": "empty"}
+        # Limit to 500 rows for performance
+        rows = rows[:500]
+        return _analyze_data_fn(cols, rows)
+
+    def _generate_chart(columns: str, rows_json: str, chart_type: str = "bar",
+                         title: str = "", x_col: str = "", y_col: str = "") -> dict:
+        """Generate a chart image from query results."""
+        try:
+            cols = json.loads(columns)
+            rows = json.loads(rows_json)
+        except (json.JSONDecodeError, TypeError) as e:
+            return {"error": f"Failed to parse input: {e}"}
+        rows = rows[:100]
+        if not x_col:
+            x_col = None
+        if not y_col:
+            y_col = None
+        return _generate_chart_fn(
+            cols, rows, chart_type=chart_type, title=title,
+            x_col=x_col, y_col=y_col
+        )
+
+    def _translate_columns(columns_json: str) -> dict:
+        """Translate column names to Chinese."""
+        try:
+            cols = json.loads(columns_json)
+        except (json.JSONDecodeError, TypeError) as e:
+            return {"error": f"Failed to parse: {e}", "mapping": {}}
+        common = {
+            "id": "??", "name": "??", "age": "??", "gender": "??",
+            "phone": "??", "email": "??", "address": "??",
+            "price": "??", "cost": "??", "total": "??", "sum": "??",
+            "count": "??", "amount": "??", "quantity": "??",
+            "date": "??", "time": "??", "year": "??", "month": "??",
+            "status": "??", "type": "??", "category": "??",
+            "score": "??", "grade": "??", "level": "??",
+            "sales": "???", "profit": "??", "revenue": "??",
+            "customer": "??", "product": "??", "order": "??",
+            "avg": "??", "max": "??", "min": "??",
+            "created_at": "????", "updated_at": "????",
+            "description": "??", "note": "??", "comment": "??",
+            "title": "??", "content": "??", "rating": "??",
+            "discount": "??", "tax": "??", "shipping": "??",
+            "stock": "??", "weight": "??", "size": "??",
+            "color": "??", "brand": "??", "model": "??",
+            "city": "??", "country": "??", "region": "??",
+            "department": "??", "position": "??", "salary": "??",
+            "start_date": "????", "end_date": "????",
+        }
+        mapping = {}
+        for col in cols:
+            if col in common:
+                mapping[col] = common[col]
+            else:
+                parts = []
+                for word in col.lower().split("_"):
+                    parts.append(common.get(word, word))
+                translated = "".join(parts)
+                mapping[col] = translated if translated != col.lower() else col
+        # Use LLM for any still-untranslated columns
+        untranslated = [c for c in cols if mapping.get(c) == c]
+        if untranslated and llm is not None:
+            try:
+                prompt = (
+                    "Translate these English database column names to Chinese. "
+                    "Return ONLY a JSON object, no explanation.\n"
+                    "Columns: " + json.dumps(untranslated) + "\n"
+                    'Example: {"customer_name": "\u5ba2\u6237\u59d3\u540d"}'
+                )
+                result = llm.generate(prompt)
+                if result:
+                    json_match = _re.search(r'\{[^}]+\}', result)
+                    if json_match:
+                        llm_map = json.loads(json_match.group())
+                        for k, v in llm_map.items():
+                            if k in mapping:
+                                mapping[k] = v
+            except Exception as e:
+                logger.warning("LLM column translation failed: %s", e)
+        return {
+            "mapping": mapping,
+            "columns": cols,
+            "translated": [mapping.get(c, c) for c in cols],
+        }
+
+    def _search_knowledge_base(query: str) -> dict:
+        kb = get_knowledge_base()
+        if not kb.is_ready:
+            return {
+                "results": [],
+                "message": "Knowledge base is empty or embedding model not available. "
+                           "Add .txt/.md files to the 'knowledge/' directory.",
+            }
+        results = kb.search(query, top_k=5)
+        formatted = kb.search_formatted(query, top_k=5)
+        return {
+            "results": results,
+            "formatted_context": formatted,
+            "total_docs": len(kb.documents),
+            "total_chunks": len(kb.chunks),
+            "message": f"Found {len(results)} relevant knowledge chunks from {len(kb.documents)} documents.",
+        }
+
     def _ask_user_clarification(clarification_question: str, options: str) -> dict:
         return {
             "error": "ask_user_clarification must be handled by the Agent loop, not called directly."
@@ -688,4 +957,6 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         "add_example_to_memory": _add_example_to_memory,
         "discover_table_relations": _discover_table_relations,
         "build_wide_table": _build_wide_table,
+        "analyze_data": _analyze_data,
+        "generate_chart": _generate_chart,
     }

@@ -133,6 +133,47 @@ class LLMAPI:
             logger.error(f"DeepSeek chat error: {e}")
             raise
 
+    def chat_stream(self, messages, tools=None, tool_choice="auto"):
+        """Stream chat completions, yielding text chunks as they arrive.
+
+        Yields dicts with type: "text", "done", or "error".
+        Note: streaming is only used for final text responses, not during tool-calling loops.
+        """
+        if self.provider == "deepseek":
+            yield from self._chat_stream_deepseek(messages, tools, tool_choice)
+        else:
+            result = self._chat_ollama_fallback(messages)
+            text = result.choices[0].message.content or ""
+            yield {"type": "text", "content": text}
+            yield {"type": "done", "content": text}
+
+    def _chat_stream_deepseek(self, messages, tools, tool_choice):
+        kwargs = dict(
+            model=self.model,
+            messages=messages,
+            temperature=self.temperature,
+            max_tokens=self.max_tokens,
+            stream=True,
+        )
+        if tools:
+            kwargs["tools"] = tools
+            kwargs["tool_choice"] = tool_choice
+        try:
+            response = _retry_call(
+                lambda **kw: self.client.chat.completions.create(**kw),
+                **kwargs
+            )
+            full_text = ""
+            for chunk in response:
+                delta = chunk.choices[0].delta if chunk.choices else None
+                if delta and delta.content:
+                    full_text += delta.content
+                    yield {"type": "text", "content": delta.content}
+            yield {"type": "done", "content": full_text}
+        except Exception as e:
+            logger.error(f"DeepSeek stream error: {e}")
+            yield {"type": "error", "content": str(e)}
+
     def _chat_ollama_fallback(self, messages):
         prompt_parts = []
         tool_results = []

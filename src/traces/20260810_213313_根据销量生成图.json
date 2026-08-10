@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-08-10T21:33:13.650459",
+  "question": "根据销量生成图",
+  "sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(soi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(soi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON soi.product_id = p.id AND soi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec\nORDER BY total_sales_qty DESC\nLIMIT 100",
+  "schema_snapshot": "",
+  "result_summary": "两张图表已成功生成！以下是基于销量数据的分析结果：\n\n## 📊 销量图表生成结果\n\n### 图表1：产品销量TOP15（按销量数量）\n- **文件路径**：`chart_bar_1786368786.png`\n- **图表类型**：柱状图\n- **展示内容**：销量数量最高的15个产品\n\n### 图表2：产品销售额TOP15（按销售额）\n- **文件路径**：`chart_bar_1786368789.png`\n- **图表类型**：柱状图\n- **展示内容**：销售额最高的15个产品\n\n---\n\n## 📈 关键发现\n\n**销量数量TOP3：**\n1. **电感-085**（通用型）— 销量 1106.48，销售额 449,624.56\n2. **弹簧-024**（加强型）— 销量 1008.45，销售额 116,900.16\n3. **标签纸-086**（高精度）— 销量 884.56，销售额 283,683.26\n\n**销售额TOP3：**\n1. **包装袋-072**（不锈钢）— 销售额 565,642.93\n2. **螺丝-078**（通用型）— 销售额 476,987.23\n3. **包装袋-096**（经济型）— 销售额 476,931.17\n\n### 💡 洞察\n- **销量与销售额并不完全一致**：电感-085 销量最高但销售额排第4；而包装袋-072 销量仅排第7，但销售额却高居第1，说明其**单价较高**。\n- **包装袋类产品表现突出**：多个包装袋产品（-072、-096、-050、-064）进入销量前列，是重要的产品线。\n- **存在长尾效应**：销量从 1106 到 0 分布极不均匀，尾部产品（如轴承-033 销量为0）贡献极低。\n\n---\n\n📌 如需进一步分析，我可以：\n1. 按**产品类别**（如包装袋、螺丝、电容等）汇总销量，看哪类产品最畅销\n2. 分析**单价与销量的关系**（散点图），找出高价值产品\n3. 查看**销量为0或极低**的产品，评估是否需要调整产品线\n\n需要我继续分析吗？",
+  "success": true,
+  "error": null,
+  "iterations": 4,
+  "feedback": null
+}
