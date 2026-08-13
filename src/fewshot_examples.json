@@ -1688,5 +1688,160 @@
     "question": "制成图表",
     "sql": "WITH monthly_sales AS (\n    SELECT DATE_FORMAT(so.order_time, '%Y-%m') AS ym,\n           soi.product_id,\n           p.product_name,\n           SUM(soi.item_amount) AS sales_amount\n    FROM trade_db.sales_order so\n    JOIN trade_db.sales_order_item soi ON soi.sales_order_id = so.id AND soi.is_deleted = 0\n    JOIN base_db.product p ON p.id = soi.product_id\n    WHERE so.is_deleted = 0\n    GROUP BY ym, soi.product_id, p.product_name\n),\nmonthly_total AS (\n    SELECT ym, SUM(sales_amount) AS total_sales\n    FROM monthly_sales\n    GROUP BY ym\n),\nmonthly_purchase AS (\n    SELECT DATE_FORMAT(pr.create_time, '%Y-%m') AS ym,\n           pri.product_id,\n           SUM(poi.price * pri.receive_num) AS purchase_cost\n    FROM inventory_db.purchase_receipt pr\n    JOIN inventory_db.purchase_receipt_item pri ON pri.receipt_id = pr.id AND pri.is_deleted = 0\n    JOIN finance_db.purchase_order_item poi ON poi.id = pri.purchase_order_item_id AND poi.is_deleted = 0\n    WHERE pr.is_deleted = 0\n    GROUP BY ym, pri.product_id\n),\nranked AS (\n    SELECT ms.ym, ms.product_id, ms.product_name, ms.sales_amount,\n           mt.total_sales,\n           ms.sales_amount / mt.total_sales AS sales_share,\n           COALESCE(mp.purchase_cost, 0) AS purchase_cost,\n           ROW_NUMBER() OVER (PARTITION BY ms.ym ORDER BY ms.sales_amount DESC) AS rn\n    FROM monthly_sales ms\n    JOIN monthly_total mt ON mt.ym = ms.ym\n    LEFT JOIN monthly_purchase mp ON mp.ym = ms.ym AND mp.product_id = ms.product_id\n)\nSELECT ym, product_id, product_name, sales_amount, sales_share, purchase_cost,\n       (sales_amount - purchase_cost) / sales_amount AS gross_margin\nFROM ranked\nWHERE rn <= 10\n  AND (sales_amount - purchase_cost) / sales_amount > 0.15\nORDER BY ym, gross_margin DESC",
     "schema": ""
+  },
+  {
+    "question": "查询所有客户姓名和邮箱",
+    "sql": "SELECT id, customer_name FROM base_db.customer WHERE is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT d.id, d.label, d.value, d.dict_type_id FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'settle_type'",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT settle_type, COUNT(*) AS cnt FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY settle_type",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT is_settled, COUNT(*) AS cnt, MIN(settle_month) AS min_m, MAX(settle_month) AS max_m FROM finance_db.commission_calc_log WHERE is_deleted = 0 GROUP BY is_settled",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT d.id, d.label, d.value, d.dict_type_id FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'settle_type' AND d.is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT settle_type, COUNT(*) AS cnt FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY settle_type",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT salesman_user_id, COUNT(*) AS cnt, SUM(commission_amount) AS total_comm, SUM(CASE WHEN is_settled=0 THEN commission_amount ELSE 0 END) AS unpaid_comm FROM finance_db.commission_calc_log WHERE is_deleted=0 GROUP BY salesman_user_id",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT settle_month, COUNT(*) AS cnt FROM finance_db.commission_calc_log WHERE is_deleted=0 GROUP BY settle_month ORDER BY settle_month",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT e.id, e.user_id, e.entry_date, e.bank_name, e.bank_card, u.real_name, u.dept_id, d.dept_name FROM sys_db.employee e JOIN sys_db.sys_user u ON e.user_id = u.id LEFT JOIN sys_db.sys_department d ON u.dept_id = d.id WHERE e.is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT salesman_user_id, COUNT(*) AS cnt FROM base_db.customer WHERE is_deleted=0 GROUP BY salesman_user_id",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT MIN(expire_date) AS min_exp, MAX(expire_date) AS max_exp, COUNT(*) AS cnt, SUM(CASE WHEN unpaid_amount > 0 THEN 1 ELSE 0 END) AS has_unpaid FROM finance_db.receivable_account WHERE is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT c.sales_order_id, s.settle_type, c.salesman_user_id, c.commission_amount, c.is_settled, c.settle_month FROM finance_db.commission_calc_log c JOIN trade_db.sales_order s ON c.sales_order_id = s.id WHERE c.is_deleted=0 AND c.settle_month <= '2025-06' LIMIT 20",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT MAX(order_time) AS max_order, MAX(create_time) AS max_create FROM trade_db.sales_order WHERE is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT MAX(update_time) AS max_update FROM finance_db.commission_calc_log WHERE is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额。",
+    "sql": "SELECT \n  u.real_name AS salesman_name,\n  e.entry_date AS entry_date,\n  d.dept_name AS dept_name,\n  e.bank_card AS bank_card,\n  e.bank_name AS bank_name,\n  SUM(CASE WHEN s.settle_type IN (1,2) THEN c.commission_amount ELSE 0 END) AS cash_commission,\n  SUM(CASE WHEN s.settle_type IN (3,4) THEN c.commission_amount ELSE 0 END) AS monthly_commission,\n  SUM(CASE WHEN c.is_settled = 0 THEN c.commission_amount ELSE 0 END) AS unpaid_commission,\n  COALESCE(ov.overdue_amount, 0) AS overdue_amount\nFROM finance_db.commission_calc_log c\nJOIN trade_db.sales_order s ON c.sales_order_id = s.id\nJOIN sys_db.sys_user u ON c.salesman_user_id = u.id\nJOIN sys_db.employee e ON u.id = e.user_id\nLEFT JOIN sys_db.sys_department d ON u.dept_id = d.id\nLEFT JOIN (\n  SELECT cu.salesman_user_id, SUM(ra.unpaid_amount) AS overdue_amount\n  FROM finance_db.receivable_account ra\n  JOIN trade_db.sales_order so ON ra.sales_order_id = so.id\n  JOIN base_db.customer cu ON so.customer_id = cu.id\n  WHERE ra.is_deleted = 0 AND ra.unpaid_amount > 0 AND ra.expire_date < '2025-07-29'\n  GROUP BY cu.salesman_user_id\n) ov ON ov.salesman_user_id = c.salesman_user_id\nWHERE c.is_deleted = 0 AND c.settle_month <= '2025-06'\nGROUP BY u.real_name, e.entry_date, d.dept_name, e.bank_card, e.bank_name, ov.overdue_amount\nORDER BY (SUM(CASE WHEN s.settle_type IN (1,2) THEN c.commission_amount ELSE 0 END) + SUM(CASE WHEN s.settle_type IN (3,4) THEN c.commission_amount ELSE 0 END)) DESC",
+    "schema": ""
+  },
+  {
+    "question": "看每个业务员上半年赚了多少提成，分开现结和月结单子算，那些提成还没发放的单独拎出来，顺便带上他们入职时间、所属部门和银行卡号，再统计他们手下客户逾期没还钱的总金额",
+    "sql": "SELECT u.real_name AS salesman_name, e.entry_date, d.dept_name, e.bank_card, e.bank_name, SUM(CASE WHEN s.settle_type IN (1,2) THEN c.commission_amount ELSE 0 END) AS cash_commission, SUM(CASE WHEN s.settle_type IN (3,4) THEN c.commission_amount ELSE 0 END) AS monthly_commission, SUM(CASE WHEN c.is_settled = 0 THEN c.commission_amount ELSE 0 END) AS unpaid_commission, COALESCE(ov.overdue_amount, 0) AS overdue_amount FROM finance_db.commission_calc_log c JOIN trade_db.sales_order s ON c.sales_order_id = s.id JOIN sys_db.sys_user u ON c.salesman_user_id = u.id JOIN sys_db.employee e ON u.id = e.user_id LEFT JOIN sys_db.sys_department d ON u.dept_id = d.id LEFT JOIN (SELECT cu.salesman_user_id, SUM(ra.unpaid_amount) AS overdue_amount FROM finance_db.receivable_account ra JOIN trade_db.sales_order so ON ra.sales_order_id = so.id JOIN base_db.customer cu ON so.customer_id = cu.id WHERE ra.is_deleted = 0 AND ra.unpaid_amount > 0 AND ra.expire_date < '2025-07-29' GROUP BY cu.salesman_user_id) ov ON ov.salesman_user_id = c.salesman_user_id WHERE c.is_deleted = 0 AND c.settle_month <= '2025-06' GROUP BY u.real_name, e.entry_date, d.dept_name, e.bank_card, e.bank_name, ov.overdue_amount ORDER BY (SUM(CASE WHEN s.settle_type IN (1,2) THEN c.commission_amount ELSE 0 END) + SUM(CASE WHEN s.settle_type IN (3,4) THEN c.commission_amount ELSE 0 END)) DESC",
+    "schema": ""
+  },
+  {
+    "question": "所有的员工信息",
+    "sql": "SELECT \n  u.id AS user_id,\n  u.username,\n  u.real_name,\n  u.phone,\n  u.email,\n  d.dept_name,\n  e.entry_date,\n  e.base_salary,\n  e.bank_name,\n  e.bank_card,\n  e.commission_rule_id\nFROM sys_db.employee e\nJOIN sys_db.sys_user u ON e.user_id = u.id\nLEFT JOIN sys_db.sys_department d ON u.dept_id = d.id\nWHERE e.is_deleted = 0 AND u.is_deleted = 0\nORDER BY e.id",
+    "schema": ""
+  },
+  {
+    "question": "一共有多少业务员，查出他们的信息来",
+    "sql": "SELECT id, role_name, role_code FROM sys_db.sys_role WHERE is_deleted = 0",
+    "schema": ""
+  },
+  {
+    "question": "一共有多少业务员，查出他们的信息来",
+    "sql": "SELECT \n  u.id AS user_id,\n  u.username,\n  u.real_name,\n  u.phone,\n  u.email,\n  d.dept_name,\n  e.entry_date,\n  e.base_salary,\n  e.bank_name,\n  e.bank_card,\n  e.commission_rule_id\nFROM sys_db.sys_user u\nJOIN sys_db.sys_user_role ur ON u.id = ur.user_id AND ur.is_deleted = 0\nJOIN sys_db.sys_role r ON ur.role_id = r.id AND r.role_code = 'salesman' AND r.is_deleted = 0\nLEFT JOIN sys_db.employee e ON u.id = e.user_id AND e.is_deleted = 0\nLEFT JOIN sys_db.sys_department d ON u.dept_id = d.id\nWHERE u.is_deleted = 0\nORDER BY u.id",
+    "schema": ""
+  },
+  {
+    "question": "一共有多少业务员，查出信息来",
+    "sql": "SELECT r.role_code, r.role_name, COUNT(*) AS user_count\nFROM sys_db.sys_user_role ur\nJOIN sys_db.sys_role r ON ur.role_id = r.id\nWHERE ur.is_deleted = 0 AND r.is_deleted = 0\nGROUP BY r.role_code, r.role_name",
+    "schema": ""
+  },
+  {
+    "question": "一共有多少业务员，查出信息来",
+    "sql": "SELECT \n  u.id AS user_id,\n  u.username,\n  u.real_name,\n  u.phone,\n  u.email,\n  d.dept_name,\n  e.entry_date,\n  e.base_salary,\n  e.bank_name,\n  e.bank_card,\n  e.commission_rule_id,\n  u.status\nFROM sys_db.sys_user u\nJOIN sys_db.sys_user_role ur ON u.id = ur.user_id\nJOIN sys_db.sys_role r ON ur.role_id = r.id\nLEFT JOIN sys_db.employee e ON u.id = e.user_id\nLEFT JOIN sys_db.sys_department d ON u.dept_id = d.id\nWHERE r.role_code = 'salesman'\n  AND u.is_deleted = 0 AND ur.is_deleted = 0 AND r.is_deleted = 0\nORDER BY u.id",
+    "schema": ""
+  },
+  {
+    "question": "一共有多少业务员，查出信息来",
+    "sql": "SELECT \n  u.id AS user_id,\n  u.username,\n  u.real_name,\n  u.phone,\n  u.email,\n  d.dept_name,\n  e.entry_date,\n  e.base_salary,\n  e.bank_name,\n  e.bank_card,\n  e.commission_rule_id,\n  u.status\nFROM sys_db.sys_user u\nJOIN sys_db.sys_user_role ur ON u.id = ur.user_id\nJOIN sys_db.sys_role r ON ur.role_id = r.id\nLEFT JOIN sys_db.employee e ON u.id = e.user_id\nLEFT JOIN sys_db.sys_department d ON u.dept_id = d.id\nWHERE r.role_code = 'salesman'\n  AND u.is_deleted = 0 AND ur.is_deleted = 0 AND r.is_deleted = 0\nORDER BY u.id",
+    "schema": ""
+  },
+  {
+    "question": "统计一下每个业务员有多少个客户",
+    "sql": "SELECT \n    u.id AS user_id,\n    u.real_name AS salesman_name,\n    COUNT(c.id) AS customer_count\nFROM base_db.customer c\nJOIN sys_db.sys_user u ON c.salesman_user_id = u.id\nWHERE c.is_deleted = 0\nGROUP BY u.id, u.real_name\nORDER BY customer_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "统计一下每个业务员有多少个客户",
+    "sql": "SELECT u.id AS user_id, u.real_name AS salesman_name, COUNT(c.id) AS customer_count FROM base_db.customer c JOIN sys_db.sys_user u ON c.salesman_user_id = u.id WHERE c.is_deleted = 0 GROUP BY u.id, u.real_name ORDER BY customer_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "查询Gold会员的订单",
+    "sql": "SELECT d.id, d.label, d.value, d.sort, t.type_code, t.type_name \nFROM base_db.dict_data d \nJOIN base_db.dict_type t ON d.dict_type_id = t.id \nWHERE t.type_code = 'customer_type' \nORDER BY d.sort",
+    "schema": ""
+  },
+  {
+    "question": "查询Gold会员的订单",
+    "sql": "SELECT d.label, d.value, t.type_code, t.type_name \nFROM base_db.dict_data d \nJOIN base_db.dict_type t ON d.dict_type_id = t.id \nORDER BY t.type_code, d.sort",
+    "schema": ""
+  },
+  {
+    "question": "查询Gold会员的订单",
+    "sql": "SELECT customer_type, COUNT(*) AS cnt FROM base_db.customer WHERE is_deleted = 0 GROUP BY customer_type",
+    "schema": ""
+  },
+  {
+    "question": "查询Gold会员的订单",
+    "sql": "SELECT \n    so.id AS order_id,\n    so.order_no,\n    c.customer_name,\n    so.total_amount,\n    so.status,\n    so.settle_type,\n    so.order_time\nFROM trade_db.sales_order so\nJOIN base_db.customer c ON so.customer_id = c.id\nWHERE c.customer_type = 2\n  AND c.is_deleted = 0\n  AND so.is_deleted = 0\nORDER BY so.order_time DESC",
+    "schema": ""
+  },
+  {
+    "question": "查询Gold会员的订单（Gold会员对应VIP客户，customer_type=2）",
+    "sql": "SELECT so.id AS order_id, so.order_no, c.customer_name, so.total_amount, so.status, so.settle_type, so.order_time FROM trade_db.sales_order so JOIN base_db.customer c ON so.customer_id = c.id WHERE c.customer_type = 2 AND c.is_deleted = 0 AND so.is_deleted = 0 ORDER BY so.order_time DESC",
+    "schema": ""
+  },
+  {
+    "question": "按月份统每个业务员的销售客户数量",
+    "sql": "SELECT \n    DATE_FORMAT(so.order_time, '%Y-%m') AS month,\n    u.real_name AS salesman_name,\n    COUNT(DISTINCT so.customer_id) AS customer_count\nFROM trade_db.sales_order so\nJOIN sys_db.sys_user u ON so.salesman_user_id = u.id\nWHERE so.is_deleted = 0\nGROUP BY DATE_FORMAT(so.order_time, '%Y-%m'), u.id, u.real_name\nORDER BY month, customer_count DESC",
+    "schema": ""
+  },
+  {
+    "question": "按月份统计每个业务员的销售客户数量",
+    "sql": "SELECT \n    DATE_FORMAT(so.order_time, '%Y-%m') AS month,\n    u.real_name AS salesman_name,\n    COUNT(DISTINCT so.customer_id) AS customer_count\nFROM trade_db.sales_order so\nJOIN sys_db.sys_user u ON so.salesman_user_id = u.id\nWHERE so.is_deleted = 0\nGROUP BY DATE_FORMAT(so.order_time, '%Y-%m'), u.id, u.real_name\nORDER BY month, customer_count DESC",
+    "schema": ""
   }
 ]
