@@ -1843,5 +1843,70 @@
     "question": "按月份统计每个业务员的销售客户数量",
     "sql": "SELECT \n    DATE_FORMAT(so.order_time, '%Y-%m') AS month,\n    u.real_name AS salesman_name,\n    COUNT(DISTINCT so.customer_id) AS customer_count\nFROM trade_db.sales_order so\nJOIN sys_db.sys_user u ON so.salesman_user_id = u.id\nWHERE so.is_deleted = 0\nGROUP BY DATE_FORMAT(so.order_time, '%Y-%m'), u.id, u.real_name\nORDER BY month, customer_count DESC",
     "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT DATE_FORMAT(order_time, '%Y-%m') AS month, COUNT(*) AS order_count, ROUND(SUM(total_amount),2) AS total_amount, ROUND(AVG(total_amount),2) AS avg_amount FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY DATE_FORMAT(order_time, '%Y-%m') ORDER BY month",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT status, COUNT(*) AS cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY status ORDER BY cnt DESC",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT order_no, customer_name, total_amount, status, order_time FROM trade_db.sales_order WHERE is_deleted = 0 ORDER BY order_time DESC LIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT DATE_FORMAT(order_time, '%Y-%m') AS month, COUNT(*) AS order_count, ROUND(SUM(total_amount),2) AS total_amount, ROUND(AVG(total_amount),2) AS avg_amount FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY DATE_FORMAT(order_time, '%Y-%m') ORDER BY month",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id, p.product_name, p.spec, \n       COALESCE(SUM(oi.num), 0) AS total_sales_qty,\n       COALESCE(SUM(oi.item_amount), 0) AS total_sales_amount\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item oi ON oi.product_id = p.id AND oi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec\nORDER BY total_sales_qty DESC\nLIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id, p.product_name, p.spec, COALESCE(SUM(oi.num), 0) AS total_sales_qty, COALESCE(SUM(oi.item_amount), 0) AS total_sales_amount FROM base_db.product p LEFT JOIN trade_db.sales_order_item oi ON oi.product_id = p.id AND oi.is_deleted = 0 WHERE p.is_deleted = 0 GROUP BY p.id, p.product_name, p.spec ORDER BY total_sales_qty DESC LIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_code = 'order_status'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT status, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY status ORDER BY status",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT DATE_FORMAT(order_time, '%Y-%m') AS month, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM trade_db.sales_order WHERE is_deleted = 0 GROUP BY DATE_FORMAT(order_time, '%Y-%m') ORDER BY month",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT order_no, customer_name, total_amount, status, order_time FROM trade_db.sales_order WHERE is_deleted = 0 ORDER BY order_time DESC LIMIT 15",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id, p.product_name, p.spec, p.market_price, COALESCE(SUM(soi.num), 0) AS total_sales_qty\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON soi.product_id = p.id AND soi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec, p.market_price\nORDER BY total_sales_qty DESC\nLIMIT 100",
+    "schema": ""
+  },
+  {
+    "question": "有哪些产品？销量如何？",
+    "sql": "SELECT p.id, p.product_name, p.spec, p.market_price, COALESCE(SUM(soi.num), 0) AS total_sales_qty\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON soi.product_id = p.id AND soi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec, p.market_price\nORDER BY total_sales_qty DESC\nLIMIT 100",
+    "schema": ""
   }
 ]

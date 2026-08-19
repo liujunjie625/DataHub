@@ -1,5 +1,6 @@
 # gui.py
 import os
+import re
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import threading
@@ -42,6 +43,56 @@ class FileLogHandler(logging.Handler):
                 f.write(msg + '\n')
         except Exception:
             pass
+
+
+# ============================================================================
+# SQL formatting — display generated SQL as one major clause per line
+# ============================================================================
+
+_SQL_CLAUSE_RE = re.compile(
+    r'\b(?:'
+    r'UNION\s+ALL|UNION|'
+    r'INSERT\s+INTO|DELETE\s+FROM|UPDATE|'
+    r'LEFT\s+(?:OUTER\s+)?JOIN|RIGHT\s+(?:OUTER\s+)?JOIN|'
+    r'FULL\s+(?:OUTER\s+)?JOIN|CROSS\s+JOIN|INNER\s+JOIN|JOIN|'
+    r'SELECT|FROM|WHERE|GROUP\s+BY|HAVING|ORDER\s+BY|'
+    r'LIMIT|OFFSET|ON|SET|VALUES|WITH'
+    r')\b',
+    re.IGNORECASE)
+
+
+def format_sql(sql):
+    """Format a SQL statement for display: one major clause per line
+    (SELECT / FROM / WHERE / ...), showing the full statement.
+
+    String literals ('...', "...", `...`) are protected so keywords
+    inside them are never reformatted.
+    """
+    if not sql:
+        return ""
+    sql = sql.strip()
+
+    # 1. Hide string literals so clause keywords inside them are untouched
+    literals = []
+
+    def _hide(m):
+        literals.append(m.group(0))
+        return f"\x00{len(literals) - 1}\x00"
+
+    sql = re.sub(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|`[^`]*`", _hide, sql)
+
+    # 2. Collapse whitespace, then put each clause keyword on its own line
+    sql = re.sub(r'\s+', ' ', sql)
+    sql = _SQL_CLAUSE_RE.sub(lambda m: '\n' + m.group(0), sql)
+
+    # 3. Restore the literals
+    def _show(m):
+        return literals[int(m.group(1))]
+
+    sql = re.sub(r'\x00(\d+)\x00', _show, sql)
+
+    lines = [ln.strip() for ln in sql.split('\n') if ln.strip()]
+    return '\n'.join(lines)
 
 
 # ============================================================================
@@ -289,18 +340,56 @@ class QueryBlock(ttk.Frame):
             if sql:
                 sql_frame = tk.Frame(self.result_area, bg='#FFF8E1')
                 sql_frame.pack(fill=tk.X)
-                sql_row = tk.Frame(sql_frame, bg='#FFF8E1')
-                sql_row.pack(fill=tk.X, padx=8, pady=4)
-                sql_display = sql.replace('\n', ' ').strip()
-                if len(sql_display) > 150:
-                    sql_display = sql_display[:147] + '...'
-                tk.Label(sql_row, text=f"SQL: {sql_display}",
-                         font=('Consolas', 9), fg='#795548', bg='#FFF8E1',
-                         anchor='w').pack(side=tk.LEFT)
-                tk.Button(sql_row, text="复制", font=('Microsoft YaHei', 7),
+
+                # Format once — displayed AND copied in canonical form
+                sql_formatted = format_sql(sql)
+                n_lines = sql_formatted.count('\n') + 1
+
+                # Header row: "SQL:" title + copy button
+                sql_head = tk.Frame(sql_frame, bg='#FFF8E1')
+                sql_head.pack(fill=tk.X, padx=8, pady=(6, 0))
+                tk.Label(sql_head, text="SQL:",
+                         font=('Microsoft YaHei', 9, 'bold'),
+                         fg='#795548', bg='#FFF8E1').pack(side=tk.LEFT)
+                tk.Button(sql_head, text="复制", font=('Microsoft YaHei', 7),
                           relief='flat', bg='#FFE0B2', cursor='hand2',
-                          command=lambda: self._copy(sql)).pack(
+                          command=lambda: self._copy(sql_formatted)).pack(
                           side=tk.RIGHT)
+
+                # Full statement, one major clause per line
+                sql_box = tk.Frame(sql_frame, bg='#FFF8E1')
+                sql_box.pack(fill=tk.X, padx=8, pady=(2, 6))
+                sql_text = tk.Text(sql_box, height=min(n_lines, 20),
+                                   font=('Consolas', 9),
+                                   fg='#795548', bg='#FFF8E1',
+                                   relief='flat', wrap=tk.WORD,
+                                   padx=4, pady=2)
+                sql_text.insert('1.0', sql_formatted)
+                sql_text.config(state='disabled')
+                sql_text.pack(side=tk.LEFT, fill=tk.X, expand=True)
+                if n_lines > 20:
+                    sql_vsb = ttk.Scrollbar(sql_box, orient='vertical',
+                                            command=sql_text.yview)
+                    sql_text.configure(yscrollcommand=sql_vsb.set)
+                    sql_vsb.pack(side=tk.RIGHT, fill=tk.Y)
+
+                    # ── Mouse wheel: scroll SQL text only ──
+                    def _on_sql_mousewheel(event, _t=sql_text):
+                        _t.yview_scroll(
+                            int(-1 * (event.delta / 120)), 'units')
+                        return 'break'
+
+                    def _on_sql_enter(event):
+                        self.gui.chat_canvas.unbind_all('<MouseWheel>')
+
+                    def _on_sql_leave(event):
+                        self.gui.chat_canvas.bind_all(
+                            '<MouseWheel>', self.gui._on_mousewheel)
+
+                    for w in (sql_text, sql_vsb):
+                        w.bind('<Enter>', _on_sql_enter)
+                        w.bind('<Leave>', _on_sql_leave)
+                        w.bind('<MouseWheel>', _on_sql_mousewheel)
 
             if rows is not None and columns is not None and len(rows) > 0:
                 self._build_result_table(rows, columns, message)
@@ -521,21 +610,38 @@ class ResultCard(ttk.Frame):
                  fg='#0D47A1', bg='#E3F2FD', anchor='w', justify='left',
                  wraplength=700, padx=10, pady=6).pack(fill=tk.X)
 
-        # ---- SQL (one line, copyable) ----
+        # ---- SQL (full statement, one major clause per line, copyable) ----
         if self.sql:
+            sql_formatted = format_sql(self.sql)
+            n_lines = sql_formatted.count('\n') + 1
+
             sql_frame = tk.Frame(self, bg='#FFF8E1')
             sql_frame.pack(fill=tk.X, padx=4)
-            sql_row = tk.Frame(sql_frame, bg='#FFF8E1')
-            sql_row.pack(fill=tk.X, padx=8, pady=4)
-            sql_text = self.sql.replace('\n', ' ').strip()
-            if len(sql_text) > 120:
-                sql_text = sql_text[:117] + '...'
-            tk.Label(sql_row, text=f"SQL: {sql_text}",
-                     font=('Consolas', 9), fg='#795548', bg='#FFF8E1',
-                     anchor='w').pack(side=tk.LEFT)
-            tk.Button(sql_row, text="复制", font=('Microsoft YaHei', 7),
+
+            sql_head = tk.Frame(sql_frame, bg='#FFF8E1')
+            sql_head.pack(fill=tk.X, padx=8, pady=(6, 0))
+            tk.Label(sql_head, text="SQL:",
+                     font=('Microsoft YaHei', 9, 'bold'),
+                     fg='#795548', bg='#FFF8E1').pack(side=tk.LEFT)
+            tk.Button(sql_head, text="复制", font=('Microsoft YaHei', 7),
                       relief='flat', bg='#FFE0B2', cursor='hand2',
-                      command=lambda: self._copy(self.sql)).pack(side=tk.RIGHT)
+                      command=lambda: self._copy(sql_formatted)).pack(side=tk.RIGHT)
+
+            sql_box = tk.Frame(sql_frame, bg='#FFF8E1')
+            sql_box.pack(fill=tk.X, padx=8, pady=(2, 6))
+            sql_text = tk.Text(sql_box, height=min(n_lines, 20),
+                               font=('Consolas', 9),
+                               fg='#795548', bg='#FFF8E1',
+                               relief='flat', wrap=tk.WORD,
+                               padx=4, pady=2)
+            sql_text.insert('1.0', sql_formatted)
+            sql_text.config(state='disabled')
+            sql_text.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            if n_lines > 20:
+                sql_vsb = ttk.Scrollbar(sql_box, orient='vertical',
+                                        command=sql_text.yview)
+                sql_text.configure(yscrollcommand=sql_vsb.set)
+                sql_vsb.pack(side=tk.RIGHT, fill=tk.Y)
 
         # ---- Result content ----
         if self.rows is not None and self.columns is not None and len(self.rows) > 0:
