@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-10-11T20:02:52.761505",
+  "question": "查看所有表",
+  "sql": null,
+  "schema_snapshot": "",
+  "result_summary": "# 数据库表结构总览\n\n当前系统共 **6 个数据库**，全部连接正常。以下是各库的表清单：\n\n## 📦 base_db（基础数据）\n| 表名 | 说明 |\n|------|------|\n| customer | 客户 |\n| customer_bank | 客户银行账户 |\n| customer_contact | 客户联系人 |\n| customer_credit_log | 客户信用记录 |\n| dict_data / dict_type | 数据字典 |\n| product | 产品 |\n| product_brand | 产品品牌 |\n| product_category | 产品分类 |\n| product_price_policy | 产品价格策略 |\n| product_unit | 产品单位 |\n| supplier | 供应商 |\n| supplier_bank | 供应商银行账户 |\n| supplier_contact | 供应商联系人 |\n| warehouse | 仓库 |\n\n## 👥 crm_db（客户关系）\n| 表名 | 说明 |\n|------|------|\n| customer_follow_log | 客户跟进记录 |\n| customer_follow_plan | 客户跟进计划 |\n| customer_visit_record | 客户拜访记录 |\n\n## 💰 finance_db（财务）\n| 表名 | 说明 |\n|------|------|\n| commission_calc_log / commission_rule | 佣金计算/规则 |\n| invoice | 发票 |\n| pay_payment / pay_payment_allocation | 付款/付款分配 |\n| payable_account | 应付账款 |\n| purchase_order / purchase_order_item | 采购订单/明细 |\n| receivable_account | 应收账款 |\n| receive_payment / receive_payment_allocation | 收款/收款分配 |\n\n## 📊 inventory_db（库存）\n| 表名 | 说明 |\n|------|------|\n| inventory / inventory_log | 库存/库存流水 |\n| purchase_receipt / purchase_receipt_item | 采购入库/明细 |\n| stock_check / stock_check_item | 库存盘点/明细 |\n| warehouse_transfer / warehouse_transfer_item | 仓库调拨/明细 |\n\n## ⚙️ sys_db（系统管理）\n| 表名 | 说明 |\n|------|------|\n| employee | 员工 |\n| operation_log | 操作日志 |\n| sys_department | 部门 |\n| sys_menu | 菜单 |\n| sys_role | 角色 |\n| sys_user / sys_user_role | 用户/用户角色 |\n\n## 🛒 trade_db（交易）\n| 表名 | 说明 |\n|------|------|\n| logistics_company | 物流公司 |\n| sales_delivery / sales_delivery_item | 销售发货/明细 |\n| sales_order / sales_order_item | 销售订单/明细 |\n| sales_return / sales_return_item | 销售退货/明细 |\n\n---\n\n**统计：** 6 个库，共 **48 张表**。跨库查询时请使用 `数据库名.表名` 的完整限定名（如 `trade_db.sales_order`）。\n\n**后续可以帮你：**\n1. 查看某张表的**详细字段结构**（如 `trade_db.sales_order` 有哪些列）？\n2. 分析**销售订单**数据（如各客户消费排名、订单趋势）？\n3. 查看**库存**现状或**应收账款**情况？",
+  "success": true,
+  "error": null,
+  "iterations": 2,
+  "feedback": null
+}

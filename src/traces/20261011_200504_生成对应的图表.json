@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-10-11T20:05:04.135176",
+  "question": "生成对应的图表",
+  "sql": "SELECT c.id, c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM base_db.customer c\nJOIN trade_db.sales_order so ON so.customer_id = c.id\nWHERE so.is_deleted = 0 AND c.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10",
+  "schema_snapshot": "",
+  "result_summary": "图表已生成 ✅\n\n## 📊 图表说明\n\n**图表类型：** 柱状图（Bar Chart）\n**标题：** 消费最高的 Top 10 客户\n**图片路径：** `D:\\Test to SQL\\T2S\\charts\\chart_bar_1791720301.png`\n\n**使用的 SQL：**\n```sql\nSELECT c.id, c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM base_db.customer c\nJOIN trade_db.sales_order so ON so.customer_id = c.id\nWHERE so.is_deleted = 0 AND c.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10\n```\n\n## 📈 关键发现\n\n| 排名 | 客户名称 | 消费金额（元） | 订单数 |\n|------|---------|--------------|--------|\n| 1 | 西安实业有限公司 | 187,920.25 | 6 |\n| 2 | 上海精密制造有限公司 | 175,592.30 | 5 |\n| 3 | 杭州实业有限公司 | 151,527.10 | 6 |\n| 4 | 佛山自动化设备有限公司 | 135,595.79 | 4 |\n| 5 | 长沙五金制品有限公司 | 127,968.18 | 4 |\n| 6 | 武汉新材料科技有限公司 | 118,472.56 | 5 |\n| 7 | 天津五金制品有限公司 | 118,418.24 | 5 |\n| 8 | 西安实业有限公司 | 116,444.79 | 3 |\n| 9 | 北京机电设备有限公司 | 112,897.74 | 5 |\n| 10 | 无锡电子科技有限公司 | 110,987.48 | 4 |\n\n**核心洞察：**\n1. **头部集中度较高** — Top 1（西安实业）消费额约为 Top 10 的 1.7 倍，客户价值分层明显。\n2. **金额与订单数不完全正相关** — 排名第 8 的西安实业仅 3 单却达 11.6 万，说明其**单均金额高**（约 3.9 万/单），属于高价值大单客户。\n3. **⚠️ 数据质量提示** — 存在**同名客户**：\"西安实业有限公司\" 出现两次（id=39 和 id=5），可能是不同分公司或数据重复，建议核查。\n\n## 🔍 建议的后续分析\n1. **单均消费分析** — 计算各客户的平均订单金额，识别\"大单客户\"与\"高频客户\"。\n2. **同名客户核查** — 排查 id=39 与 id=5 是否为重复录入或关联企业。\n3. **消费趋势分析** — 查看 Top 客户的月度消费走势，判断是否稳定。\n\n需要我进一步生成**单均消费对比图**或**同名客户明细**吗？",
+  "success": true,
+  "error": null,
+  "iterations": 3,
+  "feedback": null
+}

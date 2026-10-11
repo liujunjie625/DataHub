@@ -1908,5 +1908,55 @@
     "question": "有哪些产品？销量如何？",
     "sql": "SELECT p.id, p.product_name, p.spec, p.market_price, COALESCE(SUM(soi.num), 0) AS total_sales_qty\nFROM base_db.product p\nLEFT JOIN trade_db.sales_order_item soi ON soi.product_id = p.id AND soi.is_deleted = 0\nWHERE p.is_deleted = 0\nGROUP BY p.id, p.product_name, p.spec, p.market_price\nORDER BY total_sales_qty DESC\nLIMIT 100",
     "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT label, value FROM base_db.dict_data WHERE dict_type_id IN (SELECT id FROM base_db.dict_type WHERE type_code='order_status')",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT MAX(order_time) AS max_time, MIN(order_time) AS min_time, COUNT(*) AS total FROM trade_db.sales_order WHERE is_deleted=0",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT status, COUNT(*) AS cnt FROM trade_db.sales_order WHERE is_deleted=0 GROUP BY status ORDER BY status",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT order_no, customer_name, total_amount, status, settle_type, order_time FROM trade_db.sales_order WHERE is_deleted=0 AND order_time >= '2025-07-01' ORDER BY order_time DESC",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT d.label, d.value FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id=t.id WHERE t.type_code='pay_type'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何？",
+    "sql": "SELECT DATE_FORMAT(order_time,'%Y-%m') AS month, COUNT(*) AS order_cnt, SUM(total_amount) AS total_amt, AVG(total_amount) AS avg_amt FROM trade_db.sales_order WHERE is_deleted=0 AND order_time >= '2025-05-01' GROUP BY DATE_FORMAT(order_time,'%Y-%m') ORDER BY month",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.id, c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM base_db.customer c\nJOIN trade_db.sales_order so ON so.customer_id = c.id\nWHERE so.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "消费最高的客户是谁？",
+    "sql": "SELECT c.id, c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM base_db.customer c\nJOIN trade_db.sales_order so ON so.customer_id = c.id\nWHERE so.is_deleted = 0 AND c.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "生成对应的图表",
+    "sql": "SELECT c.id, c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM base_db.customer c\nJOIN trade_db.sales_order so ON so.customer_id = c.id\nWHERE so.is_deleted = 0 AND c.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "转成word报告",
+    "sql": "SELECT c.id, c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM base_db.customer c\nJOIN trade_db.sales_order so ON so.customer_id = c.id\nWHERE so.is_deleted = 0 AND c.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10",
+    "schema": ""
   }
 ]

@@ -1929,7 +1929,15 @@ class Text2SQLGUI:
 # Entry
 # ==================================================================
 
-if __name__ == "__main__":
+def gui():
+    """启动图形界面。
+
+    供根目录入口 ``run.py`` 以及 ``python -m src.gui`` 调用。
+    """
     root = tk.Tk()
     app = Text2SQLGUI(root)
     root.mainloop()
+
+
+if __name__ == "__main__":
+    gui()
