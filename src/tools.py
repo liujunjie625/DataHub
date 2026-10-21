@@ -3,6 +3,8 @@ import json
 import logging
 from src.analyzer import analyze_data as _analyze_data_fn, generate_chart as _generate_chart_fn
 from src.knowledge_base import get_knowledge_base
+from src.knowledge_entries import get_knowledge_store
+from src.query_results import build_preview, get_result_store
 
 logger = logging.getLogger(__name__)
 
@@ -426,6 +428,58 @@ TOOL_DEFINITIONS = [
             },
         },
     },
+
+    # --- 探索型工具（先列表，再按需内省）---
+    {
+        "type": "function",
+        "function": {
+            "name": "list_tables",
+            "description": (
+                "List all available tables (names only). Use this FIRST to see what exists, "
+                "then call introspect_schema only for the tables you actually need."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "introspect_schema",
+            "description": (
+                "Inspect ONE table: columns, types, nullability and primary key. "
+                "Prefer this over dumping the whole schema."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "table": {
+                        "type": "string",
+                        "description": "Table name, e.g. 'orders' or 'sales_db.orders'.",
+                    },
+                },
+                "required": ["table"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_result_page",
+            "description": (
+                "Read more rows from a previous execute_sql result. execute_sql returns "
+                "a small preview plus a result_id; use this tool to page through the full data."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "result_id": {"type": "string", "description": "The result_id from execute_sql."},
+                    "offset": {"type": "integer", "description": "Start row, 0-based. Default 0."},
+                    "limit": {"type": "integer", "description": "Rows to return (1-1000). Default 100."},
+                },
+                "required": ["result_id"],
+            },
+        },
+    },
 ]
 
 # ====================================================================
@@ -723,14 +777,40 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
 
     def _execute_sql(sql: str) -> dict:
         result = db.execute_sql(sql)
-        if result.get("success") and "rows" in result and result["rows"]:
-            # No truncation — return all rows.  The LLM sees everything.
-            if len(result["rows"]) > 2000:
-                result["truncated"] = True
-                result["truncated_message"] = (
-                    f"Result has {len(result['rows'])} rows — consider adding LIMIT."
-                )
-        return result
+        if not result.get("success"):
+            return result
+
+        rows = result.get("rows") or []
+        columns = result.get("columns") or []
+        if not rows:
+            return {
+                "success": True,
+                "row_count": 0,
+                "columns": columns,
+                "preview": [],
+                "message": result.get("message", "查询成功，但没有返回数据。"),
+                "auto_limit_applied": result.get("auto_limit_applied", False),
+            }
+
+        # 完整结果落盘，模型只看小预览（学 SQLsaber 的结果治理）
+        descriptor = get_result_store().save(
+            rows, columns, result.get("applied_sql", sql)
+        )
+        preview = build_preview(rows, columns)
+
+        return {
+            "success": True,
+            "row_count": descriptor.row_count,
+            "columns": columns,
+            "preview": preview["preview"],
+            "truncated": descriptor.row_count > len(preview["preview"]),
+            "result_id": descriptor.result_id,
+            "auto_limit_applied": result.get("auto_limit_applied", False),
+            "hint": (
+                "完整结果已落盘，你只看到预览。需要更多行时调用 "
+                "read_result_page(result_id, offset, limit)。"
+            ),
+        }
 
     # --- NEW: Result Verification ---
     def _verify_results(sql: str, columns: str = "[]", row_count: int = 0) -> dict:
@@ -920,22 +1000,71 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         }
 
     def _search_knowledge_base(query: str) -> dict:
-        kb = get_knowledge_base()
-        if not kb.is_ready:
-            return {
-                "results": [],
-                "message": "Knowledge base is empty or embedding model not available. "
-                           "Add .txt/.md files to the 'knowledge/' directory.",
-            }
-        results = kb.search(query, top_k=5)
-        formatted = kb.search_formatted(query, top_k=5)
+        db_name = getattr(db, "db_name", None) or getattr(db, "database", None)
+
+        entries = []
+        try:
+            entries = get_knowledge_store().search(
+                query, database_name=db_name, limit=5
+            )
+        except Exception as exc:  # noqa: BLE001 - 知识库失败不应影响查询
+            logger.warning("结构化知识库检索失败：%s", exc)
+
+        doc_context = ""
+        try:
+            kb = get_knowledge_base()
+            if kb.is_ready:
+                doc_context = kb.search_formatted(query, top_k=3)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("文档知识库检索失败：%s", exc)
+
+        parts = [entry.to_text() for entry in entries]
+        if doc_context:
+            parts.append(doc_context)
+
         return {
-            "results": results,
-            "formatted_context": formatted,
-            "total_docs": len(kb.documents),
-            "total_chunks": len(kb.chunks),
-            "message": f"Found {len(results)} relevant knowledge chunks from {len(kb.documents)} documents.",
+            "entries": [entry.to_dict() for entry in entries],
+            "count": len(entries),
+            "formatted_context": "\n\n".join(parts),
+            "message": (
+                f"找到 {len(entries)} 条结构化知识"
+                + ("，另有相关文档片段。" if doc_context else "。")
+            ),
         }
+
+    # --- 探索型工具 ---
+    def _list_tables() -> dict:
+        tables = db.get_table_names()
+        return {"tables": tables, "count": len(tables)}
+
+    def _introspect_schema(table: str) -> dict:
+        try:
+            columns = db.get_columns(table)
+        except Exception as exc:  # noqa: BLE001
+            return {"error": f"无法读取表 {table} 的结构：{exc}"}
+        if not columns:
+            return {"error": f"表 {table} 不存在或没有字段。", "table": table}
+        return {
+            "table": table,
+            "columns": [
+                {
+                    "name": col.get("name"),
+                    "type": str(col.get("type", "")),
+                    "nullable": col.get("nullable", True),
+                    "default": col.get("default"),
+                    "primary_key": bool(col.get("primary_key")),
+                }
+                for col in columns
+            ],
+        }
+
+    def _read_result_page(
+        result_id: str, offset: int = 0, limit: int = 100
+    ) -> dict:
+        try:
+            return get_result_store().load_page(result_id, offset, limit)
+        except Exception as exc:  # noqa: BLE001
+            return {"error": str(exc)}
 
     def _ask_user_clarification(clarification_question: str, options: str) -> dict:
         return {
@@ -944,6 +1073,8 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
 
     return {
         "list_databases": _list_databases,
+        "list_tables": _list_tables,
+        "introspect_schema": _introspect_schema,
         "search_relevant_schema": _search_relevant_schema,
         "get_full_schema": _get_full_schema,
         "link_values": _link_values,
@@ -953,10 +1084,81 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         "retrieve_examples": _retrieve_examples,
         "validate_and_test_sql": _validate_and_test_sql,
         "execute_sql": _execute_sql,
+        "read_result_page": _read_result_page,
         "verify_results": _verify_results,
         "add_example_to_memory": _add_example_to_memory,
         "discover_table_relations": _discover_table_relations,
         "build_wide_table": _build_wide_table,
         "analyze_data": _analyze_data,
         "generate_chart": _generate_chart,
+        "translate_columns": _translate_columns,
+        "search_knowledge_base": _search_knowledge_base,
     }
+
+
+# ====================================================================
+# 按意图装配工具集（学 SQLsaber 的"窄腰"：每次只发 4~6 个）
+# ====================================================================
+TOOLSETS = {
+    "schema": [
+        "list_databases",
+        "list_tables",
+        "introspect_schema",
+        "ask_user_clarification",
+    ],
+    "listing": [
+        "list_tables",
+        "introspect_schema",
+        "search_relevant_schema",
+        "execute_sql",
+        "read_result_page",
+        "ask_user_clarification",
+    ],
+    "analytics": [
+        "list_tables",
+        "introspect_schema",
+        "execute_sql",
+        "read_result_page",
+        "analyze_data",
+        "ask_user_clarification",
+    ],
+    "chart": [
+        "list_tables",
+        "introspect_schema",
+        "execute_sql",
+        "analyze_data",
+        "generate_chart",
+        "ask_user_clarification",
+    ],
+    "wide": [
+        "list_tables",
+        "introspect_schema",
+        "discover_table_relations",
+        "build_wide_table",
+        "execute_sql",
+        "read_result_page",
+    ],
+    "knowledge": [
+        "search_knowledge_base",
+        "list_tables",
+        "introspect_schema",
+        "execute_sql",
+        "ask_user_clarification",
+    ],
+    "default": [
+        "list_tables",
+        "introspect_schema",
+        "search_relevant_schema",
+        "execute_sql",
+        "search_knowledge_base",
+        "ask_user_clarification",
+    ],
+}
+
+_TOOL_BY_NAME = {t["function"]["name"]: t for t in TOOL_DEFINITIONS}
+
+
+def get_tool_definitions(intent: str) -> list:
+    """按意图返回工具定义（不含未实现的工具）。"""
+    names = TOOLSETS.get(intent) or TOOLSETS["default"]
+    return [_TOOL_BY_NAME[name] for name in names if name in _TOOL_BY_NAME]

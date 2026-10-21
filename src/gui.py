@@ -7,12 +7,14 @@ import threading
 import logging
 import csv
 import json
+import time
 from src.database import Database, MultiDatabase
 from src.llm_api import LLMAPI
 from src.dynamic_fewshot import DynamicFewShot
 from src.schema_linker import SchemaLinker
 from src.clarifier import Clarifier
-from src.agent import Agent
+from src.agent_factory import create_agent
+from src.threads import get_thread_store
 from src.config import LLM_PROVIDER
 
 
@@ -826,6 +828,8 @@ class Text2SQLGUI:
         self.query_blocks = []   # QueryBlock instances for current session
         self.active_block = None  # the block currently receiving thinking steps
         self.agent_instance = None  # shared Agent for multi-turn conversation
+        self._pending_history = []  # 切换模型时暂存对话历史，重建 Agent 后搬回去
+        self._resume_thread_id = None  # 从"会话"列表里打开的历史线程
 
         # Settings
         self.history_file = os.path.join(os.path.dirname(__file__), "query_history.json")
@@ -865,12 +869,13 @@ class Text2SQLGUI:
 
         self.model_var = tk.StringVar(value=self.current_model)
         model_menu = ttk.Combobox(ctrl, textvariable=self.model_var,
-                                  values=['ollama', 'deepseek'],
+                                  values=['custom', 'ollama'],
                                   state='readonly', width=10)
         model_menu.pack(side=tk.LEFT, padx=3)
         model_menu.bind('<<ComboboxSelected>>', self._switch_model)
 
         ttk.Button(ctrl, text="清空对话", command=self._clear_chat).pack(side=tk.LEFT, padx=3)
+        ttk.Button(ctrl, text="会话", command=self._show_threads_dialog).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="重连数据库", command=self._reset_db).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="导出CSV", command=self._export_csv).pack(side=tk.LEFT, padx=3)
 
@@ -1107,7 +1112,10 @@ class Text2SQLGUI:
 
     def _update_status(self):
         model = self.model_var.get()
-        base = "本地 Ollama" if model == 'ollama' else "DeepSeek 云端"
+        base = {
+            'custom': "自定义兼容接口",
+            'ollama': "本地 Ollama",
+        }.get(model, model)
         # Database info
         if self.db is None:
             db_info = " | ⚠️ 未连接数据库"
@@ -1134,10 +1142,21 @@ class Text2SQLGUI:
         model = self.model_var.get()
         global LLM_PROVIDER
         LLM_PROVIDER = model
+        # 同时写入环境变量，LLMAPI 创建时会读它
+        os.environ["LLM_PROVIDER"] = model
         self.llm = LLMAPI()
         self.clarifier = Clarifier(self.llm)
+        # 已存在的 Agent 内部持有旧的 LLM 实例，必须重建才能真正换模型；
+        # 重建时把对话历史搬过去，避免多轮上下文丢失。
+        if self.agent_instance is not None:
+            self._resume_thread_id = (
+                getattr(self.agent_instance, "thread_id", None)
+                or self._resume_thread_id
+            )
+            self._pending_history = list(self.agent_instance.conversation_history)
+            self.agent_instance = None
         self._update_status()
-        logging.info("已切换到 %s", model)
+        logging.info("已切换到 %s（模型 %s）", model, self.llm.model)
 
     def _fill_input(self, text):
         self.input_text.delete('1.0', tk.END)
@@ -1208,8 +1227,63 @@ class Text2SQLGUI:
             block.destroy()
         self.query_blocks.clear()
         self.active_block = None
+        self.agent_instance = None
+        self._pending_history = []
+        self._resume_thread_id = None
         self._add_welcome()
         logging.info("对话已清空")
+
+    def _show_threads_dialog(self):
+        """列出历史会话；双击后，下一次提问会接着该会话继续。"""
+        try:
+            threads = get_thread_store().list(30)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("历史会话", f"读取会话失败：{exc}")
+            return
+
+        win = tk.Toplevel(self.root)
+        win.title("历史会话")
+        win.geometry("620x380")
+        tk.Label(
+            win,
+            text="双击一个会话：下一次提问会接着它的完整历史继续",
+            font=('Microsoft YaHei', 10),
+            fg='#37474F',
+        ).pack(anchor='w', padx=10, pady=8)
+
+        frame = ttk.Frame(win)
+        frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
+        lb = tk.Listbox(frame, font=('Microsoft YaHei', 10))
+        sb = ttk.Scrollbar(frame, orient='vertical', command=lb.yview)
+        lb.config(yscrollcommand=sb.set)
+        lb.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        sb.pack(side=tk.RIGHT, fill=tk.Y)
+
+        self._thread_choices = threads
+        for thread in threads:
+            stamp = time.strftime('%m-%d %H:%M', time.localtime(thread.last_activity_at))
+            lb.insert(tk.END, f"{stamp}  {thread.title or '未命名'}   ({thread.id})")
+
+        if not threads:
+            lb.insert(tk.END, "（还没有历史会话）")
+
+        def _open(event=None):
+            selection = lb.curselection()
+            if not selection or not threads:
+                return
+            thread = threads[selection[0]]
+            self._resume_thread_id = thread.id
+            self.agent_instance = None
+            self._pending_history = []
+            logging.info("准备恢复会话 %s：%s", thread.id, thread.title)
+            win.destroy()
+            messagebox.showinfo(
+                "历史会话",
+                f"已选择：{thread.title or thread.id}\n下一次提问会接着这个会话继续。",
+            )
+
+        lb.bind('<Double-Button-1>', _open)
+        ttk.Button(win, text="打开", command=_open).pack(pady=8)
 
     def _reset_db(self):
         if not messagebox.askyesno("确认", "重新连接 MySQL 数据库？"):
@@ -1575,9 +1649,19 @@ class Text2SQLGUI:
 
                 # Reuse or create Agent instance
                 if self.agent_instance is None:
-                    self.agent_instance = Agent(
+                    database_name = getattr(self.db, "db_name", None)
+                    self.agent_instance = create_agent(
                         self.db, self.llm, self.linker, self.fewshot, self.clarifier,
-                        thinking_callback=self.add_thinking_step)
+                        thinking_callback=self.add_thinking_step,
+                        thread_id=self._resume_thread_id,
+                        database_name=database_name,
+                    )
+                    self._resume_thread_id = getattr(
+                        self.agent_instance, "thread_id", None
+                    )
+                    if self._pending_history:
+                        self.agent_instance.conversation_history = self._pending_history
+                        self._pending_history = []
                 agent = self.agent_instance
 
                 def _gui_clarify(prompt, options):

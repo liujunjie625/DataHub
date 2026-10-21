@@ -27,7 +27,8 @@ from src.llm_api import LLMAPI
 from src.dynamic_fewshot import DynamicFewShot
 from src.schema_linker import SchemaLinker
 from src.clarifier import Clarifier
-from src.agent import Agent
+from src.agent_factory import create_agent
+from src.threads import get_thread_store
 
 # 配置日志
 logging.basicConfig(
@@ -332,7 +333,8 @@ def _get_or_connect_db() -> MultiDatabase | None:
 def run_agent_query(question: str, db=None, llm=None, linker=None,
                     fewshot=None, clarifier=None, show_thinking=True,
                     conversation_context: list | None = None,
-                    agent_instance: "Agent | None" = None) -> dict:
+                    agent_instance=None,
+                    thread_id: str | None = None) -> dict:
     """运行一次 Agent 查询，返回结果 dict。
 
     Args:
@@ -350,7 +352,12 @@ def run_agent_query(question: str, db=None, llm=None, linker=None,
     if agent_instance is not None:
         agent = agent_instance
     else:
-        agent = Agent(db, llm, linker, fewshot, clarifier, thinking_callback=thinking_cb)
+        agent = create_agent(
+            db, llm, linker, fewshot, clarifier,
+            thinking_callback=thinking_cb,
+            thread_id=thread_id,
+            database_name=getattr(db, "db_name", None),
+        )
     global _last_step_time
     _last_step_time = time.time()
     return agent.run(question, clarification_callback=_cli_clarification_callback,
@@ -542,7 +549,8 @@ def build_parser() -> argparse.ArgumentParser:
               python -m src.main --topic 学生                   # 宽表模式
               python -m src.main --topic 客户 --depth 3         # 深层次宽表
               python -m src.main --gui                          # 启动图形界面
-              python -m src.main --model ollama                 # 使用本地模型
+              python -m src.main --model custom                 # 自定义兼容接口（默认）
+              python -m src.main --model ollama                 # 本地 Ollama
         """),
     )
 
@@ -564,8 +572,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--model", "-m", type=str, default=None,
-        choices=["deepseek", "ollama"],
-        help="选择 LLM 模型 (deepseek / ollama)",
+        choices=["custom", "ollama"],
+        help="选择 LLM 服务商 (custom=自定义兼容接口 / ollama=本地)",
+    )
+    parser.add_argument(
+        "--thread", type=str, default=None,
+        help="恢复指定会话 id（用 --list-threads 查看已有会话）",
+    )
+    parser.add_argument(
+        "--list-threads", action="store_true",
+        help="列出历史会话后退出",
     )
     parser.add_argument(
         "--quiet", "-q", action="store_true",
@@ -594,6 +610,16 @@ def main():
         import src.config as cfg
         cfg.LLM_PROVIDER = args.model
         os.environ["LLM_PROVIDER"] = args.model
+
+    # 列出历史会话
+    if args.list_threads:
+        threads = get_thread_store().list(50)
+        if not threads:
+            print("还没有历史会话。")
+        for t in threads:
+            stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(t.last_activity_at))
+            print(f"{t.id}  {stamp}  {t.title or '未命名'}")
+        return
 
     # GUI 模式
     if args.gui:
@@ -635,7 +661,9 @@ def main():
             print(_c("✗ 无法连接数据库，退出", TermColor.RED))
             return
         question = " ".join(args.question)
-        result = run_agent_query(question, db=db, show_thinking=not args.quiet)
+        result = run_agent_query(
+            question, db=db, show_thinking=not args.quiet, thread_id=args.thread
+        )
         print_result(result)
         return
 
@@ -650,8 +678,12 @@ def main():
     clarifier = Clarifier(llm)
 
     # Create shared Agent instance for multi-turn conversation
-    agent = Agent(db, llm, linker, fewshot, clarifier,
-                  thinking_callback=_cli_thinking_callback)
+    agent = create_agent(
+        db, llm, linker, fewshot, clarifier,
+        thinking_callback=_cli_thinking_callback,
+        thread_id=args.thread,
+        database_name=getattr(db, "db_name", None),
+    )
 
     print()
     print(_c("╔" + "═" * 58 + "╗", TermColor.BOLD))

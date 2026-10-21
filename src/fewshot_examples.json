@@ -1958,5 +1958,65 @@
     "question": "转成word报告",
     "sql": "SELECT c.id, c.customer_name, SUM(so.total_amount) AS total_spending, COUNT(so.id) AS order_count\nFROM base_db.customer c\nJOIN trade_db.sales_order so ON so.customer_id = c.id\nWHERE so.is_deleted = 0 AND c.is_deleted = 0\nGROUP BY c.id, c.customer_name\nORDER BY total_spending DESC\nLIMIT 10",
     "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT status, COUNT(*) AS cnt, MIN(order_time) AS min_time, MAX(order_time) AS max_time, SUM(total_amount) AS total_amount FROM trade_db.sales_order GROUP BY status ORDER BY cnt DESC",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT d.value, d.label FROM base_db.dict_data d JOIN base_db.dict_type t ON d.dict_type_id = t.id WHERE t.type_name = '订单状态' AND d.is_deleted = 0 ORDER BY d.value",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT DISTINCT status FROM trade_db.sales_order ORDER BY status",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT id, type_name, type_code FROM base_db.dict_type WHERE type_name LIKE '%订单%' OR type_name LIKE '%状态%' OR type_code LIKE '%status%' OR type_code LIKE '%order%'",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT DATE_FORMAT(order_time,'%Y-%m') AS ym, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount, ROUND(AVG(total_amount),2) AS avg_amount FROM trade_db.sales_order GROUP BY ym ORDER BY ym",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT id, value, label, sort FROM base_db.dict_data WHERE dict_type_id = 7 AND is_deleted = 0 ORDER BY sort, id",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT s.status, COUNT(*) AS order_cnt, ROUND(SUM(s.total_amount),2) AS amount FROM trade_db.sales_order s WHERE s.order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY) GROUP BY s.status ORDER BY s.status",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount, ROUND(AVG(total_amount),2) AS avg_amount, ROUND(MAX(total_amount),2) AS max_amount, SUM(CASE WHEN status=3 THEN 1 ELSE 0 END) AS completed_cnt, ROUND(SUM(CASE WHEN status=3 THEN total_amount ELSE 0 END),2) AS completed_amount, ROUND(100*SUM(CASE WHEN status=3 THEN 1 ELSE 0 END)/COUNT(*),1) AS completed_rate_pct FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY)",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT DATE(order_time) AS order_date, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY) GROUP BY DATE(order_time) ORDER BY order_date",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT customer_name, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY) GROUP BY customer_id, customer_name ORDER BY total_amount DESC LIMIT 10",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT CASE status WHEN 1 THEN '待审核' WHEN 2 THEN '已审核' WHEN 3 THEN '已完成' WHEN 4 THEN '已取消' ELSE CONCAT('状态',status) END AS status_label, status, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY) GROUP BY status ORDER BY order_cnt DESC",
+    "schema": ""
+  },
+  {
+    "question": "最近订单情况如何，生成结果报表",
+    "sql": "SELECT '最近30天' AS period, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY) UNION ALL SELECT '前30天' AS period, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 60 DAY) AND order_time < DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY)",
+    "schema": ""
   }
 ]

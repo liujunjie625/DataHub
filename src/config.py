@@ -11,6 +11,7 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
 os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "0")
 os.environ.setdefault("REQUESTS_CA_BUNDLE", "")
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 # Force offline mode to bypass DNS - set to "1" when model is cached
 os.environ.setdefault("TRANSFORMERS_OFFLINE", os.getenv("TRANSFORMERS_OFFLINE", "0"))
@@ -177,17 +178,52 @@ def get_database_configs():
 # Resolved list of database configs used by the rest of the application
 DATABASES = get_database_configs()
 
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "deepseek")
+# 当前使用的模型服务商：custom(任意 OpenAI 兼容接口) / ollama(本地)
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "custom")
 
-DEEPSEEK_API_KEY = os.getenv(
-    "DEEPSEEK_API_KEY",
-    "sk-cfcee115a8cc4b87aecccf5a09193fdd"
+# ============================================================
+# 通用 OpenAI 兼容接口 —— 换模型只改下面三项
+# 任何兼容 OpenAI /chat/completions 协议的服务都能接：
+#   通义千问、Kimi、DeepSeek、OpenAI、vLLM、Ollama(OpenAI 端点)…
+# ============================================================
+LLM_API_KEY = os.getenv("LLM_API_KEY", "sk-156391756a144886915124e649462cc6")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com")
+LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
+
+# ============================================================
+# Agent / SQL 执行策略
+# ============================================================
+# Agent 后端：pydantic（默认，pydantic-ai）/ legacy（旧的自研 ReAct 循环）
+AGENT_BACKEND = os.getenv("AGENT_BACKEND", "pydantic").strip().lower()
+
+# 是否允许写操作（默认关闭；开启后 UPDATE/DELETE 仍强制要求 WHERE）
+ALLOW_DANGEROUS_SQL = os.getenv(
+    "ALLOW_DANGEROUS_SQL", "0"
+).lower() in ("1", "true", "yes", "on")
+
+# 单次查询最多返回多少行
+MAX_RESULT_ROWS = int(os.getenv("MAX_RESULT_ROWS", "1000"))
+
+# 单条 SQL 的执行超时（秒）
+QUERY_TIMEOUT_SEC = int(os.getenv("QUERY_TIMEOUT_SEC", "30"))
+
+# 完整查询结果的落盘目录与保留天数
+RESULT_DIR = os.getenv(
+    "RESULT_DIR", os.path.join(os.path.dirname(__file__), "results")
 )
-DEEPSEEK_BASE_URL = os.getenv(
-    "DEEPSEEK_BASE_URL",
-    "https://api.deepseek.com/v1"
+RESULT_RETENTION_DAYS = int(os.getenv("RESULT_RETENTION_DAYS", "7"))
+
+# 会话线程 / 结构化知识库的 SQLite 文件
+THREADS_DB_PATH = os.getenv(
+    "THREADS_DB_PATH", os.path.join(os.path.dirname(__file__), "threads.db")
 )
-DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+KNOWLEDGE_DB_PATH = os.getenv(
+    "KNOWLEDGE_DB_PATH", os.path.join(os.path.dirname(__file__), "knowledge.db")
+)
+
+# 回传给模型的预览大小
+MODEL_PREVIEW_BYTES = int(os.getenv("MODEL_PREVIEW_BYTES", str(12 * 1024)))
+MODEL_PREVIEW_ROWS = int(os.getenv("MODEL_PREVIEW_ROWS", "20"))
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "codellama:7b")

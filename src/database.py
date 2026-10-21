@@ -6,6 +6,9 @@ from urllib.parse import quote_plus
 from sqlalchemy import create_engine, inspect, MetaData, text, func
 from sqlalchemy.exc import SQLAlchemyError
 
+from src import sql_guard
+from src.config import ALLOW_DANGEROUS_SQL, MAX_RESULT_ROWS, QUERY_TIMEOUT_SEC
+
 logger = logging.getLogger(__name__)
 
 
@@ -24,6 +27,8 @@ class Database:
         self.user = user
         self.password = password
         self.database = database          # actual MySQL db name
+        self.allow_dangerous = ALLOW_DANGEROUS_SQL
+        self.max_rows = MAX_RESULT_ROWS
         self.engine = self._create_engine()
         self.metadata = MetaData()
         self.connected = False
@@ -45,7 +50,11 @@ class Database:
         )
         return create_engine(
             url,
-            connect_args={"connect_timeout": 5},
+            connect_args={
+                "connect_timeout": 5,
+                "read_timeout": QUERY_TIMEOUT_SEC,
+                "write_timeout": QUERY_TIMEOUT_SEC,
+            },
             pool_pre_ping=True,
         )
 
@@ -193,33 +202,29 @@ class Database:
     SAFE_DML = ['INSERT', 'UPDATE']  # allowed with warning
 
     def check_sql_safety(self, sql):
-        """Check if SQL contains dangerous operations.
-        Returns (is_safe, warning_message)."""
-        sql_upper = sql.strip().upper()
-
-        for kw in self.DANGEROUS_KEYWORDS:
-            # Match as whole word at start or after whitespace/semicolon
-            if re.search(r'(?:^|\s|;)\s*' + kw + r'\s', sql_upper):
-                return False, f"安全拦截：禁止执行 {kw} 操作。仅允许 SELECT 查询。如需修改数据，请联系管理员。"
-
-        for kw in self.SAFE_DML:
-            if re.search(r'(?:^|\s|;)\s*' + kw + r'\s', sql_upper):
-                return True, (
-                    f"警告：检测到 {kw} 操作。仅允许 SELECT 查询。"
-                    f"如需写入数据，请确认后手动执行。"
-                )
-
+        """用 AST 守卫检查 SQL（保留旧的 (is_safe, message) 接口）。"""
+        guard = sql_guard.check_sql(
+            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+        )
+        if not guard.allowed:
+            return False, guard.reason
+        if guard.risk_level == "write":
+            return True, "警告：检测到写操作（危险模式已开启）。"
         return True, None
+
     def execute_sql(self, sql):
-        # --- SAFETY CHECK ---
-        is_safe, warning = self.check_sql_safety(sql)
-        if not is_safe:
-            logger.warning("SQL BLOCKED: %s", warning)
-            return {"success": False, "error": warning, "blocked": True}
+        # --- AST 安全守卫（默认只读 + 自动补 LIMIT）---
+        guard = sql_guard.check_sql(
+            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+        )
+        if not guard.allowed:
+            logger.warning("SQL BLOCKED: %s", guard.reason)
+            return {"success": False, "error": guard.reason, "blocked": True}
+        safe_sql = guard.sql
 
         try:
             with self.engine.connect() as conn:
-                statements = self._split_statements(sql)
+                statements = self._split_statements(safe_sql)
                 all_rows, all_columns = [], []
                 for stmt in statements:
                     result = conn.execute(text(stmt))
@@ -235,8 +240,11 @@ class Database:
                     result["columns"] = all_columns
                 else:
                     result["message"] = "Query executed successfully."
-                if warning:
-                    result["warning"] = warning
+                result["applied_sql"] = safe_sql
+                if guard.auto_limit_applied:
+                    result["auto_limit_applied"] = True
+                if guard.risk_level == "write":
+                    result["warning"] = "已执行写操作（危险模式已开启）。"
                 return result
         except SQLAlchemyError as e:
             logger.error(f"SQL execution error: {e}")
@@ -244,11 +252,16 @@ class Database:
 
     def test_sql(self, sql):
         """Test SQL in transaction, auto-rollback."""
+        guard = sql_guard.check_sql(
+            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+        )
+        if not guard.allowed:
+            return False, guard.reason
         try:
             with self.engine.connect() as conn:
                 trans = conn.begin()
                 try:
-                    for stmt in self._split_statements(sql):
+                    for stmt in self._split_statements(guard.sql):
                         conn.execute(text(stmt))
                     trans.rollback()
                     return True, None
@@ -260,9 +273,14 @@ class Database:
 
     def validate_sql_syntax(self, sql):
         """Validate SQL syntax using EXPLAIN."""
+        guard = sql_guard.check_sql(
+            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+        )
+        if not guard.allowed:
+            return False, guard.reason
         try:
             with self.engine.connect() as conn:
-                for stmt in self._split_statements(sql):
+                for stmt in self._split_statements(guard.sql):
                     conn.execute(text(f"EXPLAIN {stmt}"))
             return True, None
         except SQLAlchemyError as e:

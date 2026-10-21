@@ -1,9 +1,11 @@
 # agent.py - ReAct Agent with decomposition + self-correction
 import json
 import logging
-from src.tools import TOOL_DEFINITIONS, create_tool_map
+from src.tools import TOOL_DEFINITIONS, create_tool_map, get_tool_definitions
+from src.query_results import get_result_store
+from src.threads import get_thread_store
 from src.trace_logger import save_trace
-from src.config import AGENT_MAX_ITERATIONS
+from src.config import AGENT_MAX_ITERATIONS, LLM_MODEL
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +126,8 @@ class Agent:
     """ReAct NL2SQL Agent with decomposition and self-correction."""
 
     def __init__(self, db, llm, linker, fewshot, clarifier,
-                 thinking_callback=None, max_history_turns=5):
+                 thinking_callback=None, max_history_turns=5,
+                 thread_store=None, thread_id=None, database_name=None):
         self.db = db
         self.llm = llm
         self.linker = linker
@@ -138,6 +141,11 @@ class Agent:
         self.max_history_turns = max_history_turns
         self.conversation_history = []  # list of {question, summary, sql, timestamp}
         self._streaming_callback = None
+        # 会话线程：每轮结束覆盖写入完整消息快照
+        self.thread_store = thread_store or get_thread_store()
+        self.thread_id = thread_id
+        self.database_name = database_name
+        self._history_loaded = False
 
     def run(self, question: str, clarification_callback=None,
             conversation_context: list | None = None) -> dict:
@@ -230,6 +238,20 @@ class Agent:
             )
         # analytics 类不额外注入，由 system prompt 的标准流程处理
 
+        # ── 按意图装配工具集（每次只发 5~6 个）──
+        if _is_schema_query:
+            _intent = "schema"
+        elif _is_listing_query:
+            _intent = "listing"
+        elif _is_wide_query:
+            _intent = "wide"
+        elif any(k in question for k in ("图表", "画图", "折线", "柱状", "饼图", "可视化")):
+            _intent = "chart"
+        else:
+            _intent = "analytics"
+        _tools = get_tool_definitions(_intent)
+        self._intent = _intent
+
         # Build conversation context for system prompt
         _conv_context_text = ""
         if self._conversation_context:
@@ -248,10 +270,16 @@ class Agent:
                 + "use the conversation history above to understand the reference.\n"
             )
 
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT + _conv_context_text},
-            {"role": "user", "content": _user_message},
-        ]
+        _resume = self._load_thread_messages()
+        if _resume:
+            # 恢复会话：在完整历史后面追加本轮问题
+            messages = list(_resume) + [{"role": "user", "content": _user_message}]
+            _think("🧵", "已恢复会话", f"载入 {len(_resume)} 条历史消息")
+        else:
+            messages = [
+                {"role": "system", "content": SYSTEM_PROMPT + _conv_context_text},
+                {"role": "user", "content": _user_message},
+            ]
 
         last_sql = None
         last_execution_result = None
@@ -314,9 +342,9 @@ class Agent:
                 return f"✗ 验证失败：{tool_result.get('error', '未知错误')[:200]}"
             elif tool_name == "execute_sql":
                 if tool_result.get("success"):
-                    rows = tool_result.get("rows", [])
+                    row_count = tool_result.get("row_count", 0)
                     cols = tool_result.get("columns", [])
-                    return f"查询成功，返回 {len(rows)} 条记录，{len(cols)} 个字段"
+                    return f"查询成功，返回 {row_count} 条记录，{len(cols)} 个字段"
                 return f"执行失败：{tool_result.get('error', '未知错误')[:200]}"
             elif tool_name == "verify_results":
                 quality = tool_result.get("quality", "unknown")
@@ -394,11 +422,13 @@ class Agent:
                 _think("⏰", "处理超时",
                        f"查询处理超过 {_timeout} 秒未完成，请尝试简化问题或检查网络连接",
                        status="error")
+                self._persist_thread(messages, "超时")
                 return {'success': False, 'sql': last_sql, 'result': None, 'error': f'Agent超时（{_timeout}秒）。API响应过慢，请检查网络或切换为本地模型。', 'iterations': iteration}
             try:
-                response = self.llm.chat(messages, tools=self.tools)
+                response = self.llm.chat(messages, tools=_tools)
             except Exception as e:
                 logger.error("LLM call failed at iteration %d: %s", iteration, e)
+                self._persist_thread(messages, "调用失败")
                 return {
                     "success": False,
                     "sql": last_sql,
@@ -413,7 +443,7 @@ class Agent:
             msg = response.choices[0].message
 
             # --- Capture actual LLM thinking/reasoning for display ---
-            # DeepSeek reasoner models expose chain-of-thought in reasoning_content
+            # Some models expose chain-of-thought in reasoning_content
             reasoning = getattr(msg, '_reasoning_content', None)
             if reasoning:
                 # Truncate very long reasoning for the UI
@@ -457,6 +487,10 @@ class Agent:
                 if len(self.conversation_history) > self.max_history_turns * 2:
                     self.conversation_history = self.conversation_history[-self.max_history_turns:]
 
+                self._persist_thread(
+                    messages + [{"role": "assistant", "content": msg.content}],
+                    msg.content or "",
+                )
                 return {
                     "success": True,
                     "sql": last_sql,
@@ -550,30 +584,37 @@ class Agent:
                     if tool_name in ("execute_sql", "validate_and_test_sql"):
                         last_sql = tool_args.get("sql")
 
-                    # Track execution results
-                                        # --- Post-execution: inject summarization hint ---
-                    if tool_name == "execute_sql" and tool_result.get("success") and "rows" in tool_result:
-                        row_count = len(tool_result["rows"])
+                    # Track execution results（模型只拿预览，界面需要完整数据）
+                    if tool_name == "execute_sql" and tool_result.get("success"):
+                        row_count = tool_result.get("row_count", 0)
                         cols = tool_result.get("columns", [])
-                        sample = tool_result["rows"][:3] if tool_result["rows"] else []
+                        preview = tool_result.get("preview", []) or []
                         tool_result["_summarize_hint"] = (
                             f"查询返回了 {row_count} 条结果，列: {cols}。"
+                            f"你只看到 {len(preview)} 行预览；完整结果已落盘，"
+                            f"result_id={tool_result.get('result_id')}，"
+                            f"需要更多行请调用 read_result_page。"
                             f"请在最终回复中用中文总结这些数据，突出关键发现。"
-                            f"前3条样本: {sample}"
                         )
-                        last_execution_result = tool_result
 
-                    # --- Self-Correction Loop ---
-                    # After execute_sql on SELECT, auto-verify results
-                    if tool_name == "execute_sql" and tool_result.get("success") and "rows" in tool_result:
+                        # 从落盘文件取回完整结果，供界面展示与质检
+                        full_rows = preview
+                        result_id = tool_result.get("result_id")
+                        if result_id:
+                            try:
+                                stored = get_result_store().load(result_id)
+                                full_rows = stored.get("rows") or preview
+                                cols = stored.get("columns") or cols
+                            except Exception as exc:  # noqa: BLE001
+                                logger.warning("读取完整结果失败：%s", exc)
+                        last_execution_result = {"rows": full_rows, "columns": cols}
+
+                        # --- Self-Correction Loop ---
                         verification_attempts += 1
                         quality = self.db.check_result_quality(
-                            last_sql,
-                            tool_result["rows"],
-                            tool_result.get("columns", [])
+                            last_sql, list(full_rows)[:1000], cols
                         )
                         if quality["quality"] == "needs_review" and verification_attempts < max_verification_attempts:
-                            # Inject quality feedback as a tool result so LLM can self-correct
                             feedback = {
                                 "execution_success": True,
                                 "row_count": quality["row_count"],
@@ -590,17 +631,6 @@ class Agent:
                         else:
                             verification_attempts = 0  # reset on good result
 
-                    # Auto-save successful executions
-                    # --- Post-execution: inject summarization hint ---
-                    if tool_name == "execute_sql" and tool_result.get("success") and "rows" in tool_result:
-                        row_count = len(tool_result["rows"])
-                        cols = tool_result.get("columns", [])
-                        sample = tool_result["rows"][:3] if tool_result["rows"] else []
-                        tool_result["_summarize_hint"] = (
-                            f"查询返回了 {row_count} 条结果，列: {cols}。"
-                            f"请在最终回复中用中文总结这些数据，突出关键发现。"
-                            f"前3条样本: {sample}"
-                        )
                         self.fewshot.add_example(question, tool_args.get("sql", ""))
 
                     # Capture chart image paths when generate_chart succeeds
@@ -619,6 +649,7 @@ class Agent:
 
             # Case 3: Empty message (should not happen)
             logger.warning("LLM returned empty message.")
+            self._persist_thread(messages, "空响应")
             return {
                 "success": False,
                 "sql": last_sql,
@@ -632,6 +663,7 @@ class Agent:
         _think("⚠️", "处理步骤过多",
                f"AI 尝试了 {self.max_iterations} 步仍未能完成查询，请尝试简化问题表述",
                status="error")
+        self._persist_thread(messages, "超过迭代上限")
         return {
             "success": False,
             "sql": last_sql,
@@ -639,6 +671,44 @@ class Agent:
             "error": f"Agent exceeded {self.max_iterations} iterations.",
             "iterations": iteration,
         }
+
+    def _load_thread_messages(self):
+        """恢复会话：只在第一次运行时读一次。"""
+        if self._history_loaded:
+            return []
+        self._history_loaded = True
+        if not self.thread_id:
+            return []
+        try:
+            data = self.thread_store.load_raw(self.thread_id)
+            if not data:
+                return []
+            messages = json.loads(data.get("messages_json") or "[]")
+            if isinstance(messages, list) and messages:
+                logger.info("恢复会话 %s：%d 条消息", self.thread_id, len(messages))
+                return messages
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("恢复会话失败：%s", exc)
+        return []
+
+    def _persist_thread(self, messages, summary=""):
+        """每轮结束覆盖写入完整消息快照。"""
+        try:
+            if not self.thread_id:
+                created = self.thread_store.create(
+                    title=(summary or "新会话")[:40],
+                    database_name=self.database_name,
+                    model_name=LLM_MODEL,
+                )
+                self.thread_id = created.id
+            self.thread_store.save(
+                self.thread_id,
+                messages,
+                database_name=self.database_name,
+                model_name=LLM_MODEL,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("保存会话失败：%s", exc)
 
     def _execute_tool(self, name: str, args: dict):
         tool_fn = self.tool_map.get(name)

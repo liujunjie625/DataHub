@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-10-21T22:39:50.525878",
+  "question": "users 表有哪些字段？",
+  "sql": null,
+  "schema_snapshot": "",
+  "result_summary": "`users` 表共 **2 个字段**：\n\n| 字段名 | 类型 | 可空 | 主键 |\n|---|---|---|---|\n| `id` | INT | 否 | 是 |\n| `name` | VARCHAR(50) | 是 | 否 |\n\n也就是说，`users` 表只有用户 ID 和姓名两列；表中没有邮箱、手机号、注册时间、状态等常见用户属性。",
+  "success": true,
+  "error": null,
+  "iterations": 2,
+  "feedback": null
+}

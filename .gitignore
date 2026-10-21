@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.log
+
+# 运行时数据（不要提交）
+src/results/
+src/threads.db
+src/threads.db-*
+src/knowledge.db
+src/knowledge.db-*
