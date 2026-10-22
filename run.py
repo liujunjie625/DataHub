@@ -32,6 +32,7 @@ REQUIREMENTS = ROOT / "requirements.txt"
 REQUIRED_MODULES = (
     "sqlglot",
     "sqlalchemy",
+    "pymysql",
     "openai",
     "requests",
     "httpx",

@@ -6453,3 +6453,93 @@ pydantic_ai.exceptions.UsageLimitExceeded: The next request would exceed the req
 2026-10-22 17:04:39 [INFO] HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
 2026-10-22 17:04:41 [INFO] HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
 2026-10-22 17:04:44 [INFO] HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2026-10-22 17:09:18 [INFO] Discovered 7 user database(s) on localhost:3306: ['base_db', 'cinema', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-10-22 17:09:18 [INFO] Discovered 7 user database(s) on localhost:3306: ['base_db', 'cinema', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-10-22 17:09:19 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-10-22 17:09:19 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-10-22 17:09:19 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-10-22 17:09:19 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-10-22 17:09:19 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-10-22 17:09:19 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-10-22 17:09:19 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-10-22 17:09:20 [INFO] 已连接 6 个数据库
+2026-10-22 17:09:20 [INFO] 正在后台加载语义模型……
+2026-10-22 17:09:27 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-10-22 17:09:27 [INFO] Loading embedding model 'paraphrase-multilingual-MiniLM-L12-v2' online (attempt 1/3)...
+2026-10-22 17:09:27 [INFO] No device provided, using cpu
+2026-10-22 17:09:27 [INFO] No device provided, using cpu
+2026-10-22 17:09:27 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:28 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:28 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:28 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:28 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:28 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:29 [INFO] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-10-22 17:09:29 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config_sentence_transformers.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/README.md "HTTP/1.1 200 OK"
+2026-10-22 17:09:30 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/modules.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:31 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/sentence_bert_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:32 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:32 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:32 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:32 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:32 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:32 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:32 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/processor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:33 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:33 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:33 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/video_preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:33 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/preprocessor_config.json "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:34 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:34 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:34 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:34 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:34 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:34 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:34 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:35 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:36 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:36 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:36 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:36 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:36 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:37 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/tokenizer_config.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:37 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-10-22 17:09:37 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-10-22 17:09:37 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-10-22 17:09:39 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-10-22 17:09:40 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:41 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:41 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-10-22 17:09:41 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-10-22 17:09:41 [INFO] Embedding model loaded (online).
+2026-10-22 17:09:42 [INFO] HTTP Request: HEAD https://hf-mirror.com/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+2026-10-22 17:09:42 [INFO] HTTP Request: HEAD https://hf-mirror.com/api/resolve-cache/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/1_Pooling%2Fconfig.json "HTTP/1.1 200 OK"
+2026-10-22 17:09:42 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+2026-10-22 17:09:42 [INFO] Embedding model loaded (online).
+2026-10-22 17:09:45 [INFO] Embedding model loaded via lazy init.
