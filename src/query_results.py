@@ -30,6 +30,29 @@ logger = logging.getLogger(__name__)
 
 MAX_CANONICAL_BYTES = 100 * 1024 * 1024  # 单个结果文件上限 100MB
 
+# 用户明确要求继续查看上一轮结果时，才允许读取旧的 result_id。
+# 注意：这里只匹配明确的指代，避免把“之前的订单数据”这类正常查询误判。
+_PREVIOUS_RESULT_HINTS = (
+    "上一轮结果", "上一轮查询结果", "上一轮的结果", "上一轮查询的结果",
+    "上一次结果", "上一次查询结果", "上一次的结果", "上一次查询的结果",
+    "上次结果", "上次查询结果", "上次的结果", "上次查询的结果",
+    "刚才的结果", "刚才查询结果", "刚才查询的结果",
+    "之前的结果", "之前查询结果", "之前查询的结果",
+    "上一条结果", "上一条查询结果", "上一条的结果",
+    "继续看上一轮", "继续查看上一轮", "继续分页",
+    "沿用上次结果", "沿用上一次结果", "沿用上一轮结果",
+    "基于上次结果", "基于上一次结果", "基于上一轮结果",
+    "接着上次结果", "接着上一次结果", "接着上一轮结果",
+)
+
+
+def allows_previous_results(question: str) -> bool:
+    """判断用户是否明确允许读取上一轮保存的查询结果。"""
+    text = (question or "").strip()
+    if not text:
+        return False
+    return any(hint in text for hint in _PREVIOUS_RESULT_HINTS)
+
 
 @dataclass
 class ResultDescriptor:
@@ -138,6 +161,35 @@ class QueryResultStore:
             raise FileNotFoundError(f"结果 {result_id} 不存在或已过期。")
         with open(path, "r", encoding="utf-8") as fh:
             return json.load(fh)
+
+    def list_files(self) -> list[dict]:
+        """列出已保存的结果文件。
+
+        只读取文件元信息，不解析 JSON，避免结果很大时卡住界面。
+        """
+        items = []
+        for path in self.root.glob("qr_*.json"):
+            try:
+                stat = path.stat()
+            except OSError:
+                continue
+            items.append({
+                "result_id": path.stem,
+                "file": str(path),
+                "size": stat.st_size,
+                "modified_at": stat.st_mtime,
+            })
+        items.sort(key=lambda item: item["modified_at"], reverse=True)
+        return items
+
+    def delete(self, result_id: str) -> bool:
+        """删除指定结果文件；不存在时返回 False。"""
+        path = self._path(result_id)
+        try:
+            path.unlink()
+            return True
+        except FileNotFoundError:
+            return False
 
     def load_page(self, result_id: str, offset: int = 0, limit: int = 100) -> dict:
         data = self.load(result_id)

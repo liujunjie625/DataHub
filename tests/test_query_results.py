@@ -4,7 +4,11 @@ import json
 
 import pytest
 
-from src.query_results import QueryResultStore, build_preview
+from src.query_results import (
+    QueryResultStore,
+    allows_previous_results,
+    build_preview,
+)
 
 
 def test_preview_is_smaller_than_limit():
@@ -32,3 +36,28 @@ def test_invalid_result_id_rejected(tmp_path):
     store = QueryResultStore(root=str(tmp_path))
     with pytest.raises(ValueError):
         store.load("../../etc/passwd")
+
+
+def test_list_and_delete_result_files(tmp_path):
+    store = QueryResultStore(root=str(tmp_path))
+    descriptor = store.save([[1, "a"]], ["id", "name"], "SELECT 1")
+
+    items = store.list_files()
+    assert len(items) == 1
+    assert items[0]["result_id"] == descriptor.result_id
+    assert items[0]["size"] > 0
+
+    assert store.delete(descriptor.result_id) is True
+    assert store.list_files() == []
+    assert store.delete(descriptor.result_id) is False
+
+
+def test_previous_results_require_explicit_wording():
+    assert allows_previous_results("继续看上一轮结果")
+    assert allows_previous_results("基于上次结果再分析一下")
+    assert allows_previous_results("继续分页")
+    assert allows_previous_results("用上次查询的结果画图")
+
+    # 普通的新问题不应被误判为允许读取旧结果
+    assert not allows_previous_results("最近订单情况如何")
+    assert not allows_previous_results("之前的订单数据有多少")

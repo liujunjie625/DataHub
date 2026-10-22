@@ -39,3 +39,46 @@ def test_agent_can_be_built_with_tools():
     tools = list(_build_tools(runtime).values())[:3]
     agent = Agent(TestModel(), system_prompt="test", tools=tools)
     assert agent is not None
+
+
+def test_previous_result_is_blocked_for_new_question():
+    calls = []
+
+    def fake_read(result_id, offset=0, limit=100):
+        calls.append(result_id)
+        return {"rows": []}
+
+    runtime = AgentContext(tool_map={"read_result_page": fake_read})
+    result = runtime.call("read_result_page", {"result_id": "qr_old"})
+
+    assert "error" in result
+    assert calls == []
+
+
+def test_current_run_result_can_be_read():
+    def fake_execute(sql):
+        return {"success": True, "result_id": "qr_new"}
+
+    def fake_read(result_id, offset=0, limit=100):
+        return {"rows": [[1]], "result_id": result_id}
+
+    runtime = AgentContext(tool_map={
+        "execute_sql": fake_execute,
+        "read_result_page": fake_read,
+    })
+    runtime.call("execute_sql", {"sql": "SELECT 1"})
+
+    result = runtime.call("read_result_page", {"result_id": "qr_new"})
+    assert result["rows"] == [[1]]
+
+
+def test_previous_result_allowed_with_explicit_wording():
+    def fake_read(result_id, offset=0, limit=100):
+        return {"rows": [[2]], "result_id": result_id}
+
+    runtime = AgentContext(
+        tool_map={"read_result_page": fake_read},
+        allow_previous_results=True,
+    )
+    result = runtime.call("read_result_page", {"result_id": "qr_old"})
+    assert result["rows"] == [[2]]

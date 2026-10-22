@@ -14,6 +14,7 @@ from src.dynamic_fewshot import DynamicFewShot
 from src.schema_linker import SchemaLinker
 from src.clarifier import Clarifier
 from src.agent_factory import create_agent
+from src.query_results import get_result_store
 from src.threads import get_thread_store
 from src.config import LLM_PROVIDER
 
@@ -270,6 +271,8 @@ class QueryBlock(ttk.Frame):
 
         def _add():
             try:
+                if not self.thinking_text.winfo_exists():
+                    return
                 self.thinking_text.configure(state='normal')
 
                 # Separator (except first step)
@@ -302,7 +305,10 @@ class QueryBlock(ttk.Frame):
             except Exception:
                 pass
 
-        self.gui.root.after(0, _add)
+        try:
+            self.gui.root.after(0, _add)
+        except (tk.TclError, RuntimeError):
+            pass
 
     # ------------------------------------------------------------------
     # Result
@@ -830,6 +836,12 @@ class Text2SQLGUI:
         self.agent_instance = None  # shared Agent for multi-turn conversation
         self._pending_history = []  # 切换模型时暂存对话历史，重建 Agent 后搬回去
         self._resume_thread_id = None  # 从"会话"列表里打开的历史线程
+        self._welcome_frame = None  # 欢迎框只保留一个，避免清空对话后重复叠加
+
+        # 每个问题一个 id：超时或清空后，旧后台线程的回调不能再改界面。
+        self._processing = False
+        self._active_query_id = 0
+        self._closing = False
 
         # Settings
         self.history_file = os.path.join(os.path.dirname(__file__), "query_history.json")
@@ -876,6 +888,7 @@ class Text2SQLGUI:
 
         ttk.Button(ctrl, text="清空对话", command=self._clear_chat).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="会话", command=self._show_threads_dialog).pack(side=tk.LEFT, padx=3)
+        ttk.Button(ctrl, text="结果管理", command=self._show_results_dialog).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="重连数据库", command=self._reset_db).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="导出CSV", command=self._export_csv).pack(side=tk.LEFT, padx=3)
 
@@ -1029,8 +1042,18 @@ class Text2SQLGUI:
 
 
     def _add_welcome(self):
+        # 重复调用时先移除旧欢迎框，保证聊天区里始终只有一个。
+        if self._welcome_frame is not None:
+            try:
+                if self._welcome_frame.winfo_exists():
+                    self._welcome_frame.destroy()
+            except tk.TclError:
+                pass
+            self._welcome_frame = None
+
         welcome = ttk.Frame(self.chat_frame)
         welcome.pack(fill=tk.X, padx=10, pady=20)
+        self._welcome_frame = welcome
 
         msg = tk.Label(welcome,
                        text="👋 你好！我是 NL2SQL 智能查询助手。\n\n"
@@ -1223,9 +1246,18 @@ class Text2SQLGUI:
         return questions[:6]
 
     def _clear_chat(self):
-        for block in self.query_blocks:
-            block.destroy()
+        if self._processing:
+            messagebox.showwarning(
+                "查询进行中",
+                "当前还有查询在运行，请等待它完成后再清空对话。",
+            )
+            return
+
+        # 清空聊天区所有内容（查询块 + 欢迎框），避免欢迎框重复叠加。
+        for child in self.chat_frame.winfo_children():
+            child.destroy()
         self.query_blocks.clear()
+        self._welcome_frame = None
         self.active_block = None
         self.agent_instance = None
         self._pending_history = []
@@ -1246,7 +1278,7 @@ class Text2SQLGUI:
         win.geometry("620x380")
         tk.Label(
             win,
-            text="双击一个会话：下一次提问会接着它的完整历史继续",
+            text="双击一个会话继续提问；选中后也可以删除。",
             font=('Microsoft YaHei', 10),
             fg='#37474F',
         ).pack(anchor='w', padx=10, pady=8)
@@ -1282,16 +1314,200 @@ class Text2SQLGUI:
                 f"已选择：{thread.title or thread.id}\n下一次提问会接着这个会话继续。",
             )
 
+        def _delete():
+            selection = lb.curselection()
+            if not selection or not threads:
+                return
+            index = selection[0]
+            thread = threads[index]
+            if not messagebox.askyesno(
+                "删除会话",
+                f"确定删除会话「{thread.title or thread.id}」吗？\n删除后无法恢复。",
+            ):
+                return
+
+            try:
+                ok = get_thread_store().delete(thread.id)
+            except Exception as exc:  # noqa: BLE001
+                messagebox.showerror("历史会话", f"删除失败：{exc}")
+                return
+
+            if not ok:
+                messagebox.showinfo("历史会话", "该会话已经不存在。")
+
+            # 如果删的是准备恢复或正在使用的会话，重置本地状态，
+            # 避免下一次提问又把它写回数据库。
+            if self._resume_thread_id == thread.id:
+                self._resume_thread_id = None
+            if getattr(self.agent_instance, "thread_id", None) == thread.id:
+                self.agent_instance = None
+                self._pending_history = []
+
+            threads.pop(index)
+            lb.delete(index)
+            if threads:
+                lb.selection_set(min(index, len(threads) - 1))
+            else:
+                lb.insert(tk.END, "（还没有历史会话）")
+            self._thread_choices = threads
+            logging.info("已删除会话 %s", thread.id)
+
         lb.bind('<Double-Button-1>', _open)
-        ttk.Button(win, text="打开", command=_open).pack(pady=8)
+        btns = ttk.Frame(win)
+        btns.pack(pady=8)
+        ttk.Button(btns, text="打开", command=_open).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="删除选中", command=_delete).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="关闭", command=win.destroy).pack(side=tk.LEFT, padx=4)
+
+    def _show_results_dialog(self):
+        """管理已保存的完整查询结果：查看 SQL、删除单条、清理过期。"""
+        store = get_result_store()
+        win = tk.Toplevel(self.root)
+        win.title("查询结果管理")
+        win.geometry("780x420")
+
+        tk.Label(
+            win,
+            text="这些是 execute_sql 落盘的完整结果。删除后，模型再读取该 result_id 会提示不存在。",
+            font=('Microsoft YaHei', 9),
+            fg='#37474F',
+            wraplength=740,
+            justify='left',
+        ).pack(anchor='w', padx=10, pady=(10, 4))
+
+        frame = ttk.Frame(win)
+        frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
+        lb = tk.Listbox(frame, font=('Consolas', 9))
+        sb = ttk.Scrollbar(frame, orient='vertical', command=lb.yview)
+        lb.config(yscrollcommand=sb.set)
+        lb.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        sb.pack(side=tk.RIGHT, fill=tk.Y)
+
+        files = []
+
+        def _fmt_size(size):
+            if size >= 1024 * 1024:
+                return f"{size / (1024 * 1024):.1f} MB"
+            if size >= 1024:
+                return f"{size / 1024:.1f} KB"
+            return f"{size} B"
+
+        def _reload():
+            nonlocal files
+            files = store.list_files()
+            lb.delete(0, tk.END)
+            for item in files:
+                stamp = time.strftime('%m-%d %H:%M', time.localtime(item["modified_at"]))
+                lb.insert(
+                    tk.END,
+                    f"{stamp}  {item['result_id']}  {_fmt_size(item['size'])}",
+                )
+            if not files:
+                lb.insert(tk.END, "（还没有保存的查询结果）")
+
+        def _selected():
+            selection = lb.curselection()
+            if not selection or not files:
+                return None
+            return files[selection[0]]
+
+        def _view(event=None):
+            item = _selected()
+            if item is None:
+                return
+            try:
+                data = store.load(item["result_id"])
+            except Exception as exc:  # noqa: BLE001
+                messagebox.showerror("结果详情", str(exc))
+                _reload()
+                return
+
+            view = tk.Toplevel(win)
+            view.title(f"结果详情 - {item['result_id']}")
+            view.geometry("720x380")
+            box = tk.Text(view, wrap=tk.WORD, font=('Consolas', 10))
+            box.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
+            created = data.get("created_at")
+            created_text = (
+                time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(created))
+                if created else "未知"
+            )
+            columns = ", ".join(str(c) for c in (data.get("columns") or []))
+            text = (
+                f"result_id: {data.get('result_id', item['result_id'])}\n"
+                f"created_at: {created_text}\n"
+                f"row_count: {data.get('row_count', len(data.get('rows') or []))}\n"
+                f"columns: {columns or '(无)'}\n\n"
+                f"SQL:\n{data.get('sql') or '(未记录)'}\n"
+            )
+            box.insert('1.0', text)
+            box.config(state='disabled')
+
+        def _delete():
+            item = _selected()
+            if item is None:
+                return
+            if not messagebox.askyesno(
+                "删除结果",
+                f"确定删除结果 {item['result_id']} 吗？\n删除后无法恢复。",
+            ):
+                return
+            try:
+                ok = store.delete(item["result_id"])
+            except Exception as exc:  # noqa: BLE001
+                messagebox.showerror("结果管理", f"删除失败：{exc}")
+                return
+            if not ok:
+                messagebox.showinfo("结果管理", "该结果已经不存在。")
+            _reload()
+
+        def _cleanup():
+            try:
+                store.cleanup()
+            except Exception as exc:  # noqa: BLE001
+                messagebox.showerror("结果管理", f"清理失败：{exc}")
+                return
+            _reload()
+            messagebox.showinfo("结果管理", "已清理超过保留期的结果。")
+
+        _reload()
+        lb.bind('<Double-Button-1>', _view)
+
+        btns = ttk.Frame(win)
+        btns.pack(pady=8)
+        ttk.Button(btns, text="查看 SQL", command=_view).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="删除选中", command=_delete).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="清理过期", command=_cleanup).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="关闭", command=win.destroy).pack(side=tk.LEFT, padx=4)
 
     def _reset_db(self):
+        if self._processing:
+            messagebox.showwarning(
+                "查询进行中",
+                "当前还有查询在运行，请等待它完成后再重连数据库。",
+            )
+            return
         if not messagebox.askyesno("确认", "重新连接 MySQL 数据库？"):
             return
 
         def _on_done(mdb):
             if mdb is not None:
+                old_db = self.db
                 self.db = mdb
+
+                # Agent 在创建时就把 tool_map 绑定到了旧 Database，
+                # 只替换 self.db 不会生效；必须丢弃旧 Agent。
+                # 同时不再恢复旧线程，避免把上一库的会话带回新连接。
+                self.agent_instance = None
+                self._pending_history = []
+                self._resume_thread_id = None
+
+                if old_db is not None and old_db is not mdb:
+                    try:
+                        old_db.close()
+                    except Exception as exc:  # noqa: BLE001 - 关闭旧连接失败不影响新连接
+                        logging.warning("关闭旧数据库连接失败：%s", exc)
+
                 threading.Thread(target=self._reload_linker, daemon=True).start()
                 self.clarifier = Clarifier(self.llm)
                 self._update_status()
@@ -1583,7 +1799,63 @@ class Text2SQLGUI:
     # Send message & process
     # ==================================================================
 
+    # ------------------------------------------------------------------
+    # Query lifecycle
+    # ------------------------------------------------------------------
+
+    def _set_input_enabled(self, enabled: bool) -> None:
+        """处理期间锁住输入区，避免同一 Agent 被并发调用。"""
+        try:
+            self.input_text.config(state='normal' if enabled else 'disabled')
+            self.send_btn.config(
+                state='normal' if enabled else 'disabled',
+                text='发送' if enabled else '思考中...',
+            )
+        except tk.TclError:
+            pass
+
+    def _is_query_active(self, query_id: int) -> bool:
+        """当前界面是否仍在等待这个 query_id 的结果。"""
+        return (
+            not self._closing
+            and self._processing
+            and query_id == self._active_query_id
+        )
+
+    def _post_ui(self, fn) -> None:
+        """从后台线程安全地投递 UI 更新；窗口已关闭时静默忽略。"""
+        if self._closing:
+            return
+        try:
+            self.root.after(0, fn)
+        except (tk.TclError, RuntimeError):
+            pass
+
+    def _finish_query(self, query_id: int) -> None:
+        """结束本轮查询并恢复输入。只允许当前 query 调用。"""
+        if query_id != self._active_query_id:
+            return
+        self._processing = False
+        self._set_input_enabled(True)
+        try:
+            self.input_text.focus_set()
+        except tk.TclError:
+            pass
+
+    def _make_thinking_callback(self, block, query_id: int):
+        """把事件绑定到发起它的 QueryBlock，而不是全局 active_block。"""
+
+        def _callback(icon, title, detail="", status="info"):
+            if not self._is_query_active(query_id) or block is None:
+                return
+            block.add_thinking_step(icon, title, detail, status)
+
+        return _callback
+
     def _send_message(self):
+        if self._processing:
+            return
+
         question = self.input_text.get('1.0', tk.END).strip()
         if not question:
             return
@@ -1594,10 +1866,14 @@ class Text2SQLGUI:
                                    "请先连接数据库。\n\n点击右上角的'重连数据库'按钮进行连接。")
             return
 
-        # Disable send button
-        self.send_btn.config(state='disabled', text='思考中...')
-        self.status_label.config(text='正在分析查询……', fg='#FF6F00')
+        # 先占住本轮，再清空输入；防止 Enter 连发导致两个 Agent 并发。
+        self._processing = True
+        self._active_query_id += 1
+        query_id = self._active_query_id
+
         self.input_text.delete('1.0', tk.END)
+        self._set_input_enabled(False)
+        self.status_label.config(text='正在分析查询……', fg='#FF6F00')
 
         # Create a new QueryBlock for this question
         block = QueryBlock(self.chat_frame, question, self)
@@ -1618,12 +1894,14 @@ class Text2SQLGUI:
 
         # Process in background
         threading.Thread(
-            target=self._process, args=(question, question), daemon=True
+            target=self._process,
+            args=(question, question, block, query_id),
+            daemon=True,
         ).start()
 
     AGENT_TIMEOUT = 120
 
-    def _process(self, question, context):
+    def _process(self, question, context, block, query_id):
         """Background processing thread with timeout."""
         result_holder = {"result": None, "error": None}
 
@@ -1635,11 +1913,20 @@ class Text2SQLGUI:
                 if question.strip().lower() in ("/clear", "/reset"):
                     if self.agent_instance:
                         self.agent_instance.conversation_history.clear()
+                        new_thread = getattr(self.agent_instance, "new_thread", None)
+                        if callable(new_thread):
+                            # pydantic 后端的完整消息历史也要丢弃，
+                            # 否则下一轮仍会从旧线程恢复。
+                            self._resume_thread_id = new_thread()
+                        else:
+                            # legacy 后端：清掉线程绑定，下一轮会新建线程。
+                            self.agent_instance.thread_id = None
+                            self._resume_thread_id = None
                     result_holder["result"] = {
                         "success": True,
                         "sql": "",
                         "result": {
-                            "message": "????????????????",
+                            "message": "对话历史已清空。",
                             "rows": None, "columns": None,
                         },
                         "error": None,
@@ -1652,7 +1939,7 @@ class Text2SQLGUI:
                     database_name = getattr(self.db, "db_name", None)
                     self.agent_instance = create_agent(
                         self.db, self.llm, self.linker, self.fewshot, self.clarifier,
-                        thinking_callback=self.add_thinking_step,
+                        thinking_callback=self._make_thinking_callback(block, query_id),
                         thread_id=self._resume_thread_id,
                         database_name=database_name,
                     )
@@ -1665,9 +1952,14 @@ class Text2SQLGUI:
                 agent = self.agent_instance
 
                 def _gui_clarify(prompt, options):
+                    # 超时/清空后旧线程不能再弹出澄清框。
+                    if not self._is_query_active(query_id):
+                        return None
                     answers = self._show_clarification_dialog([{
                         "prompt": prompt, "options": options,
                     }])
+                    if not self._is_query_active(query_id):
+                        return None
                     return answers[0][1] if answers else None
 
                 result_holder["result"] = agent.run(
@@ -1684,24 +1976,37 @@ class Text2SQLGUI:
 
         if thread.is_alive():
             logging.error("Agent timed out after %d seconds", self.AGENT_TIMEOUT)
-            self.root.after(0, lambda: self._show_error(
+            # 只把本轮标记为结束；后台线程无法强杀，但它的回调会因
+            # _processing=False / query_id 不匹配而被忽略。
+            self._post_ui(lambda: self._show_error(
                 question,
-                f"查询超时（>{self.AGENT_TIMEOUT}秒），请简化问题或检查网络连接。"
+                f"查询超时（>{self.AGENT_TIMEOUT}秒），请简化问题或检查网络连接。",
+                block,
+                query_id,
             ))
             return
 
         if result_holder["error"]:
-            self.root.after(0, lambda: self._show_error(question, result_holder["error"]))
+            self._post_ui(lambda: self._show_error(
+                question, result_holder["error"], block, query_id))
             return
 
-        self.root.after(0, lambda: self._show_result(question, result_holder["result"]))
+        self._post_ui(lambda: self._show_result(
+            question, result_holder["result"], block, query_id))
 
-    def _show_result(self, question, result):
-        self.send_btn.config(state="normal", text="发送")
+    def _show_result(self, question, result, block, query_id):
+        if not self._is_query_active(query_id):
+            return
+
+        self._finish_query(query_id)
         self._update_status()
 
-        block = self.active_block
         if block is None:
+            return
+        try:
+            if not block.winfo_exists():
+                return
+        except tk.TclError:
             return
 
         if result["success"]:
@@ -1737,22 +2042,26 @@ class Text2SQLGUI:
                 status="error")
             block.show_result("", f"查询失败：{error}", None, None, success=False)
 
-        self.input_text.focus_set()
         self.root.after(200, lambda: self.chat_canvas.yview_moveto(1.0))
 
-    def _show_error(self, question, error):
-        self._update_status()
-        self.send_btn.config(state='normal', text="发送")
+    def _show_error(self, question, error, block, query_id):
+        if not self._is_query_active(query_id):
+            return
 
-        block = self.active_block
+        self._finish_query(query_id)
+        self._update_status()
+
         if block is not None:
+            try:
+                if not block.winfo_exists():
+                    return
+            except tk.TclError:
+                return
             block.add_thinking_step(
                 "❌", "处理过程出错",
                 f"错误信息：{error[:200]}",
                 status="error")
             block.show_result("", f"处理异常：{error}", None, None, success=False)
-
-        self.input_text.focus_set()
 
     # ==================================================================
     # Clarification dialog
@@ -2005,6 +2314,13 @@ class Text2SQLGUI:
             self.save_history()
 
     def _on_close(self):
+        if self._processing:
+            if not messagebox.askyesno(
+                "查询进行中",
+                "当前查询还没有完成，确定要退出吗？",
+            ):
+                return
+        self._closing = True
         self.save_history()
         self.root.destroy()
 

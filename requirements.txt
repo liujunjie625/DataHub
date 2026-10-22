@@ -1,0 +1,27 @@
+# T2S runtime requirements
+# Python 3.10 - 3.13 recommended (3.12 tested)
+# Install: pip install -r requirements.txt
+
+# Database / SQL safety
+SQLAlchemy>=2.0
+sqlglot>=25
+
+# LLM and HTTP
+openai>=1.60
+requests>=2.31
+httpx>=0.27
+# httpx2 uses the output_buffer_limit keyword; Brotli < 1.1 lacks it
+Brotli>=1.1.0
+
+# Semantic retrieval (few-shot / schema linking)
+numpy>=1.26
+scikit-learn>=1.3
+sentence-transformers>=3.0
+huggingface_hub>=0.23
+
+# Charts and image display
+matplotlib>=3.8
+Pillow>=10.0
+
+# Default agent backend (falls back to legacy when unavailable)
+pydantic-ai>=1.0

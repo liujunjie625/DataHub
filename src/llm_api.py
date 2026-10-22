@@ -94,7 +94,7 @@ class LLMAPI:
             missing = self._missing_cloud_fields(cloud)
             if missing:
                 logger.warning(
-                    "%s 配置不完整，缺少：%s。请补全 src/config.py 或环境变量。",
+                    "%s 配置不完整，缺少：%s。请补全项目根目录的 .env 或系统环境变量。",
                     cloud["label"], "、".join(missing),
                 )
             import httpx
@@ -129,7 +129,7 @@ class LLMAPI:
         if missing:
             raise RuntimeError(
                 f"{cloud['label']} 配置不完整，缺少：{'、'.join(missing)}。"
-                f"请在 src/config.py 里填写，或先设置同名环境变量；"
+                f"请在项目根目录的 .env 中填写，或先设置同名环境变量；"
                 f"也可以在界面右上角切换到 ollama 使用本地模型。"
             )
 

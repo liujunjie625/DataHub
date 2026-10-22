@@ -28,7 +28,7 @@ from src.config import (
     LLM_BASE_URL,
     LLM_MODEL,
 )
-from src.query_results import get_result_store
+from src.query_results import allows_previous_results, get_result_store
 from src.threads import ThreadStore, get_thread_store
 from src.tools import get_tool_definitions, TOOLSETS
 from src.trace_logger import save_trace
@@ -54,6 +54,9 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
   使用 GROUP BY 实体 ID + 名称，禁止只返回一个总数。
 - 默认只允许 SELECT；INSERT/UPDATE/DELETE 会被安全守卫拦截。
 - 不确定时调用 `ask_user_clarification` 问用户，不要猜。
+- 每个新问题都必须重新调用 `execute_sql` 查询，不能直接复用上一轮的
+  `result_id`。只有用户明确说“继续看上一轮结果 / 继续分页 /
+  基于上次结果”时，才允许用 `read_result_page` 读取旧结果。
 - 最终回答用中文，先说结论，再给关键数字，不要复述工具调用过程。
 """
 
@@ -68,6 +71,9 @@ class AgentContext:
     last_sql: str | None = None
     last_result_id: str | None = None
     chart_images: list[str] = field(default_factory=list)
+    # 本轮 execute_sql 生成的结果；read_result_page 默认只能读这些。
+    current_result_ids: set[str] = field(default_factory=set)
+    allow_previous_results: bool = False
 
     def think(self, icon: str, title: str, detail: str = "", status: str = "info") -> None:
         if self.thinking_callback:
@@ -77,6 +83,24 @@ class AgentContext:
                 pass
 
     def call(self, name: str, args: dict) -> dict:
+        if name == "read_result_page":
+            result_id = args.get("result_id")
+            if (
+                result_id
+                and result_id not in self.current_result_ids
+                and not self.allow_previous_results
+            ):
+                return {
+                    "error": (
+                        "该 result_id 来自之前的查询，当前是新的问题。"
+                        "请重新调用 execute_sql 查询最新结果。"
+                    ),
+                    "hint": (
+                        "只有用户明确要求“继续看上一轮结果 / 继续分页 / "
+                        "基于上次结果”时，才允许读取旧结果。"
+                    ),
+                }
+
         self.think("🔧", f"调用工具：{name}", _brief(args))
         fn = self.tool_map.get(name)
         if fn is None:
@@ -91,6 +115,7 @@ class AgentContext:
             self.last_sql = args.get("sql")
             if isinstance(result, dict) and result.get("result_id"):
                 self.last_result_id = result["result_id"]
+                self.current_result_ids.add(result["result_id"])
         if name == "generate_chart" and isinstance(result, dict):
             if result.get("success") and result.get("image_path"):
                 self.chart_images.append(result["image_path"])
@@ -288,11 +313,13 @@ class PydanticAgent:
             self._message_history = []
         return self._message_history
 
-    def _persist(self, messages: list, summary: str) -> None:
+    def _persist(self, messages: list, summary: str, question: str = "") -> None:
         try:
             if not self.thread_id:
+                # 会话标题用用户问题，而不是模型回答；列表里更容易辨认。
+                title = " ".join((question or summary or "新会话").split())[:40]
                 created = self.thread_store.create(
-                    title=(summary or "新会话")[:40],
+                    title=title,
                     database_name=self.database_name,
                     model_name=LLM_MODEL,
                 )
@@ -331,6 +358,7 @@ class PydanticAgent:
             tool_map=self.tool_map,
             clarification_callback=clarification_callback,
             thinking_callback=self._thinking_callback,
+            allow_previous_results=allows_previous_results(question),
         )
 
         intent = intent or self._guess_intent(question)
@@ -395,7 +423,7 @@ class PydanticAgent:
         answer = result.output if isinstance(result.output, str) else str(result.output)
         messages = list(result.all_messages())
         self._message_history = messages
-        self._persist(messages, answer)
+        self._persist(messages, answer, question)
 
         # 完整结果从落盘文件里取回，供界面展示
         rows = None

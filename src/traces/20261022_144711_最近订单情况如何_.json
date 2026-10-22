@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-10-22T14:47:11.342690",
+  "question": "最近订单情况如何？",
+  "sql": "SELECT DATE_FORMAT(r.return_time,'%Y-%m') AS ym, COUNT(*) AS return_cnt FROM trade_db.sales_return r WHERE r.is_deleted=0 GROUP BY DATE_FORMAT(r.return_time,'%Y-%m') ORDER BY ym",
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": false,
+  "error": "The next request would exceed the request_limit of 15. Consider raising the limit, or see the docs on usage limits for budget-aware patterns: https://pydantic.dev/docs/ai/core-concepts/agent/#usage-limits",
+  "iterations": 0,
+  "feedback": null
+}

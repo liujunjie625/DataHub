@@ -2,6 +2,12 @@ __pycache__/
 *.py[cod]
 *.log
 
+# 本地环境与配置（不要提交）
+.env
+.venv/
+.venv.broken/
+venv/
+
 # 运行时数据（不要提交）
 src/results/
 src/threads.db

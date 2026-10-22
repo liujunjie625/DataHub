@@ -54,34 +54,69 @@ class Thread:
         }
 
 
-def _guess_title(messages) -> str:
-    """从消息里猜一个标题：取第一条用户消息的前 40 个字。"""
+def _first_user_text(messages) -> str | None:
+    """从消息快照里提取第一条用户提问。
+
+    兼容两种格式：
+      - legacy：``{"role": "user", "content": "..."}``
+      - pydantic-ai：``{"kind": "request", "parts": [
+            {"part_kind": "system-prompt", ...},
+            {"part_kind": "user-prompt", "content": "..."},
+        ]}``
+    """
     try:
         items = json.loads(messages) if isinstance(messages, str) else messages
     except (ValueError, TypeError):
-        items = None
+        return None
+    if not isinstance(items, list):
+        return None
 
-    if isinstance(items, list):
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            role = item.get("role") or item.get("kind")
-            if role not in ("user", "request"):
-                continue
-            content = item.get("content") or item.get("parts")
-            if isinstance(content, str):
-                text = content
-            elif isinstance(content, list):
-                text = " ".join(
-                    str(part.get("content", "")) if isinstance(part, dict) else str(part)
-                    for part in content
-                )
-            else:
-                text = str(content or "")
-            text = " ".join(text.split())
-            if text:
-                return text[:40]
-    return "未命名会话"
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role") or item.get("kind")
+        if role not in ("user", "request"):
+            continue
+
+        parts = item.get("parts")
+        if isinstance(parts, list):
+            for part in parts:
+                if isinstance(part, str) and part.strip():
+                    return " ".join(part.split())
+                if not isinstance(part, dict):
+                    continue
+                part_kind = part.get("part_kind")
+                # pydantic-ai 的 request 里同时包含 system-prompt 和 user-prompt，
+                # 这里只取真正的用户输入，避免标题变成系统提示词。
+                if part_kind and part_kind != "user-prompt":
+                    continue
+                content = part.get("content")
+                if content is None:
+                    content = part.get("text")
+                if isinstance(content, str) and content.strip():
+                    return " ".join(content.split())
+
+        content = item.get("content")
+        if isinstance(content, str) and content.strip():
+            return " ".join(content.split())
+        if isinstance(content, list):
+            texts = []
+            for part in content:
+                if isinstance(part, dict):
+                    text = part.get("content") or part.get("text")
+                else:
+                    text = part
+                if isinstance(text, str) and text.strip():
+                    texts.append(text.strip())
+            if texts:
+                return " ".join(" ".join(texts).split())
+    return None
+
+
+def _guess_title(messages) -> str:
+    """从消息里猜一个标题：取第一条用户消息的前 40 个字。"""
+    text = _first_user_text(messages)
+    return (text or "未命名会话")[:40]
 
 
 class ThreadStore:
@@ -200,17 +235,23 @@ class ThreadStore:
                 "SELECT * FROM threads ORDER BY last_activity_at DESC LIMIT ?",
                 (max(1, int(limit)),),
             ).fetchall()
-        return [
-            Thread(
-                r["id"],
-                r["title"],
-                r["database_name"],
-                r["model_name"],
-                r["created_at"],
-                r["last_activity_at"],
+        threads = []
+        for r in rows:
+            # 列表标题优先取第一条用户提问。这样即使旧数据里存的是
+            # AI 回答，打开「会话」时显示的也是用户当时问的问题。
+            question = _first_user_text(r["messages_json"])
+            display_title = (question or r["title"] or "未命名会话")[:40]
+            threads.append(
+                Thread(
+                    r["id"],
+                    display_title,
+                    r["database_name"],
+                    r["model_name"],
+                    r["created_at"],
+                    r["last_activity_at"],
+                )
             )
-            for r in rows
-        ]
+        return threads
 
     def delete(self, thread_id: str) -> bool:
         with self._connect() as conn:

@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-10-22T14:29:33.708682",
+  "question": "最近订单情况如何？",
+  "sql": null,
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": false,
+  "error": "process() takes no keyword arguments",
+  "iterations": 0,
+  "feedback": null
+}

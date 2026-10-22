@@ -2,7 +2,7 @@
 import json
 import logging
 from src.tools import TOOL_DEFINITIONS, create_tool_map, get_tool_definitions
-from src.query_results import get_result_store
+from src.query_results import allows_previous_results, get_result_store
 from src.threads import get_thread_store
 from src.trace_logger import save_trace
 from src.config import AGENT_MAX_ITERATIONS, LLM_MODEL
@@ -70,6 +70,10 @@ Before answering knowledge questions (e.g. "what is...", "how does...", "explain
 - Always add LIMIT for large result sets.
 - Always call validate_and_test_sql BEFORE execute_sql.
 - Always call link_values BEFORE generating SQL with WHERE filters.
+- Every NEW question must re-run execute_sql. Do NOT reuse a previous result_id
+  via read_result_page. Only when the user explicitly asks to continue viewing
+  the previous result ("继续看上一轮结果 / 继续分页 / 基于上次结果") may you
+  read an old result_id.
 
 ## ⛔ AMBIGUITY
 If decompose_query returns non-empty "ambiguities" array: MUST call ask_user_clarification for each. Do NOT proceed until resolved.
@@ -284,6 +288,8 @@ class Agent:
         last_sql = None
         last_execution_result = None
         last_schema_data = None      # 仅 schema 类查询使用
+        _current_result_ids = set()  # 本轮 execute_sql 生成的结果
+        _allow_previous_results = allows_previous_results(question)
         _chart_images = []           # track generated chart image paths
         _column_translations = {}     # English->Chinese column name mapping
         schema_used = ""
@@ -422,13 +428,13 @@ class Agent:
                 _think("⏰", "处理超时",
                        f"查询处理超过 {_timeout} 秒未完成，请尝试简化问题或检查网络连接",
                        status="error")
-                self._persist_thread(messages, "超时")
+                self._persist_thread(messages, "超时", question)
                 return {'success': False, 'sql': last_sql, 'result': None, 'error': f'Agent超时（{_timeout}秒）。API响应过慢，请检查网络或切换为本地模型。', 'iterations': iteration}
             try:
                 response = self.llm.chat(messages, tools=_tools)
             except Exception as e:
                 logger.error("LLM call failed at iteration %d: %s", iteration, e)
-                self._persist_thread(messages, "调用失败")
+                self._persist_thread(messages, "调用失败", question)
                 return {
                     "success": False,
                     "sql": last_sql,
@@ -490,6 +496,7 @@ class Agent:
                 self._persist_thread(
                     messages + [{"role": "assistant", "content": msg.content}],
                     msg.content or "",
+                    question,
                 )
                 return {
                     "success": True,
@@ -530,6 +537,25 @@ class Agent:
 
                     if tool_name == "ask_user_clarification":
                         tool_result = self._handle_clarification(tool_args)
+                    elif tool_name == "read_result_page":
+                        _rid = tool_args.get("result_id")
+                        if (
+                            _rid
+                            and _rid not in _current_result_ids
+                            and not _allow_previous_results
+                        ):
+                            tool_result = {
+                                "error": (
+                                    "该 result_id 来自之前的查询，当前是新的问题。"
+                                    "请重新调用 execute_sql 查询最新结果。"
+                                ),
+                                "hint": (
+                                    "只有用户明确要求“继续看上一轮结果 / 继续分页 / "
+                                    "基于上次结果”时，才允许读取旧结果。"
+                                ),
+                            }
+                        else:
+                            tool_result = self._execute_tool(tool_name, tool_args)
                     else:
                         tool_result = self._execute_tool(tool_name, tool_args)
 
@@ -586,6 +612,8 @@ class Agent:
 
                     # Track execution results（模型只拿预览，界面需要完整数据）
                     if tool_name == "execute_sql" and tool_result.get("success"):
+                        if tool_result.get("result_id"):
+                            _current_result_ids.add(tool_result["result_id"])
                         row_count = tool_result.get("row_count", 0)
                         cols = tool_result.get("columns", [])
                         preview = tool_result.get("preview", []) or []
@@ -649,7 +677,7 @@ class Agent:
 
             # Case 3: Empty message (should not happen)
             logger.warning("LLM returned empty message.")
-            self._persist_thread(messages, "空响应")
+            self._persist_thread(messages, "空响应", question)
             return {
                 "success": False,
                 "sql": last_sql,
@@ -663,7 +691,7 @@ class Agent:
         _think("⚠️", "处理步骤过多",
                f"AI 尝试了 {self.max_iterations} 步仍未能完成查询，请尝试简化问题表述",
                status="error")
-        self._persist_thread(messages, "超过迭代上限")
+        self._persist_thread(messages, "超过迭代上限", question)
         return {
             "success": False,
             "sql": last_sql,
@@ -691,12 +719,14 @@ class Agent:
             logger.warning("恢复会话失败：%s", exc)
         return []
 
-    def _persist_thread(self, messages, summary=""):
+    def _persist_thread(self, messages, summary="", question=""):
         """每轮结束覆盖写入完整消息快照。"""
         try:
             if not self.thread_id:
+                # 会话标题用用户问题，而不是模型回答；列表里更容易辨认。
+                title = " ".join((question or summary or "新会话").split())[:40]
                 created = self.thread_store.create(
-                    title=(summary or "新会话")[:40],
+                    title=title,
                     database_name=self.database_name,
                     model_name=LLM_MODEL,
                 )

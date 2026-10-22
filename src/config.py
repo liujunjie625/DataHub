@@ -2,6 +2,37 @@
 import os
 import socket
 
+
+def _load_dotenv():
+    """从项目根目录的 .env 读取配置（无需额外依赖）。
+
+    已存在的系统环境变量优先，不会被 .env 覆盖。
+    这样换电脑时只需复制 .env.example 为 .env 并填写，无需改代码。
+    """
+    from pathlib import Path
+
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.is_file():
+        return
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_dotenv()
+
 # ============================================================
 # HuggingFace offline / mirror settings
 # Must be set BEFORE any huggingface/transformers import
@@ -186,7 +217,8 @@ LLM_PROVIDER = os.getenv("LLM_PROVIDER", "custom")
 # 任何兼容 OpenAI /chat/completions 协议的服务都能接：
 #   通义千问、Kimi、DeepSeek、OpenAI、vLLM、Ollama(OpenAI 端点)…
 # ============================================================
-LLM_API_KEY = os.getenv("LLM_API_KEY", "sk-156391756a144886915124e649462cc6")
+# 密钥不再写死在代码里：请在 .env 或系统环境变量中设置 LLM_API_KEY
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com")
 LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
 

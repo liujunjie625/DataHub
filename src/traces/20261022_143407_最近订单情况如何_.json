@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-10-22T14:34:07.004429",
+  "question": "最近订单情况如何？",
+  "sql": null,
+  "schema_snapshot": "",
+  "result_summary": "",
+  "success": false,
+  "error": "status_code: 402, model_name: deepseek-flash, body: {'message': 'Insufficient Balance (request_id: b61855e9-58bd-4a33-8092-69cbf45e97d7)', 'type': 'unknown_error', 'param': None, 'code': 'invalid_request_error'}",
+  "iterations": 0,
+  "feedback": null
+}

@@ -58,6 +58,18 @@ class Database:
             pool_pre_ping=True,
         )
 
+    def close(self) -> None:
+        """释放当前数据库的连接池。
+
+        重连数据库时旧实例如果一直不释放，会留下无用的连接池；
+        关闭后 ``connected`` 置为 False，避免被误认为仍可用。
+        """
+        try:
+            self.engine.dispose()
+        except Exception as exc:  # noqa: BLE001 - 关闭失败不应阻塞重连
+            logger.warning("关闭数据库连接池失败（%s）：%s", self.db_name, exc)
+        self.connected = False
+
     # ==================================================================
     # Schema Methods
     # ==================================================================
@@ -660,6 +672,14 @@ class MultiDatabase:
             logger.info("MultiDatabase: %d/%d database(s) connected.",
                         sum(1 for d in self._db_list if d.connected),
                         len(self._db_list))
+
+    def close(self) -> None:
+        """关闭所有底层数据库连接池。重连时由 GUI 调用。"""
+        for db in self._db_list:
+            db.close()
+        self.databases.clear()
+        self._db_list.clear()
+        self.connected = False
 
     # ------------------------------------------------------------------
     # Helpers
