@@ -131,79 +131,111 @@ MYSQL_USER = os.getenv("MYSQL_USER", "root")
 MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
 MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "")
 
+# --- SQLite（可选）：直接挂载本地 .sqlite/.db 文件，可与 MySQL 混用 ---
+SQLITE_DATABASE = os.getenv("SQLITE_DATABASE", "")
+SQLITE_DATABASES = os.getenv("SQLITE_DATABASES", "")
+
 
 def get_database_configs():
     """Build list of database configurations from environment.
 
-    Resolution order (first match wins):
-      1. ``DATABASES`` env var — full JSON array of per-database configs::
+    支持两种引擎：
+      - ``mysql``（默认）——连接 MySQL 服务器；
+      - ``sqlite``——直接挂载本地 ``.sqlite``/``.db`` 文件
+        （Spider / BIRD 等公开 NL2SQL 基准通常是 SQLite 文件）。
 
-           [{"name":"sales","host":"10.0.0.1","database":"sales_db"},
-            {"name":"hr","database":"hr_db"}]
+    解析来源（按顺序；MySQL 与 SQLite 配置可以混合共存）：
+      1. ``DATABASES`` 环境变量——完整 JSON 数组，可显式指定 engine::
 
-      2. ``MYSQL_DATABASES`` env var — comma-separated database names (same
-         server / same credentials)::
+           [{"name":"sales","database":"sales_db"},
+            {"engine":"sqlite","path":"D:/data/bird/student.sqlite","name":"student"}]
 
-           "student_course_db,orders_db,products_db"
+      2. ``MYSQL_DATABASES`` 环境变量——逗号分隔的数据库名（同一服务器）
+      3. ``SQLITE_DATABASES`` 环境变量——分号分隔的 SQLite 文件路径
+      4. ``MYSQL_DATABASE`` 环境变量——单库模式（向后兼容）
+      5. ``SQLITE_DATABASE`` 环境变量——单个 SQLite 文件
 
-      3. ``MYSQL_DATABASE`` env var (or its default) — single-database mode
-         (full backward compatibility).
-
-    Each config dict supports these keys (all optional except ``database``):
-      - ``name``       — logical alias shown to the agent (defaults to ``database``)
-      - ``host``       — falls back to ``MYSQL_HOST``
-      - ``port``       — falls back to ``MYSQL_PORT``
-      - ``user``       — falls back to ``MYSQL_USER``
-      - ``password``   — falls back to ``MYSQL_PASSWORD``
-      - ``database``   — actual MySQL database name on the server
+    SQLite 条目键：
+      - ``path`` —— SQLite 文件路径（必填）
+      - ``name`` —— 逻辑别名（默认取文件名去扩展名）
     """
+    import json as _json
+    import os.path as _osp
+
+    def _sqlite_cfg(path, name=None):
+        full = _osp.abspath(_osp.expanduser(str(path).strip().strip('"')))
+        alias = name or _osp.splitext(_osp.basename(full))[0] or full
+        return {"name": alias, "engine": "sqlite", "path": full}
+
     # Method 1: Full JSON config via DATABASES env var
     db_json = os.getenv("DATABASES")
     if db_json:
         try:
-            import json as _json
-            configs = _json.loads(db_json)
-            for cfg in configs:
-                cfg.setdefault("name", cfg["database"])
-                cfg.setdefault("host", MYSQL_HOST)
-                cfg.setdefault("port", MYSQL_PORT)
-                cfg.setdefault("user", MYSQL_USER)
-                cfg.setdefault("password", MYSQL_PASSWORD)
-            return configs
+            configs = []
+            for raw_cfg in _json.loads(db_json):
+                cfg = dict(raw_cfg)
+                if str(cfg.get("engine", "mysql")).lower() == "sqlite":
+                    path = cfg.get("path") or cfg.get("database") or ""
+                    if not path:
+                        continue
+                    entry = _sqlite_cfg(path, cfg.get("name"))
+                    for k, v in cfg.items():
+                        if k not in ("name", "path", "engine", "database"):
+                            entry[k] = v
+                    configs.append(entry)
+                else:
+                    cfg.setdefault("name", cfg["database"])
+                    cfg.setdefault("host", MYSQL_HOST)
+                    cfg.setdefault("port", MYSQL_PORT)
+                    cfg.setdefault("user", MYSQL_USER)
+                    cfg.setdefault("password", MYSQL_PASSWORD)
+                    cfg.setdefault("engine", "mysql")
+                    configs.append(cfg)
+            if configs:
+                return configs
         except Exception:
             pass  # fall through on parse errors
 
-    # Method 2: Comma-separated list of database names (same server)
-    db_list = os.getenv("MYSQL_DATABASES")
-    if db_list:
-        names = [n.strip() for n in db_list.split(",") if n.strip()]
-        return [
-            {
-                "name": name,
-                "host": MYSQL_HOST,
-                "port": MYSQL_PORT,
-                "user": MYSQL_USER,
-                "password": MYSQL_PASSWORD,
-                "database": name,
-            }
-            for name in names
-        ]
+    configs = []
 
-    # Method 3: Single database from MYSQL_DATABASE env var (backward compatible)
-    if MYSQL_DATABASE:
-        return [
-            {
-                "name": MYSQL_DATABASE,
-                "host": MYSQL_HOST,
-                "port": MYSQL_PORT,
-                "user": MYSQL_USER,
-                "password": MYSQL_PASSWORD,
-                "database": MYSQL_DATABASE,
-            }
-        ]
+    # Method 2: Comma-separated MySQL database names (same server)
+    db_list = os.getenv("MYSQL_DATABASES", "")
+    for name in [n.strip() for n in db_list.split(",") if n.strip()]:
+        configs.append({
+            "name": name,
+            "engine": "mysql",
+            "host": MYSQL_HOST,
+            "port": MYSQL_PORT,
+            "user": MYSQL_USER,
+            "password": MYSQL_PASSWORD,
+            "database": name,
+        })
+
+    # Method 3: Semicolon-separated SQLite file paths
+    sq_list = os.getenv("SQLITE_DATABASES", "")
+    for p in [x.strip() for x in sq_list.split(";") if x.strip()]:
+        configs.append(_sqlite_cfg(p))
+
+    # Method 4/5: single-source fallback（保持旧行为，且不与方法 2/3 重复）
+    if MYSQL_DATABASE and not any(
+        str(c.get("engine", "mysql")) == "mysql" for c in configs
+    ):
+        configs.append({
+            "name": MYSQL_DATABASE,
+            "engine": "mysql",
+            "host": MYSQL_HOST,
+            "port": MYSQL_PORT,
+            "user": MYSQL_USER,
+            "password": MYSQL_PASSWORD,
+            "database": MYSQL_DATABASE,
+        })
+    if SQLITE_DATABASE and not any(
+        c.get("engine") == "sqlite" for c in configs
+    ):
+        configs.append(_sqlite_cfg(SQLITE_DATABASE))
 
     # Nothing configured — return empty; GUI dialog or env vars are needed
-    return []
+    return configs
 
 
 # Resolved list of database configs used by the rest of the application
@@ -219,8 +251,8 @@ LLM_PROVIDER = os.getenv("LLM_PROVIDER", "custom")
 # ============================================================
 # 密钥不再写死在代码里：请在 .env 或系统环境变量中设置 LLM_API_KEY
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com")
-LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.8-flash")
 
 # ============================================================
 # Agent / SQL 执行策略

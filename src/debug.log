@@ -6543,3 +6543,18 @@ pydantic_ai.exceptions.UsageLimitExceeded: The next request would exceed the req
 2026-10-22 17:09:42 [INFO] HTTP Request: GET https://hf-mirror.com/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
 2026-10-22 17:09:42 [INFO] Embedding model loaded (online).
 2026-10-22 17:09:45 [INFO] Embedding model loaded via lazy init.
+2026-10-22 19:21:25 [INFO] Discovered 7 user database(s) on localhost:3306: ['base_db', 'cinema', 'crm_db', 'finance_db', 'inventory_db', 'sys_db', 'trade_db']
+2026-10-22 19:21:27 [INFO] Database connected: base_db (MySQL @ localhost:3306/base_db)
+2026-10-22 19:21:27 [INFO] Database connected: crm_db (MySQL @ localhost:3306/crm_db)
+2026-10-22 19:21:27 [INFO] Database connected: finance_db (MySQL @ localhost:3306/finance_db)
+2026-10-22 19:21:27 [INFO] Database connected: inventory_db (MySQL @ localhost:3306/inventory_db)
+2026-10-22 19:21:27 [INFO] Database connected: sys_db (MySQL @ localhost:3306/sys_db)
+2026-10-22 19:21:27 [INFO] Database connected: trade_db (MySQL @ localhost:3306/trade_db)
+2026-10-22 19:21:27 [INFO] MultiDatabase: 6/6 database(s) connected.
+2026-10-22 19:21:28 [INFO] 已连接 6 个数据库
+2026-10-22 19:21:28 [INFO] 正在后台加载语义模型……
+2026-10-24 17:45:43 [INFO] 数据库已重新连接：0 个数据库
+2026-10-24 17:45:43 [ERROR] Agent timed out after 0 seconds
+2026-10-24 17:45:43 [INFO] 已连接 0 个数据库
+2026-10-24 17:45:43 [INFO] 正在后台加载语义模型……
+2026-10-24 17:45:45 [WARNING] 'GRANT ALL ON demo.* TO 'u'@'%'' contains unsupported syntax. Falling back to parsing as a 'Command'.

@@ -100,6 +100,7 @@ After all analysis is complete:
 ## Key Rules
 - Use explicit JOIN syntax.
 - MySQL: LIMIT not TOP, GROUP_CONCAT for aggregation.
+- If the connected database is a SQLite file: still use LIMIT / GROUP_CONCAT; no information_schema, rely on the provided schema text; for current date use date('now') instead of CURDATE()/NOW().
 - GROUP BY must include primary key + display columns.
 - If validation fails, read error and fix — don't retry blindly.
 - If data not found, clearly state that — don't show unrelated data as compensation.

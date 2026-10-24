@@ -1,2 +1,8 @@
 -r requirements.txt
 pytest>=8
+
+
+# evals/run_spider.py 依赖（Spider 官方 exec_eval 需要）
+tqdm>=4.66
+
+sqlparse>=0.5

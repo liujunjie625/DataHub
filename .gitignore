@@ -14,3 +14,5 @@ src/threads.db
 src/threads.db-*
 src/knowledge.db
 src/knowledge.db-*
+
+evals/out/

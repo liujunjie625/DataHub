@@ -241,7 +241,7 @@ def _cli_connect_database() -> MultiDatabase | None:
 
     print()
     print(_c("  ╔" + "═" * 50 + "╗", TermColor.BOLD))
-    print(_c("  ║", TermColor.BOLD) + "  🔗  连接 MySQL 数据库" + " " * 25 + _c("║", TermColor.BOLD))
+    print(_c("  ║", TermColor.BOLD) + "  🔗  连接数据库（MySQL / SQLite）" + " " * 10 + _c("║", TermColor.BOLD))
     print(_c("  ╚" + "═" * 50 + "╝", TermColor.BOLD))
     print(_c("  （输入回车使用默认值）", TermColor.DIM))
     print()
@@ -257,6 +257,21 @@ def _cli_connect_database() -> MultiDatabase | None:
                 return val
             if default:
                 return default
+
+    kind = _ask("数据库类型 mysql / sqlite", "mysql").strip().lower()
+    if kind.startswith("s"):
+        pth = _ask("SQLite 文件路径").strip().strip(chr(34))
+        if not pth:
+            print(_c("  ✗ 已取消", TermColor.RED))
+            return None
+        mdb = MultiDatabase([{"engine": "sqlite", "path": pth}])
+        if not mdb.connected:
+            print(_c(f"  ✗ 打开失败: {mdb.connect_error}", TermColor.RED))
+            return None
+        info = mdb.list_databases()[0]
+        print(_c(f"  ✓ 已连接 SQLite「{info['name']}」（{len(info['tables'])} 张表）\n",
+                 TermColor.GREEN))
+        return mdb
 
     host = _ask("主机地址", "localhost")
     port = _ask("端口", "3306")

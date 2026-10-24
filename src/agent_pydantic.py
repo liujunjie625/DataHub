@@ -44,7 +44,7 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
 3. 如果问题涉及业务口径（例如"营收""活跃用户"），先调用
    `search_knowledge_base` 查已保存的定义。
 4. 字段名、表名必须来自工具返回的结构，禁止凭空猜测。
-5. 写出 SQL 后调用 `execute_sql`。工具默认只读，并会自动补 LIMIT。
+5. 写出 SQL 后调用 `execute_sql`。工具默认只读，并会自动补 LIMIT。SQL 方言跟随实际连接的库（MySQL 或 SQLite），优先用两者通用的写法。
 6. `execute_sql` 只返回小预览和 `result_id`；需要更多行时调用
    `read_result_page(result_id, offset, limit)`。
 7. 用户要统计/趋势时调用 `analyze_data`；明确要图时调用 `generate_chart`。

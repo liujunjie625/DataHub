@@ -1,5 +1,6 @@
 # database.py
 import logging
+import os
 import re
 from collections import deque
 from urllib.parse import quote_plus
@@ -17,32 +18,69 @@ logger = logging.getLogger(__name__)
 # ==================================================================
 
 class Database:
-    """Connection to a single MySQL database."""
+    """Connection to a single database (MySQL server or a SQLite file)."""
 
     def __init__(self, host="localhost", port="3306", user="root",
-                 password="", database="", name=None):
-        self.db_name = name or database   # logical alias for the agent
-        self.host = host
-        self.port = str(port)
-        self.user = user
-        self.password = password
-        self.database = database          # actual MySQL db name
+                 password="", database="", name=None,
+                 engine="mysql", path=None):
+        self.engine_name = (engine or "mysql").strip().lower()
+        if self.engine_name not in ("mysql", "sqlite"):
+            raise ValueError(f"不支持的数据库引擎: {engine!r}（支持 mysql / sqlite）")
+        self.dialect = "sqlite" if self.engine_name == "sqlite" else "mysql"
+        self.path = str(path or "")
+
+        if self.engine_name == "sqlite":
+            self.database = os.path.basename(self.path)
+            self.db_name = name or os.path.splitext(self.database)[0] or self.database
+            self.host = ""
+            self.port = ""
+            self.user = ""
+            self.password = ""
+        else:
+            self.db_name = name or database   # logical alias for the agent
+            self.host = host
+            self.port = str(port)
+            self.user = user
+            self.password = password
+            self.database = database          # actual MySQL db name
+
         self.allow_dangerous = ALLOW_DANGEROUS_SQL
         self.max_rows = MAX_RESULT_ROWS
-        self.engine = self._create_engine()
-        self.metadata = MetaData()
+        self.timeout_sec = QUERY_TIMEOUT_SEC
+        self.engine = None
+        self.metadata = None
         self.connected = False
         self.connect_error = None
+
+        if self.engine_name == "sqlite" and not os.path.isfile(self.path):
+            self.connect_error = f"SQLite 文件不存在: {self.path}"
+            logger.error("Database [%s] %s", self.db_name, self.connect_error)
+            return
+
+        self.engine = self._create_engine()
+        self.metadata = MetaData()
         try:
             self.metadata.reflect(bind=self.engine)
             self.connected = True
-            logger.info("Database connected: %s (MySQL @ %s:%s/%s)",
-                        self.db_name, self.host, self.port, self.database)
+            logger.info("Database connected: %s (%s)", self.db_name, self.location)
         except SQLAlchemyError as e:
             self.connect_error = str(e)
             logger.error("Database [%s] connection failed: %s", self.db_name, e)
 
+    @property
+    def location(self) -> str:
+        """人类可读的连接目标（日志与 schema 文本里显示）。"""
+        if self.engine_name == "sqlite":
+            return f"SQLite 文件 {self.path}"
+        return f"MySQL @ {self.host}:{self.port}/{self.database}"
+
     def _create_engine(self):
+        if self.engine_name == "sqlite":
+            from pathlib import Path as _P
+            posix = _P(self.path).as_posix()
+            if "%" in posix:  # URL 里百分号必须转义为 %25
+                posix = posix.replace("%", "%25")
+            return create_engine(f"sqlite:///{posix}")
         url = (
             f"mysql+pymysql://{self.user}:{quote_plus(self.password)}"
             f"@{self.host}:{self.port}/{self.database}"
@@ -58,12 +96,56 @@ class Database:
             pool_pre_ping=True,
         )
 
+    # ------------------------------------------------------------------
+    # 方言适配：别名前缀还原 / 执行超时
+    # ------------------------------------------------------------------
+
+    def _strip_alias_prefix(self, sql: str) -> str:
+        """执行前把 MultiDatabase 的别名限定还原成裸表名（仅 SQLite）。
+
+        SQLite 跨文件查询依赖 ATTACH（守卫里永远禁止），路由已选定目标
+        文件，因此 ``别名`.`表`` / 别名.表 直接去掉即可。
+        """
+        if self.engine_name != "sqlite":
+            return sql
+        alias = re.escape(self.db_name)
+        return re.sub(rf"`{alias}`\.|\b{alias}\.", "", sql)
+
+    def _arm_sqlite_timeout(self, conn):
+        """给 SQLite 连接挂 progress handler 超时（长查询可中断）。
+
+        SQLite 驱动没有 pymysql 那样的 read_timeout；progress handler
+        每执行 N 条虚拟机指令回调一次，返回非 0 即中断当前语句。
+        """
+        if self.engine_name != "sqlite":
+            return None
+        import time as _time
+        raw = conn.connection.dbapi_connection
+        deadline = _time.monotonic() + max(1, int(self.timeout_sec or 30))
+
+        def _handler():
+            return 1 if _time.monotonic() > deadline else 0
+
+        raw.set_progress_handler(_handler, 2000)
+        return raw
+
+    @staticmethod
+    def _disarm_sqlite_timeout(raw):
+        if raw is not None:
+            try:
+                raw.set_progress_handler(None, 0)
+            except Exception:  # noqa: BLE001 - 解除失败不应影响主流程
+                pass
+
     def close(self) -> None:
         """释放当前数据库的连接池。
 
         重连数据库时旧实例如果一直不释放，会留下无用的连接池；
         关闭后 ``connected`` 置为 False，避免被误认为仍可用。
         """
+        if self.engine is None:
+            self.connected = False
+            return
         try:
             self.engine.dispose()
         except Exception as exc:  # noqa: BLE001 - 关闭失败不应阻塞重连
@@ -110,7 +192,7 @@ class Database:
                                 schema_text += f"  {col_name} samples: {', '.join(values[:8])}\n"
 
                         # Numeric columns: min/max range
-                        elif any(t in col_type for t in ['INT', 'DECIMAL', 'FLOAT', 'DOUBLE', 'TINYINT', 'BIGINT']):
+                        elif any(t in col_type for t in ['INT', 'DECIMAL', 'FLOAT', 'DOUBLE', 'TINYINT', 'BIGINT', 'REAL', 'NUMERIC']):
                             if col_name.endswith('_id'):
                                 continue  # skip ID columns
                             result = conn.execute(
@@ -216,7 +298,8 @@ class Database:
     def check_sql_safety(self, sql):
         """用 AST 守卫检查 SQL（保留旧的 (is_safe, message) 接口）。"""
         guard = sql_guard.check_sql(
-            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+            sql, dialect=self.dialect,
+            allow_dangerous=self.allow_dangerous, max_rows=self.max_rows,
         )
         if not guard.allowed:
             return False, guard.reason
@@ -225,9 +308,11 @@ class Database:
         return True, None
 
     def execute_sql(self, sql):
+        sql = self._strip_alias_prefix(sql)
         # --- AST 安全守卫（默认只读 + 自动补 LIMIT）---
         guard = sql_guard.check_sql(
-            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+            sql, dialect=self.dialect,
+            allow_dangerous=self.allow_dangerous, max_rows=self.max_rows,
         )
         if not guard.allowed:
             logger.warning("SQL BLOCKED: %s", guard.reason)
@@ -236,16 +321,20 @@ class Database:
 
         try:
             with self.engine.connect() as conn:
-                statements = self._split_statements(safe_sql)
-                all_rows, all_columns = [], []
-                for stmt in statements:
-                    result = conn.execute(text(stmt))
-                    if result.returns_rows:
-                        rows = result.fetchall()
-                        all_rows.extend(rows)
-                        if not all_columns:
-                            all_columns = list(result.keys())
-                conn.commit()
+                raw = self._arm_sqlite_timeout(conn)
+                try:
+                    statements = self._split_statements(safe_sql)
+                    all_rows, all_columns = [], []
+                    for stmt in statements:
+                        result = conn.execute(text(stmt))
+                        if result.returns_rows:
+                            rows = result.fetchall()
+                            all_rows.extend(rows)
+                            if not all_columns:
+                                all_columns = list(result.keys())
+                    conn.commit()
+                finally:
+                    self._disarm_sqlite_timeout(raw)
                 result = {"success": True}
                 if all_rows:
                     result["rows"] = all_rows
@@ -259,13 +348,18 @@ class Database:
                     result["warning"] = "已执行写操作（危险模式已开启）。"
                 return result
         except SQLAlchemyError as e:
-            logger.error(f"SQL execution error: {e}")
-            return {"success": False, "error": str(e)}
+            msg = str(e)
+            if self.engine_name == "sqlite" and "interrupted" in msg:
+                msg = f"查询执行超时（超过 {self.timeout_sec} 秒）被中断：{msg}"
+            logger.error(f"SQL execution error: {msg}")
+            return {"success": False, "error": msg}
 
     def test_sql(self, sql):
         """Test SQL in transaction, auto-rollback."""
+        sql = self._strip_alias_prefix(sql)
         guard = sql_guard.check_sql(
-            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+            sql, dialect=self.dialect,
+            allow_dangerous=self.allow_dangerous, max_rows=self.max_rows,
         )
         if not guard.allowed:
             return False, guard.reason
@@ -285,8 +379,10 @@ class Database:
 
     def validate_sql_syntax(self, sql):
         """Validate SQL syntax using EXPLAIN."""
+        sql = self._strip_alias_prefix(sql)
         guard = sql_guard.check_sql(
-            sql, allow_dangerous=self.allow_dangerous, max_rows=self.max_rows
+            sql, dialect=self.dialect,
+            allow_dangerous=self.allow_dangerous, max_rows=self.max_rows,
         )
         if not guard.allowed:
             return False, guard.reason
@@ -649,15 +745,25 @@ class MultiDatabase:
                            "(DATABASES / MYSQL_DATABASES / MYSQL_DATABASE).")
 
         for cfg in configs:
-            db = Database(
-                host=cfg.get("host", "localhost"),
-                port=cfg.get("port", "3306"),
-                user=cfg.get("user", "root"),
-                password=cfg.get("password", ""),
-                database=cfg.get("database", ""),
-                name=cfg.get("name", cfg.get("database", "")),
-            )
-            self.databases[db.db_name] = db
+            engine_name = str(cfg.get("engine", "mysql") or "mysql").lower()
+            if engine_name == "sqlite":
+                db = Database(engine="sqlite", path=cfg.get("path", ""),
+                              name=cfg.get("name") or None)
+            else:
+                db = Database(
+                    host=cfg.get("host", "localhost"),
+                    port=cfg.get("port", "3306"),
+                    user=cfg.get("user", "root"),
+                    password=cfg.get("password", ""),
+                    database=cfg.get("database", ""),
+                    name=cfg.get("name", cfg.get("database", "")),
+                    engine="mysql",
+                )
+            alias, bump = db.db_name, 2
+            while alias in self.databases:  # 别名撞车时自动加后缀
+                alias, bump = f"{db.db_name}_{bump}", bump + 1
+            db.db_name = alias
+            self.databases[alias] = db
             self._db_list.append(db)
 
         self.connected = any(db.connected for db in self._db_list)
@@ -732,6 +838,8 @@ class MultiDatabase:
                 "host": db.host,
                 "port": db.port,
                 "connected": db.connected,
+                "engine": db.engine_name,
+                "path": db.path,
                 "tables": db.get_table_names() if db.connected else [],
                 "error": db.connect_error if not db.connected else None,
             }
@@ -746,13 +854,17 @@ class MultiDatabase:
         """Return schema from **all** databases, with ``database.`` prefix
         on every table reference."""
         parts = []
+        multi = sum(1 for d in self._db_list if d.connected) > 1
         for db in self._db_list:
             if not db.connected:
                 continue
             schema = db.get_schema_with_values(max_samples)
-            schema = self._prefix_table_refs(schema, db.db_name)
-            parts.append(f"\n{'='*60}\n--- Database: {db.db_name} ({db.database})  "
-                         f"@{db.host}:{db.port}\n{'='*60}\n{schema}")
+            if multi:
+                # 多库才需要 ``库别名.表`` 限定；单库（如评测挂的单个
+                # SQLite 文件）加前缀反而会诱导模型写出 MySQL 风格 SQL
+                schema = self._prefix_table_refs(schema, db.db_name)
+            parts.append(f"\n{'='*60}\n--- Database: {db.db_name} ({db.location})\n"
+                         f"{'='*60}\n{schema}")
         return "\n".join(parts) if parts else "No connected databases."
 
     @staticmethod
@@ -765,12 +877,17 @@ class MultiDatabase:
     # ------------------------------------------------------------------
 
     def get_table_names(self) -> list[str]:
-        """Return all tables across all databases as ``db.table``."""
+        """Return all tables across all databases.
+
+        多库时返回 ``db.table``（供路由）；单库时返回裸表名，避免模型
+        在 SQLite 上学出 ``库名.表名`` 这种跑不了的写法。
+        """
+        multi = sum(1 for d in self._db_list if d.connected) > 1
         result = []
         for db in self._db_list:
             if db.connected:
                 for t in db.get_table_names():
-                    result.append(f"{db.db_name}.{t}")
+                    result.append(f"{db.db_name}.{t}" if multi else t)
         return result
 
     def get_columns(self, table_ref: str) -> list[dict]:

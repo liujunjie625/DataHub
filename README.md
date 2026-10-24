@@ -26,7 +26,7 @@ python run.py        # Windows 也可以用 py run.py
 ```
 LLM_API_KEY=你的密钥
 LLM_BASE_URL=https://api.deepseek.com
-LLM_MODEL=deepseek-flash
+LLM_MODEL=deepseek-chat
 ```
 系统环境变量优先于 `.env`；也可以直接设置同名环境变量而不创建文件。
 
@@ -36,6 +36,9 @@ LLM_MODEL=deepseek-flash
 
 ## 架构升级（对齐 SQLsaber 的工程实践）
 
+- **数据源**：除 MySQL 外支持 SQLite 文件——`SQLITE_DATABASE` / `SQLITE_DATABASES`（分号分隔）
+  或在 `DATABASES` JSON 里指定 `"engine":"sqlite"`；CLI 连接对话框也可选 sqlite。
+  Spider / BIRD 等公开基准就是 SQLite 文件，可直接挂上评测。
 - **Agent 后端**：默认 `pydantic-ai`（`AGENT_BACKEND=pydantic`）；依赖不可用时自动回退旧实现（`AGENT_BACKEND=legacy`）。
 - **模型配置**：只需改 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` 三项，即可切换任意 OpenAI 兼容服务。
 - **会话线程**：每轮结束把完整消息快照覆盖写入 SQLite（`src/threads.db`）。
