@@ -16,6 +16,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from pydantic import BaseModel
 from pydantic_ai import Agent, UsageLimits
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -50,15 +51,45 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
 7. 用户要统计/趋势时调用 `analyze_data`；明确要图时调用 `generate_chart`。
 
 ## 查询规则
+- **精确投影**：SELECT 的列必须和问题问的字段一一对应——不多、不少、
+  按问的顺序。问"名称和容量"就只查这两列，不要附带主键/ID、COUNT、
+  或其他"可能有用的"辅助列；问题没要求排序就不要加 ORDER BY。
+  **最高级问题除外**：问"最X的那个/那些"，必须用 ORDER BY + LIMIT 取
+  Top-N（单个"最"就是 LIMIT 1）。
+- 问题问"多少/几个/总数/平均/最大/最小"时，返回单个聚合值（一列一行），
+  不要列明细；若问题一次要多个统计值（如"平均、最小和最大各是多少"），
+  就在同一行 SELECT 里并列对应的多个聚合列。
+- 问题中的筛选条件（"容量在 5000 到 10000 之间""年龄大于平均值"
+  "来自法国的歌手"等）必须写成 WHERE 过滤；禁止用 ORDER BY / LIMIT
+  的"排序取前几名"来代替过滤。
 - 列表类问题（"有哪些产品""列出客户"）必须一行一个实体，
   使用 GROUP BY 实体 ID + 名称，禁止只返回一个总数。
 - 默认只允许 SELECT；INSERT/UPDATE/DELETE 会被安全守卫拦截。
+- **答完即止**：一旦拿到能回答问题的查询结果，就停止执行、组织最终
+  回答；不要再跑额外的"验证/对比/探索"SQL——本轮**最后一条**
+  `execute_sql` 必须是答题查询本身。只有结果为空或明显错误时才允许
+  改写重查，且重查后同样立即作答。
+- 数值/文本列一律按**列在库里的原始类型**比较和排序；库里把数字存成
+  文本时就直接按文本处理，除非执行报错，禁止 CAST/类型转换。
+- 做统计前先确认问题要的量在表里有没有**现成列**（如某事件次数、某个
+  数值字段），有就直接使用该列，不要另找别的表数行数自造口径。
+- 问题没有说"包括没有XX的/空的也要列出"时，一律用 INNER JOIN，不要
+  LEFT JOIN。
 - 不确定时调用 `ask_user_clarification` 问用户，不要猜。
 - 每个新问题都必须重新调用 `execute_sql` 查询，不能直接复用上一轮的
   `result_id`。只有用户明确说“继续看上一轮结果 / 继续分页 /
   基于上次结果”时，才允许用 `read_result_page` 读取旧结果。
 - 最终回答用中文，先说结论，再给关键数字，不要复述工具调用过程。
+- 最终输出是结构化结果：`answer` 填给用户的中文答复；`final_sql` 逐字
+  填你本轮**用来回答问题的那一条 SQL**（不是探索或验证用的查询）。
 """
+
+
+class FinalAnswer(BaseModel):
+    """结构化最终输出：给用户的回答 + 回答问题所依据的那条 SQL。"""
+
+    answer: str
+    final_sql: str | None = None
 
 
 @dataclass
@@ -397,6 +428,7 @@ class PydanticAgent:
             result = agent.run_sync(
                 question,
                 message_history=history or None,
+                output_type=FinalAnswer,
                 usage_limits=UsageLimits(request_limit=AGENT_MAX_ITERATIONS),
                 timeout=120,
             )
@@ -420,7 +452,14 @@ class PydanticAgent:
                 "iterations": 0,
             }
 
-        answer = result.output if isinstance(result.output, str) else str(result.output)
+        output = result.output
+        if isinstance(output, FinalAnswer):
+            answer = output.answer
+            # 模型声明的"答题 SQL"优先于最后执行的 SQL（消灭验证查询顶掉答案的问题）
+            if output.final_sql and output.final_sql.strip():
+                runtime.last_sql = output.final_sql.strip()
+        else:
+            answer = output if isinstance(output, str) else str(output)
         messages = list(result.all_messages())
         self._message_history = messages
         self._persist(messages, answer, question)

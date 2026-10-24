@@ -75,12 +75,16 @@ def main() -> None:
                     help="直接指定数据 json（如 all_dev.json），优先于 --split")
     ap.add_argument("--limit", type=int, default=20, help="本次跑多少题（0=全部）")
     ap.add_argument("--offset", type=int, default=0, help="跳过前 N 题")
+    ap.add_argument("--stride", type=int, default=0,
+                    help="每 N 题取 1 题（跨库抽样，如 --stride 10）")
     ap.add_argument("--db", default=None, help="只评这些 db_id，逗号分隔")
     ap.add_argument("--plug-value", action="store_true",
                     help="官方宽松模式：值预测错了也尝试代入 gold 的值再判")
     ap.add_argument("--keep-distinct", action="store_true",
                     help="保留 DISTINCT 语义（官方默认两边都去掉）")
     ap.add_argument("--out", default=None, help="输出目录（默认自动带时间戳）")
+    ap.add_argument("--resume", action="store_true",
+                    help="续跑：向 --out 里已有的 details.jsonl 追加，编号接着 --offset 继续")
     args = ap.parse_args()
     _force_utf8_console()
 
@@ -95,7 +99,22 @@ def main() -> None:
     _silence_traces()
 
     # 延迟到这里才 import 项目模块（确保上面的 env 重定向已生效）
-    from src.database import MultiDatabase
+    from src.database import Database, MultiDatabase
+
+    # 追踪每次真正执行的 SQL（Database.execute_sql 是统一入口，守卫改写后的
+    # applied_sql 也在这里）；用于 details 的 all_executed_sql 和 oracle 诊断。
+    exec_log: list[str] = []
+    _orig_execute_sql = Database.execute_sql
+
+    def _traced_execute_sql(self, sql):           # noqa: ANN001
+        res = _orig_execute_sql(self, sql)
+        if isinstance(res, dict) and res.get("applied_sql"):
+            exec_log.append(res["applied_sql"])
+        elif isinstance(res, dict) and res.get("blocked"):
+            exec_log.append(sql + "  --BLOCKED--")
+        return res
+
+    Database.execute_sql = _traced_execute_sql
     from src.llm_api import LLMAPI
     from src.dynamic_fewshot import DynamicFewShot
     from src.schema_linker import SchemaLinker
@@ -119,6 +138,8 @@ def main() -> None:
             usable.append(it)
         else:
             missing_dbs.add(it["db_id"])
+    if args.stride and args.stride > 1:
+        usable = usable[:: args.stride]
     usable = usable[args.offset:]
     if args.limit:
         usable = usable[: args.limit]
@@ -144,13 +165,15 @@ def main() -> None:
             pool[db_id] = (mdb, SchemaLinker(mdb), pth)
         return pool[db_id]
 
-    detail_f = (out_dir / "details.jsonl").open("w", encoding="utf-8")
+    detail_f = (out_dir / "details.jsonl").open("a" if args.resume else "w",
+                                          encoding="utf-8")
     by_db: dict[str, list[int]] = {}
     by_hard: dict[str, list[int]] = {}
-    n_ok = n_bad = n_skip = 0
+    n_ok = n_bad = n_skip = n_oracle = 0
     t_all = time.time()
 
-    for i, it in enumerate(usable, 1):
+    start_idx = args.offset + 1 if args.resume else 1
+    for i, it in enumerate(usable, start_idx):
         q, gold, db_id = it["question"], it["query"], it["db_id"]
         rec = {"idx": i, "db_id": db_id, "question": q, "gold_sql": gold,
                "hardness": it.get("hardness"), "pred_sql": None,
@@ -158,11 +181,22 @@ def main() -> None:
         t1 = time.time()
         try:
             mdb, linker, pth = get_db_ctx(db_id)
-            # 每题全新 agent → 零上下文，题与题之间互不影响
-            agent = create_agent(mdb, llm, linker, fewshot, Clarifier(llm),
-                                 thinking_callback=None, thread_id=None,
-                                 database_name=db_id)
-            res = agent.run(q)
+            # 每题全新 agent → 零上下文，题与题之间互不影响；
+            # 超时/轮数烧光这类基础设施失败自动重试一次
+            res = None
+            for attempt in (1, 2):
+                exec_log.clear()
+                agent = create_agent(mdb, llm, linker, fewshot, Clarifier(llm),
+                                     thinking_callback=None, thread_id=None,
+                                     database_name=db_id)
+                res = agent.run(q)
+                err_txt = str(res.get("error") or "").lower()
+                if res.get("success") or not any(
+                    k in err_txt for k in ("timeout", "timed out",
+                                           "request_limit", "usage limit")
+                ):
+                    break
+                print("    ~ 基础设施失败，自动重试一次", flush=True)
             rec["pred_sql"] = res.get("sql")
             rec["iterations"] = res.get("iterations")
             if res.get("error"):
@@ -175,12 +209,23 @@ def main() -> None:
                 rec["pred_sql"] = re.sub(
                     rf"`{re.escape(db_id)}`\.|\b{re.escape(db_id)}\.",
                     "", rec["pred_sql"])
-                rec["exec_acc"] = int(eval_exec_match(
-                    pth, rec["pred_sql"], gold,
-                    plug_value=args.plug_value,
-                    keep_distinct=args.keep_distinct,
-                    progress_bar_for_each_datapoint=False,
-                ))
+                def _score(sql_text: str) -> int:
+                    try:
+                        return int(eval_exec_match(
+                            pth, sql_text, gold,
+                            plug_value=args.plug_value,
+                            keep_distinct=args.keep_distinct,
+                            progress_bar_for_each_datapoint=False,
+                        ))
+                    except Exception:  # noqa: BLE001 - 诊断列，脏 SQL 判 0 即可
+                        return 0
+
+                rec["exec_acc"] = _score(rec["pred_sql"])
+                # oracle：本轮执行过的所有 SQL 里只要有一条能对上 gold，说明
+                # "模型其实答对了，只是 last_sql 采集错位/最后又跑了一遍验证"
+                uniq = list(dict.fromkeys(exec_log))
+                rec["all_executed_sql"] = uniq
+                rec["oracle_acc"] = 1 if any(_score(s) for s in uniq) else 0
         except AssertionError as e:      # 官方比较器对 gold 执行失败的断言
             rec["error"] = f"gold 执行异常：{e}"
             rec["exec_acc"] = None        # 不计入分母
@@ -194,6 +239,8 @@ def main() -> None:
             n_ok += 1; mark = "✓"
         else:
             n_bad += 1; mark = "✗"
+            if rec.get("oracle_acc"):
+                n_oracle += 1; mark = "△"   # 假错误：采集错位，其实答对过
         for bucket, key in ((by_db, db_id), (by_hard, rec["hardness"] or "?")):
             b = bucket.setdefault(key, [0, 0])
             if rec["exec_acc"] is not None:
@@ -208,12 +255,37 @@ def main() -> None:
         print(line, flush=True)
 
     detail_f.close()
+    # 统一从 details.jsonl 全量重建统计（兼容 --resume 的历史记录）
+    recs_all = [json.loads(x) for x in
+                (out_dir / "details.jsonl").read_text(encoding="utf-8").splitlines()
+                if x.strip()]
+    by_db, by_hard = {}, {}
+    n_ok = n_bad = n_skip = n_oracle = 0
+    for r in recs_all:
+        acc, dbk = r.get("exec_acc"), r.get("db_id", "?")
+        hk = r.get("hardness") or "?"
+        if acc is None:
+            n_skip += 1
+            continue
+        if acc:
+            n_ok += 1
+        else:
+            n_bad += 1
+            if r.get("oracle_acc"):
+                n_oracle += 1
+        for bucket, key in ((by_db, dbk), (by_hard, hk)):
+            b = bucket.setdefault(key, [0, 0])
+            b[0] += 1 if acc else 0
+            b[1] += 1
     evaluated = n_ok + n_bad
+    total = len(recs_all)
     summary = {
         "split": args.split, "data_file": str(data_path),
-        "total": est, "evaluated": evaluated,
+        "total": total, "evaluated": evaluated,
         "correct": n_ok, "wrong": n_bad, "skipped_gold_error": n_skip,
         "execution_accuracy": round(n_ok / evaluated, 4) if evaluated else None,
+        "oracle_correct_count": n_oracle,
+        "execution_accuracy_with_oracle": round((n_ok + n_oracle) / evaluated, 4) if evaluated else None,
         "seconds": round(time.time() - t_all, 1),
         "by_db": {k: {"acc": round(v[0] / v[1], 3), "ok": v[0], "n": v[1]}
                   for k, v in sorted(by_db.items())},
@@ -226,7 +298,10 @@ def main() -> None:
 
     print("\n" + "=" * 60)
     print(f"EX(执行准确率) = {summary['execution_accuracy']}   "
-          f"(对 {n_ok} / 错 {n_bad} / 跳过 {n_skip} / 共 {est})")
+          f"(对 {n_ok} / 错 {n_bad} / 跳过 {n_skip} / 共 {total})")
+    if n_oracle:
+        print(f"  其中 △ {n_oracle} 题属采集错位(本轮其它SQL命中gold)，"
+              f"计入后 EX ≤ {summary['execution_accuracy_with_oracle']}")
     for k, v in summary["by_hardness"].items():
         print(f"  难度 {k:<8} {v['ok']}/{v['n']} = {v['acc']}")
     print(f"明细：{out_dir / 'details.jsonl'}")

@@ -16,3 +16,7 @@ src/knowledge.db
 src/knowledge.db-*
 
 evals/out/
+
+# 运行时审计与历史（本地保留，不入库）
+src/traces/
+src/query_history.json

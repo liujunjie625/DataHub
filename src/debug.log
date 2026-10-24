@@ -6558,3 +6558,13 @@ pydantic_ai.exceptions.UsageLimitExceeded: The next request would exceed the req
 2026-10-24 17:45:43 [INFO] 已连接 0 个数据库
 2026-10-24 17:45:43 [INFO] 正在后台加载语义模型……
 2026-10-24 17:45:45 [WARNING] 'GRANT ALL ON demo.* TO 'u'@'%'' contains unsupported syntax. Falling back to parsing as a 'Command'.
+2026-10-24 19:30:02 [INFO] 数据库已重新连接：0 个数据库
+2026-10-24 19:30:02 [ERROR] Agent timed out after 0 seconds
+2026-10-24 19:30:02 [INFO] 已连接 0 个数据库
+2026-10-24 19:30:02 [INFO] 正在后台加载语义模型……
+2026-10-24 19:30:04 [WARNING] 'GRANT ALL ON demo.* TO 'u'@'%'' contains unsupported syntax. Falling back to parsing as a 'Command'.
+2026-10-24 19:31:02 [INFO] 数据库已重新连接：0 个数据库
+2026-10-24 19:31:03 [ERROR] Agent timed out after 0 seconds
+2026-10-24 19:31:03 [INFO] 已连接 0 个数据库
+2026-10-24 19:31:03 [INFO] 正在后台加载语义模型……
+2026-10-24 19:31:04 [WARNING] 'GRANT ALL ON demo.* TO 'u'@'%'' contains unsupported syntax. Falling back to parsing as a 'Command'.
