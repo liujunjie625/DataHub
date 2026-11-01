@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -98,7 +99,8 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
 - 每个新问题都必须重新调用 `execute_sql` 查询，不能直接复用上一轮的
   `result_id`。只有用户明确说“继续看上一轮结果 / 继续分页 /
   基于上次结果”时，才允许用 `read_result_page` 读取旧结果。
-- 最终回答用中文，先说结论，再给关键数字，不要复述工具调用过程。
+- 最终回答用中文，先说结论，再给关键数字（查到就说"共 N 条 / 是 X"并给
+  明细）；不要复述工具调用过程。查到 0 行时的回答格式见下方专项规则。
 - 最终输出是结构化结果：`answer` 填给用户的中文答复；`final_sql` 逐字
   填你本轮**用来回答问题的那一条 SQL**（不是探索或验证用的查询）。
 """
@@ -119,10 +121,27 @@ _SUPPLEMENT_RULE = """
   ④ 只问"多少/有没有"的问题不要跑补充查询，给结论即止。
 """
 
+# 空集绝对模式（ALLOW_EMPTY_SUPPLEMENT=0，如评测、或用户关掉补充时）：
+# 查到 0 行只能给结论，禁止贴任何"相关的信息"——这正是"查不到就返回
+# 空集、并说出查不到的结论"的硬要求。
+_EMPTY_ONLY_RULE = """
+- **空集回答格式（硬性）**：查询执行成功但返回 0 行时，整个回答只写结论——
+  第一句必须是"没有符合问题所述条件的记录"（或"不存在……"的等价说法），
+  最多再补一句说明查的是哪张表、按题目中什么条件查的。禁止附加
+  "补充说明 / 背景 / 相近数据"等任何段落，禁止列举与问题条件不符的记录。
+  不要复述工具调用过程。
+"""
+
 
 def _supplement_enabled() -> bool:
     return (os.getenv("ALLOW_EMPTY_SUPPLEMENT", "1") or "").strip().lower() \
         not in ("0", "false", "no", "off")
+
+
+def _norm_sql(sql: str | None) -> str:
+    """把 SQL 归一化成可比对的键：去多余空白、尾分号、尾部自动补的 LIMIT。"""
+    text = " ".join((sql or "").split()).rstrip(";")
+    return re.sub(r"\s+limit\s+\d+$", "", text, flags=re.IGNORECASE).strip()
 
 
 class FinalAnswer(BaseModel):
@@ -197,6 +216,8 @@ class AgentContext:
     chart_images: list[str] = field(default_factory=list)
     # 本轮 execute_sql 生成的结果；read_result_page 默认只能读这些。
     current_result_ids: set[str] = field(default_factory=set)
+    # 本轮每次 execute_sql 的 归一化SQL → result_id（空集结果也落盘了）。
+    sql_results: dict = field(default_factory=dict)
     allow_previous_results: bool = False
 
     def think(self, icon: str, title: str, detail: str = "", status: str = "info") -> None:
@@ -240,6 +261,9 @@ class AgentContext:
             if isinstance(result, dict) and result.get("result_id"):
                 self.last_result_id = result["result_id"]
                 self.current_result_ids.add(result["result_id"])
+                key = _norm_sql(args.get("sql"))
+                if key:
+                    self.sql_results[key] = result["result_id"]
         if name == "generate_chart" and isinstance(result, dict):
             if result.get("success") and result.get("image_path"):
                 self.chart_images.append(result["image_path"])
@@ -248,6 +272,29 @@ class AgentContext:
 
         self.think("📤", f"工具返回：{name}", _brief_result(result))
         return _jsonable(result)
+
+    def result_id_for(self, sql: str | None) -> str | None:
+        """按“答题 SQL（final_sql）”找回本轮对应的 result_id。
+
+        模型常在拿到空集后再跑核验/探索查询，若界面只看“最后执行的结果”，
+        会把那些查询的行数误当成答案展示（空集答案却显示相关数据）。
+        这里优先用映射表直接命中；没命中就在本轮落盘结果里按归一化 SQL
+        兜底比对（执行时可能被 sql_guard 补过 LIMIT）。都找不到返回 None。
+        """
+        target = _norm_sql(sql)
+        if not target:
+            return None
+        rid = self.sql_results.get(target)
+        if rid:
+            return rid
+        for rid in self.current_result_ids:
+            try:
+                data = get_result_store().load(rid)
+            except Exception:  # noqa: BLE001 - 结果文件过期/损坏时跳过
+                continue
+            if _norm_sql(data.get("sql") or "") == target:
+                return rid
+        return None
 
 
 def _brief(args: dict) -> str:
@@ -528,7 +575,8 @@ class PydanticAgent:
         agent = Agent(
             model,
             system_prompt=(SYSTEM_PROMPT
-                           + (_SUPPLEMENT_RULE if _supplement_enabled() else "")
+                           + (_SUPPLEMENT_RULE if _supplement_enabled()
+                              else _EMPTY_ONLY_RULE)
                            + memory_block),
             tools=tools,
             retries=1,
@@ -565,23 +613,31 @@ class PydanticAgent:
             }
 
         output = result.output
+        declared_sql: str | None = None
         if isinstance(output, FinalAnswer):
             answer = output.answer
             # 模型声明的"答题 SQL"优先于最后执行的 SQL（消灭验证查询顶掉答案的问题）
             if output.final_sql and output.final_sql.strip():
-                runtime.last_sql = output.final_sql.strip()
+                declared_sql = output.final_sql.strip()
+                runtime.last_sql = declared_sql
         else:
             answer = output if isinstance(output, str) else str(output)
         messages = list(result.all_messages())
         self._message_history = messages
         self._persist(messages, answer, question)
 
-        # 完整结果从落盘文件里取回，供界面展示
+        # 完整结果从落盘文件里取回，供界面展示。
+        # 优先取"答题 SQL"对应的结果：模型常在拿到空集后再跑核验/探索
+        # 查询，"最后执行的结果"会变成那些查询的行数，导致空集答案却在
+        # 表格里展示不相干的数据。匹配不到时退回最后执行的结果。
+        display_id = runtime.result_id_for(declared_sql)
+        if display_id is None:
+            display_id = runtime.last_result_id
         rows = None
         columns = None
-        if runtime.last_result_id:
+        if display_id:
             try:
-                data = get_result_store().load(runtime.last_result_id)
+                data = get_result_store().load(display_id)
                 rows = data.get("rows")
                 columns = data.get("columns")
             except Exception as exc:  # noqa: BLE001

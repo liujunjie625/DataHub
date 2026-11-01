@@ -782,6 +782,12 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
 
         rows = result.get("rows") or []
         columns = result.get("columns") or []
+        # 完整结果落盘，模型只看小预览（学 SQLsaber 的结果治理）。
+        # 空集同样落盘：给 result_id，让界面/回放能追溯到"答题 SQL 的
+        # 空结果"，而不是把后续核验查询的行数误当成答案展示。
+        descriptor = get_result_store().save(
+            rows, columns, result.get("applied_sql", sql)
+        )
         if not rows:
             return {
                 "success": True,
@@ -789,13 +795,10 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
                 "columns": columns,
                 "preview": [],
                 "message": result.get("message", "查询成功，但没有返回数据。"),
+                "result_id": descriptor.result_id,
                 "auto_limit_applied": result.get("auto_limit_applied", False),
             }
 
-        # 完整结果落盘，模型只看小预览（学 SQLsaber 的结果治理）
-        descriptor = get_result_store().save(
-            rows, columns, result.get("applied_sql", sql)
-        )
         preview = build_preview(rows, columns)
 
         return {

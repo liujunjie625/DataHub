@@ -932,30 +932,6 @@ class Text2SQLGUI:
         bottom = ttk.Frame(self.root, padding=(8, 4))
         bottom.pack(fill=tk.X)
 
-        # Dynamic quick-questions (will be filled by _refresh_dynamic_examples)
-        ex_frame = ttk.Frame(bottom)
-        ex_frame.pack(fill=tk.X, pady=(0, 4))
-
-        ttk.Label(ex_frame, text="快捷提问：", font=('Microsoft YaHei', 8),
-                  foreground='#888').pack(side=tk.LEFT, padx=(0, 4))
-        self.dynamic_examples_frame = ttk.Frame(ex_frame)
-        self.dynamic_examples_frame.pack(side=tk.LEFT)
-
-        # Default examples while embedding loads
-        examples = [
-            "查询所有客户姓名和邮箱",
-            "查询Gold会员的订单",
-            "最近30天销售额前10的产品",
-            "各分类商品的平均评分",
-            "上月订单数量最多的5个城市",
-        ]
-        for i, ex in enumerate(examples):
-            btn = tk.Button(ex_frame, text=ex, font=('Microsoft YaHei', 8),
-                            bg='#E8EAF6', fg='#3949AB', relief='flat',
-                            cursor='hand2',
-                            command=lambda e=ex: self._fill_input(e))
-            btn.pack(side=tk.LEFT, padx=2, pady=1)
-
         # Input row
         input_row = ttk.Frame(bottom)
         input_row.pack(fill=tk.X)
@@ -1005,7 +981,6 @@ class Text2SQLGUI:
                 self.db = mdb
                 threading.Thread(target=self._reload_linker, daemon=True).start()
                 self._update_status()
-                self._refresh_dynamic_examples()
                 db_count = sum(1 for d in self.db.list_databases() if d['connected'])
                 logging.info("已连接 %d 个数据库", db_count)
                 # Start embedding model loading AFTER connection,
@@ -1027,8 +1002,6 @@ class Text2SQLGUI:
         except Exception as e:
             self._embedding_status = "degraded"
             self.fewshot.embedder_error = str(e)
-        # After loading, refresh dynamic examples from the main thread
-        self.root.after(0, self._refresh_dynamic_examples)
 
     def _poll_embedding(self):
         """Periodically check if embedding model has loaded, then init linker."""
@@ -1179,70 +1152,6 @@ class Text2SQLGUI:
         self._update_status()
         logging.info("已切换到 %s（模型 %s）", model, self.llm.model)
 
-    def _fill_input(self, text):
-        self.input_text.delete('1.0', tk.END)
-        self.input_text.insert('1.0', text)
-        self._send_message()
-
-
-    def _refresh_dynamic_examples(self):
-        """Generate quick-questions based on actual database tables."""
-        for child in self.dynamic_examples_frame.winfo_children():
-            child.destroy()
-
-        questions = self._generate_smart_questions()
-        for q in questions:
-            btn = tk.Button(self.dynamic_examples_frame, text=q,
-                            font=('Microsoft YaHei', 8),
-                            bg='#E8EAF6', fg='#3949AB', relief='flat',
-                            cursor='hand2',
-                            command=lambda e=q: self._fill_input(e))
-            btn.pack(side=tk.LEFT, padx=2, pady=1)
-
-    def _generate_smart_questions(self):
-        """Analyze database and generate relevant example questions."""
-        questions = []
-        try:
-            if self.db is not None and self.db.connected:
-                tables = self.db.get_table_names()
-            else:
-                tables = []
-        except Exception:
-            tables = []
-
-        if not tables:
-            return ["查看所有表", "查看数据库结构"]
-
-        # Find key tables
-        has_orders = any('order' in t.lower() for t in tables)
-        has_products = any('product' in t.lower() for t in tables)
-        has_customers = any('customer' in t.lower() for t in tables)
-        has_reviews = any('review' in t.lower() for t in tables)
-        has_categories = any('categor' in t.lower() for t in tables)
-
-        # Generate based on what's available
-        if has_orders:
-            questions.append("最近订单情况如何？")
-        if has_customers and has_orders:
-            questions.append("消费最高的客户是谁？")
-        if has_products:
-            questions.append("有哪些产品？销量如何？")
-        if has_products and has_categories:
-            questions.append("各分类下有多少产品？")
-        if has_customers:
-            questions.append("客户分布情况？")
-        if has_reviews:
-            questions.append("评分最高/最低的产品？")
-
-        # Fallback: table list
-        if not questions:
-            for t in tables[:4]:
-                questions.append(f"查看 {t} 表的数据")
-        else:
-            questions.append("查看所有表")
-
-        return questions[:6]
-
     def _clear_chat(self):
         if self._processing:
             messagebox.showwarning(
@@ -1388,7 +1297,6 @@ class Text2SQLGUI:
                 threading.Thread(target=self._reload_linker, daemon=True).start()
                 self.clarifier = Clarifier(self.llm)
                 self._update_status()
-                self._refresh_dynamic_examples()
                 db_count = sum(1 for d in self.db.list_databases() if d['connected'])
                 logging.info("数据库已重新连接：%d 个数据库", db_count)
 
@@ -1526,7 +1434,7 @@ class Text2SQLGUI:
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Select all / deselect all buttons
+        # Select all / select none buttons
         sel_frame = ttk.Frame(db_list_container)
         sel_frame.pack(fill=tk.X, pady=(2, 0))
 
@@ -1539,7 +1447,7 @@ class Text2SQLGUI:
                 var.set(False)
 
         ttk.Button(sel_frame, text="全选", command=_select_all).pack(side=tk.LEFT, padx=2)
-        ttk.Button(sel_frame, text="取消全选", command=_deselect_all).pack(side=tk.LEFT, padx=2)
+        ttk.Button(sel_frame, text="全不选", command=_deselect_all).pack(side=tk.LEFT, padx=2)
 
         hint = tk.Label(sel_frame, text="（至少选择一个数据库）",
                         font=('Microsoft YaHei', 8), fg='#999')
