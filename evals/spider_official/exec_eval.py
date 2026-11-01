@@ -126,7 +126,7 @@ def result_eq(result1: List[Tuple], result2: List[Tuple], order_matters: bool) -
 
 def replace_cur_year(query: str) -> str:
     return re.sub(
-        "YEAR\s*\(\s*CURDATE\s*\(\s*\)\s*\)\s*", "2020", query, flags=re.IGNORECASE
+        r"YEAR\s*\(\s*CURDATE\s*\(\s*\)\s*\)\s*", "2020", query, flags=re.IGNORECASE
     )
 
 

@@ -2018,5 +2018,35 @@
     "question": "最近订单情况如何，生成结果报表",
     "sql": "SELECT '最近30天' AS period, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY) UNION ALL SELECT '前30天' AS period, COUNT(*) AS order_cnt, ROUND(SUM(total_amount),2) AS total_amount FROM trade_db.sales_order WHERE order_time >= DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 60 DAY) AND order_time < DATE_SUB((SELECT MAX(order_time) FROM trade_db.sales_order), INTERVAL 30 DAY)",
     "schema": ""
+  },
+  {
+    "question": "Find the names of singers who performed in both the 2011 concerts and the Hertfordshire venue concerts.",
+    "sql": "SELECT singer_name FROM concerts WHERE year = 2011 INTERSECT SELECT singer_name FROM concerts WHERE venue = 'Hertfordshire'",
+    "schema": "Table concerts: concert_id (INTEGER), singer_name (TEXT), venue (TEXT), year (INTEGER)"
+  },
+  {
+    "question": "Show the ids of students who have never enrolled in any degree program.",
+    "sql": "SELECT student_id FROM Students EXCEPT SELECT student_id FROM Student_Enrolment",
+    "schema": "Table Students: student_id (INTEGER), first_name (TEXT), last_name (TEXT)\nTable Student_Enrolment: enrolment_id (INTEGER), student_id (INTEGER), degree_program_id (INTEGER)"
+  },
+  {
+    "question": "List the names of countries that are in Europe or have a population above 10000000.",
+    "sql": "SELECT Name FROM country WHERE Continent = 'Europe' UNION SELECT Name FROM country WHERE Population > 10000000",
+    "schema": "Table country: Code (TEXT), Name (TEXT), Continent (TEXT), Population (INTEGER)"
+  },
+  {
+    "question": "What are the names of the airports located in the city Aberdeen?",
+    "sql": "SELECT AirportName FROM airports WHERE City = 'Aberdeen'",
+    "schema": "Table airports: AirportCode (TEXT), AirportName (TEXT), City (TEXT), CountryCode (TEXT)"
+  },
+  {
+    "question": "Which country in Asia has the lowest life expectancy? Give only the country name.",
+    "sql": "SELECT Name FROM country WHERE Continent = 'Asia' ORDER BY LifeExpectancy LIMIT 1",
+    "schema": "Table country: Code (TEXT), Name (TEXT), Continent (TEXT), LifeExpectancy (REAL), Population (INTEGER)"
+  },
+  {
+    "question": "How many cars have horsepower greater than 150?",
+    "sql": "SELECT COUNT(*) FROM cars_data WHERE Horsepower > 150",
+    "schema": "Table cars_data: Id (INTEGER), MPG (REAL), Cylinders (INTEGER), Horsepower (INTEGER), Year (INTEGER)"
   }
 ]

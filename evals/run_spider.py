@@ -44,6 +44,13 @@ def _setup_env(out_dir: Path) -> None:
     os.environ["THREADS_DB_PATH"] = str(out_dir / "threads_eval.db")
     os.environ["RESULT_DIR"] = str(out_dir / "results")
     os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
+    # 评测关闭"成功问答自动沉淀到长期记忆"：fewshot 实例全局共享，
+    # 若开启会把前一题的预测 SQL 当案例喂给后续题目，污染 EX。
+    # 长期记忆的"读"（相似案例注入）仍开着——种子案例库本就是离线 few-shot。
+    os.environ.setdefault("FEWSHOT_AUTO_LEARN", "0")
+    # 评测禁用"空集后的放宽条件补充查询"（业务场景默认开）：EX 只判最终
+    # 交卷 SQL，补充查询既费轮次，也给模型"顶替交卷"留下可乘之机。
+    os.environ.setdefault("ALLOW_EMPTY_SUPPLEMENT", "0")
 
 
 def _silence_traces() -> None:
@@ -58,6 +65,20 @@ def _silence_traces() -> None:
             pass
 
 
+def _default_spider_dir() -> str:
+    """依次探测：环境变量 SPIDER_DATA_DIR → D:/spider_data → 项目同级 spider_data。"""
+    candidates = []
+    env = os.getenv("SPIDER_DATA_DIR")
+    if env:
+        candidates.append(Path(env))
+    candidates.append(Path(r"D:/spider_data"))
+    candidates.append(ROOT.parent / "spider_data")
+    for cand in candidates:
+        if (cand / "dev.json").is_file() or (cand / "database").is_dir():
+            return str(cand)
+    return str(candidates[0] if candidates else Path(r"D:/spider_data"))
+
+
 def _load_items(spider: Path, split: str, data_file: str | None):
     path = Path(data_file) if data_file else spider / f"{split}.json"
     if not path.is_file():
@@ -67,8 +88,9 @@ def _load_items(spider: Path, split: str, data_file: str | None):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Spider 1.0 × T2S 执行准确率评测")
-    ap.add_argument("--spider-dir", default=r"D:/spider_data",
-                    help="Spider 解压目录（含 database/ 与 dev.json）")
+    ap.add_argument("--spider-dir", default=None,
+                    help="Spider 解压目录（含 database/ 与 dev.json）；"
+                         "缺省自动探测 SPIDER_DATA_DIR / D:/spider_data / 项目同级 spider_data")
     ap.add_argument("--split", default="dev", choices=["dev", "train"],
                     help="读取 <split>.json；官方 test 集答案不公开")
     ap.add_argument("--data-file", default=None,
@@ -86,6 +108,8 @@ def main() -> None:
     ap.add_argument("--resume", action="store_true",
                     help="续跑：向 --out 里已有的 details.jsonl 追加，编号接着 --offset 继续")
     args = ap.parse_args()
+    if not args.spider_dir:
+        args.spider_dir = _default_spider_dir()
     _force_utf8_console()
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")

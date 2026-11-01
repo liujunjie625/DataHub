@@ -1,4 +1,4 @@
 cd D:\1STUDY\code\git\T2S
-D:\1STUDY\code\py\.conda\python.exe evals\run_spider.py --limit 20      # 小样本
-D:\1STUDY\code\py\.conda\python.exe evals\run_spider.py --limit 0       # 全部 dev（1034 题）
+D:\anaconda3\python.exe evals\run_spider.py --limit 20      # 小样本
+D:\Python-3.14.6\python.exe evals\run_spider.py --limit 0       # 全部 dev（1034 题）
 参数：--db concert_singer 只跑某库 | --offset 断点续跑 | --plug-value 宽松模式 | --data-file all_dev.json

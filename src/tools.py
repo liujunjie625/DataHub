@@ -521,7 +521,7 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
             if matches:
                 all_matches[kw] = matches
         if not all_matches:
-            return {"matches": {}, "hint": "No exact matches found. Use LIKE '%keyword%' in SQL or broaden search."}
+            return {"matches": {}, "hint": "No exact matches found. The value may genuinely not exist: keep querying it as col = 'value' — an empty result IS the answer. Do NOT switch to LIKE or TRIM to rescue it."}
         # Build a concise mapping: keyword -> {table.column: [values]}
         mapping = {}
         for kw, matches in all_matches.items():
@@ -833,8 +833,8 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         return quality
 
     def _add_example_to_memory(question: str, sql: str) -> dict:
-        fewshot.add_example(question, sql)
-        return {"added": True, "total_examples": len(fewshot.examples)}
+        added = fewshot.add_example(question, sql)
+        return {"added": added, "total_examples": len(fewshot.examples)}
 
     # --- Knowledge Base ---
     {

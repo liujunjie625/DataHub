@@ -14,7 +14,6 @@ from src.dynamic_fewshot import DynamicFewShot
 from src.schema_linker import SchemaLinker
 from src.clarifier import Clarifier
 from src.agent_factory import create_agent
-from src.query_results import get_result_store
 from src.threads import get_thread_store
 from src.config import LLM_PROVIDER
 
@@ -888,7 +887,6 @@ class Text2SQLGUI:
 
         ttk.Button(ctrl, text="清空对话", command=self._clear_chat).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="会话", command=self._show_threads_dialog).pack(side=tk.LEFT, padx=3)
-        ttk.Button(ctrl, text="结果管理", command=self._show_results_dialog).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="重连数据库", command=self._reset_db).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="导出CSV", command=self._export_csv).pack(side=tk.LEFT, padx=3)
 
@@ -1357,127 +1355,6 @@ class Text2SQLGUI:
         btns.pack(pady=8)
         ttk.Button(btns, text="打开", command=_open).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="删除选中", command=_delete).pack(side=tk.LEFT, padx=4)
-        ttk.Button(btns, text="关闭", command=win.destroy).pack(side=tk.LEFT, padx=4)
-
-    def _show_results_dialog(self):
-        """管理已保存的完整查询结果：查看 SQL、删除单条、清理过期。"""
-        store = get_result_store()
-        win = tk.Toplevel(self.root)
-        win.title("查询结果管理")
-        win.geometry("780x420")
-
-        tk.Label(
-            win,
-            text="这些是 execute_sql 落盘的完整结果。删除后，模型再读取该 result_id 会提示不存在。",
-            font=('Microsoft YaHei', 9),
-            fg='#37474F',
-            wraplength=740,
-            justify='left',
-        ).pack(anchor='w', padx=10, pady=(10, 4))
-
-        frame = ttk.Frame(win)
-        frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=4)
-        lb = tk.Listbox(frame, font=('Consolas', 9))
-        sb = ttk.Scrollbar(frame, orient='vertical', command=lb.yview)
-        lb.config(yscrollcommand=sb.set)
-        lb.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        sb.pack(side=tk.RIGHT, fill=tk.Y)
-
-        files = []
-
-        def _fmt_size(size):
-            if size >= 1024 * 1024:
-                return f"{size / (1024 * 1024):.1f} MB"
-            if size >= 1024:
-                return f"{size / 1024:.1f} KB"
-            return f"{size} B"
-
-        def _reload():
-            nonlocal files
-            files = store.list_files()
-            lb.delete(0, tk.END)
-            for item in files:
-                stamp = time.strftime('%m-%d %H:%M', time.localtime(item["modified_at"]))
-                lb.insert(
-                    tk.END,
-                    f"{stamp}  {item['result_id']}  {_fmt_size(item['size'])}",
-                )
-            if not files:
-                lb.insert(tk.END, "（还没有保存的查询结果）")
-
-        def _selected():
-            selection = lb.curselection()
-            if not selection or not files:
-                return None
-            return files[selection[0]]
-
-        def _view(event=None):
-            item = _selected()
-            if item is None:
-                return
-            try:
-                data = store.load(item["result_id"])
-            except Exception as exc:  # noqa: BLE001
-                messagebox.showerror("结果详情", str(exc))
-                _reload()
-                return
-
-            view = tk.Toplevel(win)
-            view.title(f"结果详情 - {item['result_id']}")
-            view.geometry("720x380")
-            box = tk.Text(view, wrap=tk.WORD, font=('Consolas', 10))
-            box.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
-            created = data.get("created_at")
-            created_text = (
-                time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(created))
-                if created else "未知"
-            )
-            columns = ", ".join(str(c) for c in (data.get("columns") or []))
-            text = (
-                f"result_id: {data.get('result_id', item['result_id'])}\n"
-                f"created_at: {created_text}\n"
-                f"row_count: {data.get('row_count', len(data.get('rows') or []))}\n"
-                f"columns: {columns or '(无)'}\n\n"
-                f"SQL:\n{data.get('sql') or '(未记录)'}\n"
-            )
-            box.insert('1.0', text)
-            box.config(state='disabled')
-
-        def _delete():
-            item = _selected()
-            if item is None:
-                return
-            if not messagebox.askyesno(
-                "删除结果",
-                f"确定删除结果 {item['result_id']} 吗？\n删除后无法恢复。",
-            ):
-                return
-            try:
-                ok = store.delete(item["result_id"])
-            except Exception as exc:  # noqa: BLE001
-                messagebox.showerror("结果管理", f"删除失败：{exc}")
-                return
-            if not ok:
-                messagebox.showinfo("结果管理", "该结果已经不存在。")
-            _reload()
-
-        def _cleanup():
-            try:
-                store.cleanup()
-            except Exception as exc:  # noqa: BLE001
-                messagebox.showerror("结果管理", f"清理失败：{exc}")
-                return
-            _reload()
-            messagebox.showinfo("结果管理", "已清理超过保留期的结果。")
-
-        _reload()
-        lb.bind('<Double-Button-1>', _view)
-
-        btns = ttk.Frame(win)
-        btns.pack(pady=8)
-        ttk.Button(btns, text="查看 SQL", command=_view).pack(side=tk.LEFT, padx=4)
-        ttk.Button(btns, text="删除选中", command=_delete).pack(side=tk.LEFT, padx=4)
-        ttk.Button(btns, text="清理过期", command=_cleanup).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="关闭", command=win.destroy).pack(side=tk.LEFT, padx=4)
 
     def _reset_db(self):

@@ -7,7 +7,8 @@
 ## 快速开始
 
 ```powershell
-# 前提：D:\spider_data 已解压 Spider 数据（database/ + dev.json），
+# 前提：已解压 Spider 数据（database/ + dev.json），脚本自动探测
+#       SPIDER_DATA_DIR / D:\spider_data / 项目同级 spider_data；
 #       .env 配好 LLM_API_KEY，conda 主环境装好 requirements-dev.txt
 cd D:\1STUDY\code\git\T2S
 python evals\run_spider.py --limit 20                # 小样本冒烟
@@ -19,7 +20,7 @@ python evals\run_spider.py --limit 0                 # 全部 dev（慢，先算
 常用参数：
 | 参数 | 作用 |
 |---|---|
-| `--spider-dir` | Spider 解压目录（默认 `D:/spider_data`） |
+| `--spider-dir` | Spider 解压目录（缺省自动探测：`SPIDER_DATA_DIR` → `D:/spider_data` → 项目同级 `spider_data`） |
 | `--split dev/train` / `--data-file` | 用哪个数据文件（官方 test 答案不公开） |
 | `--limit N` / `--offset N` / `--stride S` | 取题范围 / 断点续跑 / 每 S 题取 1（跨库抽样） |
 | `--plug-value` | 官方宽松模式：值预测错也尝试代入 gold 的值 |
