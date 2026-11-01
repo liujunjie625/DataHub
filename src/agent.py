@@ -1,7 +1,6 @@
 # agent.py - ReAct Agent with decomposition + self-correction
 import json
 import logging
-import os
 from src.tools import TOOL_DEFINITIONS, create_tool_map, get_tool_definitions
 from src.query_results import allows_previous_results, get_result_store
 from src.threads import get_thread_store
@@ -661,10 +660,7 @@ class Agent:
                         else:
                             verification_attempts = 0  # reset on good result
 
-                        # 与 pydantic 后端口径一致：FEWSHOT_AUTO_LEARN=0 时不沉淀
-                        if (os.getenv("FEWSHOT_AUTO_LEARN", "1") or "").strip().lower() \
-                                not in ("0", "false", "no", "off"):
-                            self.fewshot.add_example(question, tool_args.get("sql", ""))
+                        self.fewshot.add_example(question, tool_args.get("sql", ""))
 
                     # Capture chart image paths when generate_chart succeeds
                     if tool_name == "generate_chart" and tool_result.get("success"):

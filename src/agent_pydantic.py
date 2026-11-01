@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from pydantic import BaseModel
-from pydantic_ai import Agent, ModelRetry, UsageLimits
+from pydantic_ai import Agent, UsageLimits
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -38,12 +38,6 @@ from src.tools import get_tool_definitions, TOOLSETS
 from src.trace_logger import save_trace
 
 logger = logging.getLogger(__name__)
-
-# 行为规则版本号：改动 SYSTEM_PROMPT / _SUPPLEMENT_RULE 里的行为规则时，
-# 必须同步升级此值（日期+关键词即可）。长期记忆里版本不一致的自动案例会被
-# 检索端自动失效——否则规则改了，旧规则下学来的错误范式（比如"没有重伤事故
-# 就列全部事故"）会被当参考案例注入，模型照着例子抄，表现为"改了没变化"。
-PROMPT_VERSION = "2026-11-01-gate"
 
 SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的任务是把用户的问题
 变成 SQL，执行并解释结果。
@@ -65,10 +59,8 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
   或其他"可能有用的"辅助列；问题没要求排序就不要加 ORDER BY。
   **最高级问题除外**：问"最X的那个/那些"，必须用 ORDER BY + LIMIT 取
   Top-N（单个"最"就是 LIMIT 1）。
-  **交卷前自检**（两条都过才许交卷）：① 最终 SQL 的 SELECT 列数必须
-  严格等于问题点名的字段数——多带一列"顺手"的 COUNT、ID 或排序依据
-  都算答错；② 问题里的每个时间/类别/阈值/主体条件都能在这条 SQL 里
-  找到原样出现——缺一个条件，就是在答另一道题。
+  **交卷前自检**：最终 SQL 的 SELECT 列数必须严格等于问题点名的字段
+  数——多带一列"顺手"的 COUNT、ID 或排序依据都算答错。
 - **集合运算语义映射**："既…又…/两个条件都满足的同一类东西"→
   INTERSECT；"…但没有…/除去…剩下的…"→ EXCEPT；"…和…合在
   一起/两类都要列出来"→ UNION。SQLite 与 MySQL 都支持这三个运算符，
@@ -76,13 +68,9 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
 - 问题问"多少/几个/总数/平均/最大/最小"时，返回单个聚合值（一列一行），
   不要列明细；若问题一次要多个统计值（如"平均、最小和最大各是多少"），
   就在同一行 SELECT 里并列对应的多个聚合列。
-- **条件保真**：问题给出的筛选条件——时间范围/月份/日期、类别或枚举
-  值、数值阈值、人名地名等——必须**原样**写进答题 SQL；禁止替换、
-  放宽、平移到邻近值来"凑出结果"。问"2026 年 10 月"就去查 2026 年
-  10 月，查到什么答什么；查不到就回答"没有 2026 年 10 月的记录"，
-  不得拿 8、9 月或其他类别的数据顶数。第一轮就发现条件写宽了的，
-  必须改回原条件重查。同理，禁止用 ORDER BY/LIMIT 的"排序取前几名"
-  代替过滤。
+- 问题中的筛选条件（"容量在 5000 到 10000 之间""年龄大于平均值"
+  "来自法国的歌手"等）必须写成 WHERE 过滤；禁止用 ORDER BY / LIMIT
+  的"排序取前几名"来代替过滤。
 - 列表类问题（"有哪些产品""列出客户"）必须一行一个实体，
   使用 GROUP BY 实体 ID + 名称，禁止只返回一个总数。
 - 默认只允许 SELECT；INSERT/UPDATE/DELETE 会被安全守卫拦截。
@@ -92,8 +80,8 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
   条件与题意不符）或执行报错时才允许改写重查，且重查后同样立即作答。
 - **空集也是答案**：查询执行成功但返回 0 行时，先核对表名、列名、
   筛选值是否忠实于题意；忠实就如实回答"没有匹配的数据"。**禁止**
-  改用 TRIM/LIKE/大小写变换/类型转换，或把条件挪到邻近时间/邻近
-  类别去"挽救"空结果——数据里存了什么，答案就是什么。
+  改用 TRIM/LIKE/大小写变换/类型转换等手段去"挽救"空结果——数据里
+  存了什么，答案就是什么。
 - **裸等值比较**：字面值条件一律写成 `col = 'value'` 直接比较，
   禁止自作主张套 TRIM(...)、CAST(...)、`AND col IS NOT NULL` 这类
   防御性包装；只有问题明确要求"排除空值"，或执行报错指明类型问题
@@ -113,8 +101,6 @@ SYSTEM_PROMPT = """你是 T2S，一个中文 NL2SQL 数据分析助手。你的�
 - 最终回答用中文，先说结论，再给关键数字，不要复述工具调用过程。
 - 最终输出是结构化结果：`answer` 填给用户的中文答复；`final_sql` 逐字
   填你本轮**用来回答问题的那一条 SQL**（不是探索或验证用的查询）。
-  交卷有机器门禁：final_sql 必须是本轮**成功执行过**的那条查询，未执行
-  过或执行报错会被原样验证并打回重做（最多一次）。
 """
 
 # 业务场景（默认开）：空结果之后允许"放宽条件的补充查询"，但必须显式标注、
@@ -144,77 +130,6 @@ class FinalAnswer(BaseModel):
 
     answer: str
     final_sql: str | None = None
-
-
-# ------------------------------------------------------------
-# 交卷门禁：FinalAnswer 的机械校验（不靠模型自觉）
-# ------------------------------------------------------------
-def _gate_enabled() -> bool:
-    """交卷门禁开关：默认开；ANSWER_GATE=0 可关。"""
-    return (os.getenv("ANSWER_GATE", "1") or "").strip().lower() \
-        not in ("0", "false", "no", "off")
-
-
-def _sql_norm(sql: str) -> str:
-    """归一化用于比对：折叠空白、去尾分号；大小写保持敏感（防止字面值
-    'Aberdeen'/'aberdeen' 这类差异被误判为同一条查询）。"""
-    return " ".join((sql or "").split()).rstrip(";").strip()
-
-
-def _reject_once(runtime, reason: str, sql: str) -> None:
-    """门禁打回，最多一次；预算已用完则不抛（调用处照常放行）。"""
-    if runtime.gate_rejects >= 1:
-        logger.warning("交卷门禁打回一次后仍不合格，带缺陷放行：%s", sql[:120])
-        return
-    runtime.gate_rejects += 1
-    runtime.think("🛂", "交卷门禁：打回重做", reason, status="error")
-    raise ModelRetry(reason)
-
-
-def _make_output_gate(runtime, db):
-    """构建 pydantic-ai output_validator 用的交卷门禁。
-
-    确定性规则（只管可执行性，不判语义）：
-      1. final_sql 本轮真实执行成功过 → 放行，不重跑；
-      2. 没执行过（或执行过但当时报错）→ 代码原样再跑一次（仍过只读安全
-         守卫）：成功 → 放行；报错 → 打回；
-      3. 打回最多一次，之后带缺陷放行——防止验证风暴烧光轮次。
-    语义对不对题（条件保真、空集结论先行）由提示词层负责。
-    """
-    def gate(output):
-        if not isinstance(output, FinalAnswer):
-            return output
-        sql = (output.final_sql or "").strip()
-        if not sql or db is None:
-            return output          # 澄清/拒答等无 SQL 的交卷，不归门禁管
-        norm = _sql_norm(sql)
-        hit = next((e for e in runtime.executed_sqls if e["norm"] == norm), None)
-        if hit is not None and hit["ok"]:
-            return output          # 正常交卷路径：本轮已成功执行，不重跑
-        # 没跑过 / 跑过但报错 → 原样验证执行
-        try:
-            res = db.execute_sql(sql)
-        except Exception as exc:  # noqa: BLE001 - 门禁自身异常不能拦死答题
-            logger.warning("交卷门禁验证执行异常，放行：%s", exc)
-            return output
-        ok = isinstance(res, dict) and res.get("success") is True \
-            and not res.get("error")
-        # 门禁验证执行绕过工具层直连 Database：成功时结果在 "rows" 里
-        rc = len(res.get("rows") or []) if isinstance(res, dict) else None
-        runtime.executed_sqls.append({"norm": norm, "ok": bool(ok),
-                                      "row_count": rc})
-        if ok:
-            runtime.think("🛂", "交卷门禁",
-                          "final_sql 未预执行，验证执行成功"
-                          + ("（空集）" if rc == 0 else f"（{rc} 行）"))
-            return output
-        reason = ("你交卷的 SQL 本轮没有成功执行过；门禁原样执行仍然失败：\n"
-                  + str(res.get("error") if isinstance(res, dict) else res)[:300]
-                  + "\n请修正后用 execute_sql 真正执行成功，再交同一条 SQL；"
-                    "或把本轮真正用来答题的那条查询填入 final_sql。")
-        _reject_once(runtime, reason, sql)   # 最多打回一次
-        return output
-    return gate
 
 
 # ------------------------------------------------------------
@@ -264,8 +179,7 @@ def _learn_sql(fewshot, question: str, sql: str, database_name: str | None) -> b
         return False
     try:
         return bool(fewshot.add_example(
-            question, sql, schema=database_name or "", source="auto",
-            prompt_ver=PROMPT_VERSION))
+            question, sql, schema=database_name or "", source="auto"))
     except Exception as exc:  # noqa: BLE001 - 记忆沉淀失败不影响答题
         logger.warning("长期记忆沉淀失败：%s", exc)
         return False
@@ -279,9 +193,6 @@ class AgentContext:
     clarification_callback: Callable[[str, list], str | None] | None = None
     thinking_callback: Callable[..., None] | None = None
     last_sql: str | None = None
-    # 交卷门禁账本：本轮每次 execute_sql 的归一化文本 + 是否执行成功
-    executed_sqls: list[dict] = field(default_factory=list)
-    gate_rejects: int = 0
     last_result_id: str | None = None
     chart_images: list[str] = field(default_factory=list)
     # 本轮 execute_sql 生成的结果；read_result_page 默认只能读这些。
@@ -326,14 +237,6 @@ class AgentContext:
 
         if name == "execute_sql":
             self.last_sql = args.get("sql")
-            self.executed_sqls.append({
-                "norm": _sql_norm(args.get("sql") or ""),
-                "ok": isinstance(result, dict)
-                      and result.get("success") is not False
-                      and not result.get("error"),
-                "row_count": (result.get("row_count")
-                              if isinstance(result, dict) else None),
-            })
             if isinstance(result, dict) and result.get("result_id"):
                 self.last_result_id = result["result_id"]
                 self.current_result_ids.add(result["result_id"])
@@ -603,7 +506,6 @@ class PydanticAgent:
                     question,
                     top_k=int(os.getenv("FEWSHOT_TOP_K", str(FEWSHOT_TOP_K))),
                     min_sim=float(os.getenv("FEWSHOT_MIN_SIM", str(FEWSHOT_MIN_SIM))),
-                    prompt_ver=PROMPT_VERSION,
                 )
                 memory_block = _fmt_examples(examples)
             except Exception as exc:  # noqa: BLE001 - 记忆失败不能拖垮查询
@@ -629,20 +531,16 @@ class PydanticAgent:
                            + (_SUPPLEMENT_RULE if _supplement_enabled() else "")
                            + memory_block),
             tools=tools,
-            # 输出类型必须声明在构造器：pydantic-ai ≥2.x 规定"带 output_validator
-            # 的 agent 不允许 run 时再传自定义 output_type"
-            output_type=FinalAnswer,
             retries=1,
             tool_timeout=AGENT_TOOL_TIMEOUT,
         )
-        if _gate_enabled():
-            agent.output_validator(_make_output_gate(runtime, self.db))
 
         history = self._load_thread()
         try:
             result = agent.run_sync(
                 question,
                 message_history=history or None,
+                output_type=FinalAnswer,
                 usage_limits=UsageLimits(request_limit=AGENT_MAX_ITERATIONS),
                 timeout=120,
             )

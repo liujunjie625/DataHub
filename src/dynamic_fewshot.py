@@ -179,39 +179,21 @@ class DynamicFewShot:
         except OSError as e:
             logger.warning("Failed to write few-shot auto file: %s", e)
 
-    def retrieve(self, question, top_k=3, min_sim=0.0, prompt_ver=None):
-        """返回相似度 >= min_sim 的最多 top_k 条案例（按相似度降序）。
-
-        prompt_ver 传入时启用版本门禁：自动沉淀的案例只保留盖了同版本章的。
-        行为规则（SYSTEM_PROMPT）改版后，旧规则下学来的例子会和新规则互相
-        矛盾——相似度高时模型抄例子而不是守规则，等于旧行为借记忆复活。
-        手选的种子案例不受版本影响；未盖戳的历史自动案例一律视为过期。
-        """
+    def retrieve(self, question, top_k=3, min_sim=0.0):
+        """返回相似度 >= min_sim 的最多 top_k 条案例（按相似度降序）。"""
         if not self.examples or self.embedder is None:
             return []
         try:
             q_emb = self.embedder.encode([question], convert_to_tensor=False)
             similarities = cosine_similarity(q_emb, self.question_embeddings)[0]
-            order = np.argsort(similarities)[::-1]
-            out = []
-            for i in order:
-                if float(similarities[i]) < min_sim:
-                    break
-                ex = self.examples[i]
-                # 先过滤再取 top_k：过期坏例子不许挤占名额
-                if prompt_ver is not None and ex.get("source") == "auto" \
-                        and ex.get("prompt_ver") != prompt_ver:
-                    continue
-                out.append(ex)
-                if len(out) >= top_k:
-                    break
-            return out
+            top_indices = np.argsort(similarities)[-top_k:][::-1]
+            return [self.examples[i] for i in top_indices
+                    if float(similarities[i]) >= min_sim]
         except Exception as e:
             logger.warning("Few-shot retrieval failed: %s", e)
             return []
 
-    def add_example(self, question, sql, schema="", source="auto",
-                    prompt_ver=None):
+    def add_example(self, question, sql, schema="", source="auto"):
         """沉淀一条问答到长期记忆。返回 False 表示重复/空内容（未写入）。"""
         question = (question or "").strip()
         sql = (sql or "").strip()
@@ -219,17 +201,9 @@ class DynamicFewShot:
             return False
         for ex in self.examples:
             if ex.get("question") == question and ex.get("sql") == sql:
-                # 版本门禁会让未盖戳的旧例注入不了；如果旧例内容恰好与当前
-                # 规则下的产出一致，就地补盖版本章，免得"正确答案也学不进去"。
-                if prompt_ver is not None and ex.get("source") == "auto" \
-                        and ex.get("prompt_ver") != prompt_ver:
-                    ex["prompt_ver"] = prompt_ver
-                    self._persist_auto()
                 return False
         new_ex = {"question": question, "sql": sql,
                   "schema": schema, "source": source}
-        if prompt_ver is not None:
-            new_ex["prompt_ver"] = prompt_ver
         self.examples.append(new_ex)
         if self.embedder is not None:
             try:
