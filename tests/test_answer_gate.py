@@ -1,8 +1,7 @@
 """交卷门禁单元测试：假 db/假 runtime 直接裁决 output_validator，不碰 LLM。
 
-覆盖两层判定：
-  可执行性门禁——final_sql 必须本轮成功执行过，否则验证执行/打回；
-  ①空集矛盾——执行结果 0 行时，回答必须结论先行，禁止无标注地展示数据表。
+门禁只管可执行性：final_sql 必须本轮成功执行过，否则原样验证执行/打回。
+语义（条件保真、空集结论先行）由提示词层负责，不在机械校验范围。
 """
 
 import types
@@ -40,37 +39,6 @@ def test_sql_norm():
     assert ap._sql_norm(None) == ""
     # 大小写敏感：字面值不同不能被当成同一条
     assert ap._sql_norm("SELECT 'A'") != ap._sql_norm("SELECT 'a'")
-
-
-def test_conclusion_markers():
-    assert ap._concludes_no_data("没有 2026 年 10 月的工资记录")
-    assert ap._concludes_no_data("未找到问题所述情形；以下为放宽条件的相近记录，仅供参考")
-    assert ap._concludes_no_data("公司未发生过重伤事故")
-    assert not ap._concludes_no_data("2026 年 9 月共有 3 名员工有工资记录")
-    # 数据内容里的"无伤亡"不算结论
-    assert not ap._concludes_no_data("| 2026-05-02 | 未遂事件 | 无伤亡 |")
-
-
-def test_data_table_detection():
-    assert ap._looks_like_data_table("| 员工 | 工资 |\n|---|---|\n| 张伟 | 12000 |")
-    assert ap._looks_like_data_table("|a|b|\n|c|d|\n|e|f|")
-    assert not ap._looks_like_data_table("张伟工资 12000 元，李娜 8000 元")
-    assert not ap._looks_like_data_table("")
-
-
-def test_emptyset_conflict_matrix():
-    table = "| 员工 | 工资 |\n|---|---|\n| 张伟 | 12000 |"
-    # 空集 + 表格 + 无结论 → 违规
-    assert ap._emptyset_conflict(0, table) is not None
-    # 空集 + 表格 + 结论先行（合法补充）→ 放行
-    assert ap._emptyset_conflict(
-        0, "结论：未找到 2026 年 10 月的记录。\n未找到问题所述情形；"
-           "以下为放宽条件的相近记录，仅供参考：\n" + table) is None
-    # 空集 + 纯文字（无表格）→ 不属本检测范畴
-    assert ap._emptyset_conflict(0, "张伟工资 12000 元") is None
-    # 非空集 / 行数未知 → 放行
-    assert ap._emptyset_conflict(5, table) is None
-    assert ap._emptyset_conflict(None, table) is None
 
 
 # ------------------------------------------------------------
@@ -160,80 +128,22 @@ def test_gate_env_switch(monkeypatch):
 
 
 # ------------------------------------------------------------
-# ①空集矛盾：门禁端到端行为
-# ------------------------------------------------------------
-_TABLE = "| 员工 | 2026年8月工资 |\n|---|---|\n| 张伟 | 12000 |\n| 李娜 | 8000 |"
-
-
-def test_gate_rejects_emptyset_with_unlabeled_table():
-    """核心场景：查询 0 行、回答直接贴 8/9 月数据表、零结论 → 打回。"""
-    rt = _rt()
-    rt.executed_sqls.append({"norm": "SELECT e FROM s WHERE m = '2026-10'",
-                             "ok": True, "row_count": 0})
-    db, calls = _db({"success": True})
-    with pytest.raises(ModelRetry) as excinfo:
-        ap._make_output_gate(rt, db)(
-            _out("SELECT e FROM s WHERE m = '2026-10'", answer="各员工工资如下：\n" + _TABLE))
-    assert "空集" in str(excinfo.value)
-    assert calls == []          # 已执行过，不该重跑
-    assert rt.gate_rejects == 1
-
-
-def test_gate_passes_emptyset_with_conclusion_first():
-    """结论先行 + 标注补充（业务模式合法形态）→ 放行。"""
-    rt = _rt()
-    rt.executed_sqls.append({"norm": "SELECT e FROM s WHERE m = '2026-10'",
-                             "ok": True, "row_count": 0})
-    db, calls = _db({"success": True})
-    answer = ("结论：未找到 2026 年 10 月的工资记录。\n"
-              "未找到问题所述情形；以下为放宽条件的相近记录，仅供参考：\n" + _TABLE)
-    out = ap._make_output_gate(rt, db)(
-        _out("SELECT e FROM s WHERE m = '2026-10'", answer=answer))
-    assert isinstance(out, ap.FinalAnswer)
-    assert calls == [] and rt.gate_rejects == 0
-
-
-def test_gate_second_emptyset_conflict_passes_through():
-    """打回一次后模型仍不改 → 带缺陷放行，不死循环。"""
-    rt = _rt()
-    rt.executed_sqls.append({"norm": "SELECT z FROM t", "ok": True, "row_count": 0})
-    db, _ = _db({"success": True})
-    gate = ap._make_output_gate(rt, db)
-    with pytest.raises(ModelRetry):
-        gate(_out("SELECT z FROM t", answer="结果如下：\n" + _TABLE))
-    assert isinstance(gate(_out("SELECT z FROM t", answer="结果如下：\n" + _TABLE)),
-                      ap.FinalAnswer)
-
-
-def test_gate_conflict_also_checked_after_rerun_validation():
-    """没执行过 + 验证执行返回空集 + 回答贴表 → 同样打回。"""
-    rt = _rt()
-    db, calls = _db({"success": True, "rows": []})
-    with pytest.raises(ModelRetry):
-        ap._make_output_gate(rt, db)(
-            _out("SELECT w FROM t", answer="明细：\n" + _TABLE))
-    assert calls == ["SELECT w FROM t"]
-    assert rt.executed_sqls[-1]["row_count"] == 0
-
-
-# ------------------------------------------------------------
 # 真实 pydantic-ai 执行图集成：ModelRetry 预算 = retries=1，恰好吃得下一次打回
 # ------------------------------------------------------------
 def test_real_agent_bounces_rejection_without_crash():
     from pydantic_ai import Agent
     from pydantic_ai.models.test import TestModel
     rt = _rt()
-    rt.executed_sqls.append({"norm": "SELECT bad", "ok": True, "row_count": 0})
-    db, _ = _db({"success": True})
-    bad_answer = "明细：\n| a | b |\n|---|---|\n| 1 | 2 |"
+    db, calls = _db({"success": False, "error": "no such table: bad"})
     agent = Agent(
-        TestModel(custom_output_args={"answer": bad_answer, "final_sql": "SELECT bad"}),
+        TestModel(custom_output_args={"answer": "结果如下", "final_sql": "SELECT bad"}),
         output_type=ap.FinalAnswer, retries=1)
     agent.output_validator(ap._make_output_gate(rt, db))
     result = agent.run_sync("q")
-    # 违规交卷被拦下重试，重试仍违规 → 带缺陷放行，整条链不崩
+    # 执行报错的交卷被拦下重试，重试仍不合格 → 带缺陷放行，整条链不崩
     assert isinstance(result.output, ap.FinalAnswer)
     assert rt.gate_rejects == 1
+    assert calls == ["SELECT bad", "SELECT bad"]   # 两次都做了验证执行
 
 
 def test_real_agent_passes_clean_submission():

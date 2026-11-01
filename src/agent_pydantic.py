@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -162,55 +161,6 @@ def _sql_norm(sql: str) -> str:
     return " ".join((sql or "").split()).rstrip(";").strip()
 
 
-# 表达"查了、确实没有"的结论词——业务模式的合法补充必带
-# "未找到问题所述情形；……仅供参考"，天然命中这些词，因而不会被误伤。
-_NO_DATA_MARKERS = (
-    "没有", "没找到", "没查到", "没查询到", "没有找到", "没有发现", "没有查到",
-    "没有相关", "没有对应", "没有符合", "没有发生",
-    "未找到", "未查到", "未查询到", "未检索到", "未发生", "未记录", "未录入",
-    "未产生", "尚未", "无任何", "没有任何",
-    "无记录", "无数据", "无匹配", "无相符", "无对应", "无此项", "无相关",
-    "不存在", "尚不存在", "查询为空", "结果为空", "为空", "暂无",
-    "0 条", "0条", "0 行", "0行", "0 名", "0名", "0 项", "0项",
-)
-
-
-def _concludes_no_data(text: str) -> bool:
-    t = text or ""
-    return any(m in t for m in _NO_DATA_MARKERS)
-
-
-def _looks_like_data_table(text: str) -> bool:
-    """是否像在展示表格/多行数据：含 markdown 分隔行，或 >=2 行竖线开头。"""
-    t = text or ""
-    if re.search(r"\|\s*:?-{2,}", t):
-        return True
-    pipe_lines = sum(1 for ln in t.splitlines() if ln.strip().startswith("|"))
-    return pipe_lines >= 2
-
-
-def _emptyset_conflict(row_count, answer: str) -> str | None:
-    """①空集矛盾检测：final_sql 执行结果为 0 行，回答却展示了数据行、
-    且没有任何"未找到/没有记录"的结论——典型幻觉顶替。返回打回理由或 None。
-
-    只对"确证的空集"（row_count==0）判定；None（行数未知）保守跳过。
-    """
-    if row_count != 0:
-        return None
-    if _concludes_no_data(answer):
-        return None               # 已结论先行（含合法补充标注）→ 放行
-    if not _looks_like_data_table(answer):
-        return None               # 没有展示表格数据，不属本检测范畴
-    return (
-        "你的 final_sql 执行结果为空集（0 行），但回答里给出了表格/多行数据，"
-        "且没有任何「没有找到符合条件记录」的结论——这是拿邻近数据顶替空集结果。"
-        "空集必须结论先行：先明确回答「没有找到符合问题所述条件的记录」；"
-        "若确要补充放宽条件的相近数据，必须放在结论之后，并标注"
-        "「未找到问题所述情形；以下为放宽条件的相近记录，仅供参考」。"
-        "请改正后重新交卷。"
-    )
-
-
 def _reject_once(runtime, reason: str, sql: str) -> None:
     """门禁打回，最多一次；预算已用完则不抛（调用处照常放行）。"""
     if runtime.gate_rejects >= 1:
@@ -224,15 +174,12 @@ def _reject_once(runtime, reason: str, sql: str) -> None:
 def _make_output_gate(runtime, db):
     """构建 pydantic-ai output_validator 用的交卷门禁。
 
-    判定次序（确定性规则）：
+    确定性规则（只管可执行性，不判语义）：
       1. final_sql 本轮真实执行成功过 → 放行，不重跑；
       2. 没执行过（或执行过但当时报错）→ 代码原样再跑一次（仍过只读安全
-         守卫）：成功 → 继续检查；报错 → 打回；
-      3. ①空集矛盾检测：执行结果为 0 行、回答却展示数据表且无"未找到"
-         结论 → 打回（业务模式的合法补充自带"未找到…仅供参考"，不误伤）；
-      4. 打回最多一次，之后带缺陷放行——防止验证风暴烧光轮次。
-    语义对不对题（条件保真、列数）仍由提示词层负责，门禁只管"可执行、
-    确实执行过、空集不撒谎"。
+         守卫）：成功 → 放行；报错 → 打回；
+      3. 打回最多一次，之后带缺陷放行——防止验证风暴烧光轮次。
+    语义对不对题（条件保真、空集结论先行）由提示词层负责。
     """
     def gate(output):
         if not isinstance(output, FinalAnswer):
@@ -243,11 +190,7 @@ def _make_output_gate(runtime, db):
         norm = _sql_norm(sql)
         hit = next((e for e in runtime.executed_sqls if e["norm"] == norm), None)
         if hit is not None and hit["ok"]:
-            # 正常交卷路径：查询已成功。再做①空集矛盾检测
-            conflict = _emptyset_conflict(hit.get("row_count"), output.answer)
-            if conflict:
-                _reject_once(runtime, conflict, sql)
-            return output
+            return output          # 正常交卷路径：本轮已成功执行，不重跑
         # 没跑过 / 跑过但报错 → 原样验证执行
         try:
             res = db.execute_sql(sql)
@@ -264,9 +207,6 @@ def _make_output_gate(runtime, db):
             runtime.think("🛂", "交卷门禁",
                           "final_sql 未预执行，验证执行成功"
                           + ("（空集）" if rc == 0 else f"（{rc} 行）"))
-            conflict = _emptyset_conflict(rc, output.answer)
-            if conflict:
-                _reject_once(runtime, conflict, sql)
             return output
         reason = ("你交卷的 SQL 本轮没有成功执行过；门禁原样执行仍然失败：\n"
                   + str(res.get("error") if isinstance(res, dict) else res)[:300]
