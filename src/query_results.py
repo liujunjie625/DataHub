@@ -43,15 +43,18 @@ _PREVIOUS_RESULT_HINTS = (
     "沿用上次结果", "沿用上一次结果", "沿用上一轮结果",
     "基于上次结果", "基于上一次结果", "基于上一轮结果",
     "接着上次结果", "接着上一次结果", "接着上一轮结果",
+    # 文件生成/导出请求天然指向前一轮数据（查完直接说"生成word"就该复用）
+    "生成word", "生成文档", "生成excel", "生成表格文件", "生成报告",
+    "导出word", "导出excel", "导出文档", "导出表格", "做成报告", "写份报告",
 )
 
 
 def allows_previous_results(question: str) -> bool:
-    """判断用户是否明确允许读取上一轮保存的查询结果。"""
-    text = (question or "").strip()
+    """判断用户是否明确允许读取上一轮保存的查询结果（含"生成word/excel"类延续请求）。"""
+    text = (question or "").strip().lower()
     if not text:
         return False
-    return any(hint in text for hint in _PREVIOUS_RESULT_HINTS)
+    return any(hint.lower() in text for hint in _PREVIOUS_RESULT_HINTS)
 
 
 @dataclass

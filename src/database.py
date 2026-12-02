@@ -826,6 +826,34 @@ class MultiDatabase:
         return None
 
     # ------------------------------------------------------------------
+    # 运行时按需挂载（免 .env 预配置）
+    # ------------------------------------------------------------------
+
+    def attach_sqlite(self, path: str, name: str | None = None) -> dict:
+        """用户现场给出 SQLite 路径时挂载它（幂等：重复挂载返回既有别名）。"""
+        import os as _os
+        p = str(path or "").strip().strip('"').strip("'")
+        if not p:
+            return {"success": False, "error": "请提供 SQLite 文件路径"}
+        if not _os.path.isfile(p):
+            return {"success": False, "error": f"文件不存在：{p}（请给 .sqlite/.db 文件的完整路径）"}
+        for db in self._db_list:
+            if db.engine_name == "sqlite" and \
+                    _os.path.normcase(str(db.path)) == _os.path.normcase(p):
+                return {"success": True, "already_attached": True, "name": db.db_name,
+                        "tables": db.get_table_names() if db.connected else []}
+        db = Database(engine="sqlite", path=p, name=name or None)
+        if not db.connected:
+            return {"success": False,
+                    "error": f"挂载失败：{db.connect_error or '无法打开该文件（可能不是 SQLite 数据库）'}"}
+        self._db_list.append(db)
+        self.databases[db.db_name] = db
+        self.connected = any(d.connected for d in self._db_list)
+        return {"success": True, "name": db.db_name,
+                "tables": db.get_table_names(),
+                "hint": "已挂载，可直接 list_tables/introspect_schema/execute_sql 查询这个库"}
+
+    # ------------------------------------------------------------------
     # Introspection
     # ------------------------------------------------------------------
 

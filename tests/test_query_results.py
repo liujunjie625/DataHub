@@ -11,6 +11,16 @@ from src.query_results import (
 )
 
 
+def test_export_followups_count_as_previous_results():
+    """"生成word/excel"类请求 = 延续上一轮结果（大小写混写也要认）。"""
+    assert allows_previous_results("生成word")
+    assert allows_previous_results("生成Word报告")
+    assert allows_previous_results("导出EXCEL")
+    assert allows_previous_results("把刚才的结果做成报告")
+    assert not allows_previous_results("查一下各区域销售额")
+    assert not allows_previous_results("")
+
+
 def test_preview_is_smaller_than_limit():
     rows = [[i, "x" * 200] for i in range(500)]
     preview = build_preview(rows, ["id", "name"], max_bytes=2048, max_rows=50)

@@ -5,7 +5,9 @@ import time
 import requests
 from openai import OpenAI, APITimeoutError, APIConnectionError
 from src.config import (
+    LLM_ENV_NAMES,
     LLM_PROVIDER,
+    get_llm_credentials,
     LLM_API_KEY,
     LLM_BASE_URL,
     LLM_MODEL,
@@ -35,16 +37,17 @@ PROVIDER_ALIASES = {
 def _cloud_config(provider):
     """返回服务商配置。
 
-    每次创建 LLMAPI 时重新读环境变量，因此不用重启程序，
-    改完 LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 就能换模型。
+    每次创建 LLMAPI 时重新取凭证（唯一读取点在 config.get_llm_credentials），
+    因此不用重启程序，改完环境变量就能换模型。
     """
     if provider != "custom":
         return None
+    creds = get_llm_credentials()
     return {
         "label": "自定义兼容接口",
-        "api_key": os.getenv("LLM_API_KEY", LLM_API_KEY),
-        "base_url": os.getenv("LLM_BASE_URL", LLM_BASE_URL),
-        "model": os.getenv("LLM_MODEL", LLM_MODEL),
+        "api_key": creds["api_key"],
+        "base_url": creds["base_url"],
+        "model": creds["model"],
     }
 
 
@@ -138,7 +141,7 @@ class LLMAPI:
         if self.provider != "custom" or not cloud:
             return []
         keys = ("api_key", "base_url", "model")
-        names = ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL")
+        names = LLM_ENV_NAMES
         return [name for key, name in zip(keys, names) if not cloud.get(key)]
 
     def _generate_openai(self, prompt):

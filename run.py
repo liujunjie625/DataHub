@@ -1,5 +1,5 @@
 # run.py - 项目根目录入口
-"""T2S (Test to SQL) — 自然语言转 SQL 智能查询助手
+"""数桥 DataBridge — 多平台数据助手（原 T2S NL2SQL 引擎升级为 数据库/Excel·CSV/HTTP 一体取数）
 
 直接运行本文件即可：
 

@@ -241,6 +241,48 @@ def get_database_configs():
 # Resolved list of database configs used by the rest of the application
 DATABASES = get_database_configs()
 
+
+# --- 多平台数据源（非数据库）：files 目录 / http 接口 -----------------
+# 通过 .env 的 SOURCES_JSON 登记，示例：
+#   SOURCES_JSON=[{"id":"monthly","type":"files","path":"D:/data/reports",
+#                  "description":"月报Excel目录","tags":["月报","考勤"]},
+#                 {"id":"open-meteo","type":"http","base_url":"https://api.open-meteo.com",
+#                  "description":"天气开放接口","tags":["天气"]}]
+def get_platform_sources():
+    """宽容解析 SOURCES_JSON；坏项跳过，不抛异常。"""
+    import json as _json
+    raw = os.getenv("SOURCES_JSON", "").strip()
+    if not raw:
+        return []
+    try:
+        items = _json.loads(raw)
+    except Exception:
+        return []
+    out, seen = [], set()
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict):
+            continue
+        sid = str(it.get("id") or "").strip()
+        typ = str(it.get("type") or "").strip().lower()
+        if not sid or sid in seen or typ not in ("files", "http"):
+            continue
+        if typ == "files" and not str(it.get("path") or "").strip():
+            continue
+        if typ == "http" and not str(it.get("base_url") or "").strip():
+            continue
+        seen.add(sid)
+        out.append({
+            "id": sid, "type": typ,
+            "path": str(it.get("path") or ""),
+            "base_url": str(it.get("base_url") or ""),
+            "description": str(it.get("description") or ""),
+            "tags": [str(t) for t in (it.get("tags") or [])],
+        })
+    return out
+
+
+PLATFORM_SOURCES = get_platform_sources()
+
 # 当前使用的模型服务商：custom(任意 OpenAI 兼容接口) / ollama(本地)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "custom")
 
@@ -249,10 +291,28 @@ LLM_PROVIDER = os.getenv("LLM_PROVIDER", "custom")
 # 任何兼容 OpenAI /chat/completions 协议的服务都能接：
 #   通义千问、Kimi、DeepSeek、OpenAI、vLLM、Ollama(OpenAI 端点)…
 # ============================================================
-# 密钥不再写死在代码里：请在 .env 或系统环境变量中设置 LLM_API_KEY
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
-LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.8-flash")
+# ── 模型凭证唯一读取点 ─────────────────────────────────────────────
+# 以后要改 API 密钥的环境变量名、优先级顺序、默认端点/模型，只改下面这一处函数；
+# 其他模块（llm_api / agent_pydantic）一律通过 get_llm_credentials() 取值。
+LLM_ENV_NAMES = ("MODEL_API_KEY", "LLM_BASE_URL", "LLM_MODEL")   # 面向用户的提示名
+_DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+_DEFAULT_MODEL = "qwen3.8-flash"
+
+
+def get_llm_credentials() -> dict:
+    """实时读取（调用时现查环境变量，系统变量 > .env > 默认值）。"""
+    return {
+        "api_key": os.getenv("MODEL_API_KEY", "") or os.getenv("LLM_API_KEY", ""),
+        "base_url": os.getenv("LLM_BASE_URL", "") or _DEFAULT_BASE_URL,
+        "model": os.getenv("LLM_MODEL", "") or _DEFAULT_MODEL,
+    }
+
+
+# 导入期快照（兼容旧引用方式 from src.config import LLM_*）
+_BOOT = get_llm_credentials()
+LLM_API_KEY = _BOOT["api_key"]
+LLM_BASE_URL = _BOOT["base_url"]
+LLM_MODEL = _BOOT["model"]
 
 # ============================================================
 # Agent / SQL 执行策略
@@ -304,5 +364,9 @@ SCHEMA_LINK_THRESHOLD = 0.01
 
 AGENT_MAX_ITERATIONS = int(os.getenv("AGENT_MAX_ITERATIONS", "20"))
 AGENT_TOOL_TIMEOUT = 30
+# 一轮查询总预算：agent 内部先到点（可留部分结果收尾），GUI 再晚一步回收线程
+AGENT_RUNTIME_TIMEOUT = int(os.getenv("AGENT_RUNTIME_TIMEOUT", "180"))
+# 单次网页请求超时（登录墙平台页面普遍又大又慢，10s 拿不到就放弃该 URL）
+WEB_HTTP_TIMEOUT = int(os.getenv("WEB_HTTP_TIMEOUT", "10"))
 
 LOG_LEVEL = "INFO"

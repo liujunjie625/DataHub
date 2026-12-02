@@ -172,3 +172,40 @@ def test_config_mixed_json_env(monkeypatch, tmp_path):
     cfgs = config.get_database_configs()
     assert cfgs[0]["engine"] == "mysql" and cfgs[0]["host"]
     assert cfgs[1]["engine"] == "sqlite" and cfgs[1]["name"] == "mix"
+
+
+# ------------------------------------------------------------------
+# 运行时按需挂载（attach_sqlite）
+# ------------------------------------------------------------------
+
+def test_attach_sqlite_runtime_and_query(tmp_path):
+    p = tmp_path / "adhoc.sqlite"
+    _make_sqlite(p)
+    mdb = MultiDatabase([])
+    assert mdb.connected is False
+
+    out = mdb.attach_sqlite(str(p))
+    assert out["success"] and set(out["tables"]) == {"student", "score"}
+    assert mdb.connected is True
+
+    # 挂载后可以直接按既有 API 查询（路由按表名）
+    r = mdb.execute_sql("SELECT name FROM student WHERE class='高三1班'")
+    assert r["success"] and len(r["rows"]) == 2
+
+
+def test_attach_sqlite_idempotent_and_bad_path(tmp_path):
+    p = tmp_path / "ad2.sqlite"
+    _make_sqlite(p, with_rows=False)
+    mdb = MultiDatabase([])
+    first = mdb.attach_sqlite(str(p))
+    again = mdb.attach_sqlite(str(p))
+    assert first["success"] and again.get("already_attached") is True
+    assert len(mdb.list_databases()) == 1
+
+    bad = mdb.attach_sqlite(str(tmp_path / "ghost.sqlite"))
+    assert bad["success"] is False and "不存在" in bad["error"]
+
+    notdb = tmp_path / "plain.txt"
+    notdb.write_text("hello")
+    r = MultiDatabase([]).attach_sqlite(str(notdb))
+    assert r["success"] is False and "error" in r

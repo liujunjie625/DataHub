@@ -1,4 +1,4 @@
-# T2S runtime requirements
+# 数桥 DataBridge runtime requirements
 # Python 3.10 - 3.13 recommended (3.12 tested)
 # Install: pip install -r requirements.txt
 
@@ -6,6 +6,10 @@
 SQLAlchemy>=2.0
 PyMySQL>=1.1
 sqlglot>=25
+
+# Document export（export_result：Word/Excel 成品）
+python-docx>=1.1
+openpyxl>=3.1
 
 # LLM and HTTP
 openai>=1.60

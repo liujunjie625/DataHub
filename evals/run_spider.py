@@ -4,8 +4,10 @@
 官方比较逻辑原样复用 evals/spider_official/exec_eval.py（test-suite 仓库 vendor）。
 
 用法示例（在项目根目录）：
-    python evals/run_spider.py                          # 默认 dev 前 20 题
-    python evals/run_spider.py --limit 200              # dev 前 200 题
+    python evals/run_spider.py                          # 默认 dev 随机抽 20 题
+    python evals/run_spider.py --limit 200              # 随机抽 200 题
+    python evals/run_spider.py --seed 42                # 固定种子，复现同一批抽题
+    python evals/run_spider.py --sequential --limit 20  # 老行为：按顺序取前 20 题
     python evals/run_spider.py --db concert_singer      # 只跑某个库
     python evals/run_spider.py --data-file all_dev.json --limit 500
 
@@ -18,6 +20,7 @@
 import argparse
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -74,7 +77,11 @@ def main() -> None:
     ap.add_argument("--data-file", default=None,
                     help="直接指定数据 json（如 all_dev.json），优先于 --split")
     ap.add_argument("--limit", type=int, default=20, help="本次跑多少题（0=全部）")
-    ap.add_argument("--offset", type=int, default=0, help="跳过前 N 题")
+    ap.add_argument("--offset", type=int, default=0, help="跳过前 N 题（随机模式下先跳过再打乱）")
+    ap.add_argument("--sequential", action="store_true",
+                    help="按原顺序取题；默认随机打乱后抽题，避免每次都测同一批")
+    ap.add_argument("--seed", type=int, default=None,
+                    help="随机抽题种子（默认每次运行不同；固定可复现同一批题）")
     ap.add_argument("--stride", type=int, default=0,
                     help="每 N 题取 1 题（跨库抽样，如 --stride 10）")
     ap.add_argument("--db", default=None, help="只评这些 db_id，逗号分隔")
@@ -84,7 +91,7 @@ def main() -> None:
                     help="保留 DISTINCT 语义（官方默认两边都去掉）")
     ap.add_argument("--out", default=None, help="输出目录（默认自动带时间戳）")
     ap.add_argument("--resume", action="store_true",
-                    help="续跑：向 --out 里已有的 details.jsonl 追加，编号接着 --offset 继续")
+                    help="续跑：向 --out 里已有的 details.jsonl 追加，并自动跳过已测过的题")
     args = ap.parse_args()
     _force_utf8_console()
 
@@ -141,6 +148,34 @@ def main() -> None:
     if args.stride and args.stride > 1:
         usable = usable[:: args.stride]
     usable = usable[args.offset:]
+    if not args.sequential:
+        # 默认随机抽题：每次从可用池里打乱再取 limit 道，
+        # 避免总是按文件顺序反复测开头同一批题。
+        if args.seed is None:
+            args.seed = random.randrange(2**32)
+        random.Random(args.seed).shuffle(usable)
+        print(f"[eval] 随机抽题模式 seed={args.seed}"
+              f"（加 --seed {args.seed} 可复现同一批题）")
+    if args.resume:
+        # 续跑：跳过 details.jsonl 里已测过的题（按 db_id + question 去重），
+        # 配合随机抽题即可逐批扩大覆盖而不重测。
+        done_file = out_dir / "details.jsonl"
+        if done_file.is_file():
+            done = set()
+            for line in done_file.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                    done.add((r.get("db_id"), r.get("question")))
+                except json.JSONDecodeError:
+                    continue
+            before = len(usable)
+            usable = [it for it in usable
+                      if (it["db_id"], it["question"]) not in done]
+            print(f"[eval] 续跑：已测 {len(done)} 题，"
+                  f"本次跳过 {before - len(usable)} 题")
     if args.limit:
         usable = usable[: args.limit]
     if missing_dbs:
@@ -193,7 +228,8 @@ def main() -> None:
                 err_txt = str(res.get("error") or "").lower()
                 if res.get("success") or not any(
                     k in err_txt for k in ("timeout", "timed out",
-                                           "request_limit", "usage limit")
+                                           "request_limit", "usage limit",
+                                           "connection", "429", "rate")
                 ):
                     break
                 print("    ~ 基础设施失败，自动重试一次", flush=True)
