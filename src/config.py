@@ -357,6 +357,14 @@ MAX_TOKENS = 4096
 
 EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
 FEWSHOT_DATA_PATH = os.path.join(os.path.dirname(__file__), "fewshot_examples.json")
+# 长期记忆：自动沉淀的案例单独存文件（不入库 Git，也不碰上面的种子文件）
+FEWSHOT_AUTO_PATH = os.getenv(
+    "FEWSHOT_AUTO_PATH", os.path.join(os.path.dirname(__file__), "fewshot_auto.json")
+)
+FEWSHOT_MAX_AUTO = int(os.getenv("FEWSHOT_MAX_AUTO", "500"))
+FEWSHOT_TOP_K = int(os.getenv("FEWSHOT_TOP_K", "3"))
+# 相似度低于该值的案例不注入，防止不相干案例误导 SQL
+FEWSHOT_MIN_SIM = float(os.getenv("FEWSHOT_MIN_SIM", "0.35"))
 
 TOP_K_TABLES = 5
 TOP_K_COLUMNS = 10

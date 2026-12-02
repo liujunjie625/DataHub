@@ -8,7 +8,12 @@ import logging
 import time
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
-from src.config import EMBEDDING_MODEL, FEWSHOT_DATA_PATH
+from src.config import (
+    EMBEDDING_MODEL,
+    FEWSHOT_AUTO_PATH,
+    FEWSHOT_DATA_PATH,
+    FEWSHOT_MAX_AUTO,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -140,30 +145,65 @@ class DynamicFewShot:
             logger.warning("Embedding model unavailable: %s", e)
 
     def _load_examples(self):
+        """种子案例（Git 里的静态文件，只读） + 长期记忆案例（自动沉淀）。"""
+        examples = []
         try:
             with open(FEWSHOT_DATA_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
+                seed = json.load(f)
+            if isinstance(seed, list):
+                examples.extend(seed)
         except FileNotFoundError:
             logger.warning("Few-shot file not found: %s, using empty.", FEWSHOT_DATA_PATH)
-            return []
         except json.JSONDecodeError:
             logger.error("Invalid JSON in few-shot file.")
-            return []
+        try:
+            with open(FEWSHOT_AUTO_PATH, "r", encoding="utf-8") as f:
+                auto = json.load(f)
+            if isinstance(auto, list):
+                for ex in auto:
+                    if isinstance(ex, dict) and ex.get("question") and ex.get("sql"):
+                        ex = {**ex, "source": "auto"}
+                        examples.append(ex)
+        except FileNotFoundError:
+            pass
+        except json.JSONDecodeError:
+            logger.error("Invalid JSON in few-shot auto file: %s", FEWSHOT_AUTO_PATH)
+        return examples
 
-    def retrieve(self, question, top_k=3):
+    def _persist_auto(self):
+        """只写自动沉淀的文件；种子文件永远不被运行时改动。"""
+        auto = [ex for ex in self.examples if ex.get("source") == "auto"]
+        try:
+            with open(FEWSHOT_AUTO_PATH, "w", encoding="utf-8") as f:
+                json.dump(auto, f, ensure_ascii=False, indent=2)
+        except OSError as e:
+            logger.warning("Failed to write few-shot auto file: %s", e)
+
+    def retrieve(self, question, top_k=3, min_sim=0.0):
+        """返回相似度 >= min_sim 的最多 top_k 条案例（按相似度降序）。"""
         if not self.examples or self.embedder is None:
             return []
         try:
             q_emb = self.embedder.encode([question], convert_to_tensor=False)
             similarities = cosine_similarity(q_emb, self.question_embeddings)[0]
             top_indices = np.argsort(similarities)[-top_k:][::-1]
-            return [self.examples[i] for i in top_indices]
+            return [self.examples[i] for i in top_indices
+                    if float(similarities[i]) >= min_sim]
         except Exception as e:
             logger.warning("Few-shot retrieval failed: %s", e)
             return []
 
-    def add_example(self, question, sql, schema=""):
-        new_ex = {"question": question, "sql": sql, "schema": schema}
+    def add_example(self, question, sql, schema="", source="auto"):
+        """沉淀一条问答到长期记忆。返回 False 表示重复/空内容（未写入）。"""
+        question = (question or "").strip()
+        sql = (sql or "").strip()
+        if not question or not sql:
+            return False
+        for ex in self.examples:
+            if ex.get("question") == question and ex.get("sql") == sql:
+                return False
+        new_ex = {"question": question, "sql": sql,
+                  "schema": schema, "source": source}
         self.examples.append(new_ex)
         if self.embedder is not None:
             try:
@@ -176,8 +216,22 @@ class DynamicFewShot:
                     )
             except Exception as e:
                 logger.warning("Failed to encode new example: %s", e)
-        with open(FEWSHOT_DATA_PATH, "w", encoding="utf-8") as f:
-            json.dump(self.examples, f, ensure_ascii=False, indent=2)
+        # FIFO：自动案例超过上限就挤掉最老的，防止无限膨胀；种子案例永不动
+        auto_idx = [i for i, ex in enumerate(self.examples)
+                    if ex.get("source") == "auto"]
+        if len(auto_idx) > FEWSHOT_MAX_AUTO:
+            drop = sorted(auto_idx[: len(auto_idx) - FEWSHOT_MAX_AUTO])
+            old_len = len(self.examples)
+            drop_set = set(drop)
+            self.examples = [ex for i, ex in enumerate(self.examples)
+                             if i not in drop_set]
+            if (self.question_embeddings.size
+                    and self.question_embeddings.shape[0] == old_len):
+                self.question_embeddings = np.delete(
+                    self.question_embeddings, drop, axis=0
+                )
+        self._persist_auto()
+        return True
 
     @property
     def is_ready(self) -> bool:

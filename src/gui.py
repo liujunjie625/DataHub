@@ -14,7 +14,6 @@ from src.dynamic_fewshot import DynamicFewShot
 from src.schema_linker import SchemaLinker
 from src.clarifier import Clarifier
 from src.agent_factory import create_agent
-from src.query_results import get_result_store
 from src.threads import get_thread_store
 from src.config import AGENT_RUNTIME_TIMEOUT, LLM_PROVIDER
 
@@ -1013,7 +1012,6 @@ class Text2SQLGUI:
         ttk.Button(ctrl, text="➕ 新对话", command=self._clear_chat).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="🧹 清屏", command=self._clear_display_only).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="会话", command=self._show_threads_dialog).pack(side=tk.LEFT, padx=3)
-        ttk.Button(ctrl, text="结果管理", command=self._show_results_dialog).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="重连数据库", command=self._reset_db).pack(side=tk.LEFT, padx=3)
         ttk.Button(ctrl, text="导出CSV", command=self._export_csv).pack(side=tk.LEFT, padx=3)
 
@@ -1177,8 +1175,6 @@ class Text2SQLGUI:
         except Exception as e:
             self._embedding_status = "degraded"
             self.fewshot.embedder_error = str(e)
-        # After loading, refresh dynamic examples from the main thread
-        self.root.after(0, self._refresh_dynamic_examples)
 
     def _poll_embedding(self):
         """Periodically check if embedding model has loaded, then init linker."""
@@ -1878,7 +1874,7 @@ class Text2SQLGUI:
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Select all / deselect all buttons
+        # Select all / select none buttons
         sel_frame = ttk.Frame(db_list_container)
         sel_frame.pack(fill=tk.X, pady=(2, 0))
 
@@ -1891,7 +1887,7 @@ class Text2SQLGUI:
                 var.set(False)
 
         ttk.Button(sel_frame, text="全选", command=_select_all).pack(side=tk.LEFT, padx=2)
-        ttk.Button(sel_frame, text="取消全选", command=_deselect_all).pack(side=tk.LEFT, padx=2)
+        ttk.Button(sel_frame, text="全不选", command=_deselect_all).pack(side=tk.LEFT, padx=2)
 
         hint = tk.Label(sel_frame, text="（至少选择一个数据库）",
                         font=('Microsoft YaHei', 8), fg='#9AA5B1')

@@ -42,7 +42,6 @@ def app():
     application._connect_databases = lambda: None
     application._show_connection_dialog = lambda callback: None
     application._update_status = lambda: None
-    application._refresh_dynamic_examples = lambda: None
     application._reload_linker = lambda: None
 
     yield application

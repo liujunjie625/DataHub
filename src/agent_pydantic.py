@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -59,6 +61,12 @@ SYSTEM_PROMPT = """你是数桥 DataBridge，一个多平台数据分析助手�
   或其他"可能有用的"辅助列；问题没要求排序就不要加 ORDER BY。
   **最高级问题除外**：问"最X的那个/那些"，必须用 ORDER BY + LIMIT 取
   Top-N（单个"最"就是 LIMIT 1）。
+  **交卷前自检**：最终 SQL 的 SELECT 列数必须严格等于问题点名的字段
+  数——多带一列"顺手"的 COUNT、ID 或排序依据都算答错。
+- **集合运算语义映射**："既…又…/两个条件都满足的同一类东西"→
+  INTERSECT；"…但没有…/除去…剩下的…"→ EXCEPT；"…和…合在
+  一起/两类都要列出来"→ UNION。SQLite 与 MySQL 都支持这三个运算符，
+  不要退化成单表 AND/OR 硬凑。
 - 问题问"多少/几个/总数/平均/最大/最小"时，返回单个聚合值（一列一行），
   不要列明细；若问题一次要多个统计值（如"平均、最小和最大各是多少"），
   就在同一行 SELECT 里并列对应的多个聚合列。
@@ -70,8 +78,18 @@ SYSTEM_PROMPT = """你是数桥 DataBridge，一个多平台数据分析助手�
 - 默认只允许 SELECT；INSERT/UPDATE/DELETE 会被安全守卫拦截。
 - **答完即止**：一旦拿到能回答问题的查询结果，就停止执行、组织最终
   回答；不要再跑额外的"验证/对比/探索"SQL——本轮**最后一条**
-  `execute_sql` 必须是答题查询本身。只有结果为空或明显错误时才允许
-  改写重查，且重查后同样立即作答。
+  `execute_sql` 必须是答题查询本身。只有查询本身写错（表名、列名、
+  条件与题意不符）或执行报错时才允许改写重查，且重查后同样立即作答。
+- **空集也是答案**：查询执行成功但返回 0 行时，先核对表名、列名、
+  筛选值是否忠实于题意；忠实就如实回答"没有匹配的数据"。**禁止**
+  改用 TRIM/LIKE/大小写变换/类型转换等手段去"挽救"空结果——数据里
+  存了什么，答案就是什么。
+- **裸等值比较**：字面值条件一律写成 `col = 'value'` 直接比较，
+  禁止自作主张套 TRIM(...)、CAST(...)、`AND col IS NOT NULL` 这类
+  防御性包装；只有问题明确要求"排除空值"，或执行报错指明类型问题
+  时才允许。**也禁止反向加戏**：不得为了"能查到数据"给字面值补
+  空格、改大小写或换成库里存的变体——问题写什么值就查什么值，
+  查不到就是没有。
 - 数值/文本列一律按**列在库里的原始类型**比较和排序；库里把数字存成
   文本时就直接按文本处理，除非执行报错，禁止 CAST/类型转换。
 - 做统计前先确认问题要的量在表里有没有**现成列**（如某事件次数、某个
@@ -84,7 +102,8 @@ SYSTEM_PROMPT = """你是数桥 DataBridge，一个多平台数据分析助手�
 - 每个新问题都必须重新调用 `execute_sql` 查询，不能直接复用上一轮的
   `result_id`。只有用户明确说“继续看上一轮结果 / 继续分页 /
   基于上次结果”时，才允许用 `read_result_page` 读取旧结果。
-- 最终回答用中文，先说结论，再给关键数字，不要复述工具调用过程。
+- 最终回答用中文，先说结论，再给关键数字（查到就说"共 N 条 / 是 X"并给
+  明细）；不要复述工具调用过程。查到 0 行时的回答格式见下方专项规则。
 - 最终输出是结构化结果：`answer` 填给用户的中文答复；`final_sql` 逐字
   填你本轮**用来回答问题的那一条 SQL**（不是探索或验证用的查询）。
 
@@ -127,6 +146,59 @@ class FinalAnswer(BaseModel):
     final_sql: str | None = None
 
 
+# ------------------------------------------------------------
+# 长期记忆（few-shot 案例库）：自动注入 + 自动学习
+# ------------------------------------------------------------
+def _fewshot_enabled() -> bool:
+    return (os.getenv("FEWSHOT_AUTO_INJECT", "1") or "").strip().lower() \
+        not in ("0", "false", "no", "off")
+
+
+def _auto_learn_enabled() -> bool:
+    return (os.getenv("FEWSHOT_AUTO_LEARN", "1") or "").strip().lower() \
+        not in ("0", "false", "no", "off")
+
+
+def _fmt_examples(examples: list) -> str:
+    """把检索到的案例拼成注入 system prompt 的参考区。
+
+    只给"问题→SQL"配对；schema 字段可能是一大段建表文本，塞进 prompt
+    既费 token 又干扰，案例里的表名/列名本来就禁止照抄（规则已写明）。
+    """
+    lines = []
+    n = 0
+    for ex in examples:
+        q = (ex.get("question") or "").strip()
+        sql = " ".join((ex.get("sql") or "").strip().split())
+        if not q or not sql:
+            continue
+        n += 1
+        src = ex.get("schema") or ""
+        tag = f"（库：{src}）" if 0 < len(src) <= 60 else ""
+        lines.append(f"{n}. Q: {q}{tag}\n   SQL: {sql}")
+    if not lines:
+        return ""
+    header = (
+        "\n\n## 参考案例（长期记忆）\n"
+        "以下是历史成功问答中最相似的案例，只参考其 SQL 写法思路；"
+        "表名、列名、筛选值和 SQL 方言一律以当前数据库的实际结构为准，"
+        "禁止照抄案例里的名字或字面值：\n"
+    )
+    return header + "\n".join(lines)
+
+
+def _learn_sql(fewshot, question: str, sql: str, database_name: str | None) -> bool:
+    """把成功的 问题→SQL 沉淀进长期记忆（写 fewshot_auto.json，不碰种子）。"""
+    if fewshot is None or not sql:
+        return False
+    try:
+        return bool(fewshot.add_example(
+            question, sql, schema=database_name or "", source="auto"))
+    except Exception as exc:  # noqa: BLE001 - 记忆沉淀失败不影响答题
+        logger.warning("长期记忆沉淀失败：%s", exc)
+        return False
+
+
 @dataclass
 class AgentContext:
     """一次运行内的共享状态（工具通过闭包访问它）。"""
@@ -139,6 +211,8 @@ class AgentContext:
     chart_images: list[str] = field(default_factory=list)
     # 本轮 execute_sql 生成的结果；read_result_page 默认只能读这些。
     current_result_ids: set[str] = field(default_factory=set)
+    # 本轮每次 execute_sql 的 归一化SQL → result_id（空集结果也落盘了）。
+    sql_results: dict = field(default_factory=dict)
     allow_previous_results: bool = False
 
     def think(self, icon: str, title: str, detail: str = "", status: str = "info") -> None:
@@ -182,6 +256,9 @@ class AgentContext:
             if isinstance(result, dict) and result.get("result_id"):
                 self.last_result_id = result["result_id"]
                 self.current_result_ids.add(result["result_id"])
+                key = _norm_sql(args.get("sql"))
+                if key:
+                    self.sql_results[key] = result["result_id"]
         if name == "generate_chart" and isinstance(result, dict):
             if result.get("success") and result.get("image_path"):
                 self.chart_images.append(result["image_path"])
@@ -190,6 +267,29 @@ class AgentContext:
 
         self.think("📤", f"工具返回：{name}", _brief_result(result))
         return _jsonable(result)
+
+    def result_id_for(self, sql: str | None) -> str | None:
+        """按“答题 SQL（final_sql）”找回本轮对应的 result_id。
+
+        模型常在拿到空集后再跑核验/探索查询，若界面只看“最后执行的结果”，
+        会把那些查询的行数误当成答案展示（空集答案却显示相关数据）。
+        这里优先用映射表直接命中；没命中就在本轮落盘结果里按归一化 SQL
+        兜底比对（执行时可能被 sql_guard 补过 LIMIT）。都找不到返回 None。
+        """
+        target = _norm_sql(sql)
+        if not target:
+            return None
+        rid = self.sql_results.get(target)
+        if rid:
+            return rid
+        for rid in self.current_result_ids:
+            try:
+                data = get_result_store().load(rid)
+            except Exception:  # noqa: BLE001 - 结果文件过期/损坏时跳过
+                continue
+            if _norm_sql(data.get("sql") or "") == target:
+                return rid
+        return None
 
 
 def _brief(args: dict) -> str:
@@ -497,6 +597,23 @@ class PydanticAgent:
             f"意图：{intent}；本次加载 {len(tools)} 个工具",
         )
 
+        # 长期记忆：先语义检索相似历史案例，注入 system prompt（不依赖
+        # 模型主动调工具，保证一定用上）
+        memory_block = ""
+        if _fewshot_enabled() and self.fewshot is not None:
+            try:
+                examples = self.fewshot.retrieve(
+                    question,
+                    top_k=int(os.getenv("FEWSHOT_TOP_K", str(FEWSHOT_TOP_K))),
+                    min_sim=float(os.getenv("FEWSHOT_MIN_SIM", str(FEWSHOT_MIN_SIM))),
+                )
+                memory_block = _fmt_examples(examples)
+            except Exception as exc:  # noqa: BLE001 - 记忆失败不能拖垮查询
+                logger.warning("长期记忆检索失败：%s", exc)
+        if memory_block:
+            runtime.think("🧠", "长期记忆命中",
+                          "已把 %d 个相似历史案例作为参考" % memory_block.count("\n   SQL: "))
+
         try:
             model = self._build_model()
         except Exception as exc:  # noqa: BLE001
@@ -510,7 +627,10 @@ class PydanticAgent:
 
         agent = Agent(
             model,
-            system_prompt=SYSTEM_PROMPT,
+            system_prompt=(SYSTEM_PROMPT
+                           + (_SUPPLEMENT_RULE if _supplement_enabled()
+                              else _EMPTY_ONLY_RULE)
+                           + memory_block),
             tools=tools,
             retries=1,
             tool_timeout=AGENT_TOOL_TIMEOUT,
@@ -552,23 +672,31 @@ class PydanticAgent:
             }
 
         output = result.output
+        declared_sql: str | None = None
         if isinstance(output, FinalAnswer):
             answer = output.answer
             # 模型声明的"答题 SQL"优先于最后执行的 SQL（消灭验证查询顶掉答案的问题）
             if output.final_sql and output.final_sql.strip():
-                runtime.last_sql = output.final_sql.strip()
+                declared_sql = output.final_sql.strip()
+                runtime.last_sql = declared_sql
         else:
             answer = output if isinstance(output, str) else str(output)
         messages = list(result.all_messages())
         self._message_history = messages
         self._persist(messages, answer, question)
 
-        # 完整结果从落盘文件里取回，供界面展示
+        # 完整结果从落盘文件里取回，供界面展示。
+        # 优先取"答题 SQL"对应的结果：模型常在拿到空集后再跑核验/探索
+        # 查询，"最后执行的结果"会变成那些查询的行数，导致空集答案却在
+        # 表格里展示不相干的数据。匹配不到时退回最后执行的结果。
+        display_id = runtime.result_id_for(declared_sql)
+        if display_id is None:
+            display_id = runtime.last_result_id
         rows = None
         columns = None
-        if runtime.last_result_id:
+        if display_id:
             try:
-                data = get_result_store().load(runtime.last_result_id)
+                data = get_result_store().load(display_id)
                 rows = data.get("rows")
                 columns = data.get("columns")
             except Exception as exc:  # noqa: BLE001
@@ -579,6 +707,14 @@ class PydanticAgent:
         )
         if len(self.conversation_history) > self.max_history_turns * 2:
             self.conversation_history = self.conversation_history[-self.max_history_turns:]
+
+        # 长期记忆：本次产出了 SQL 就算成功，自动沉淀（去重由案例库负责；
+        # 评测时用 FEWSHOT_AUTO_LEARN=0 关闭，避免跨题污染）
+        if _auto_learn_enabled() and runtime.last_sql:
+            if _learn_sql(self.fewshot, question, runtime.last_sql,
+                          self.database_name):
+                runtime.think("💾", "长期记忆", "已把本次问答存入案例库",
+                              status="done")
 
         runtime.think("✨", "查询处理完成", "已生成最终结果", status="done")
         save_trace(

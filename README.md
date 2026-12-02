@@ -50,5 +50,12 @@ LLM_MODEL=deepseek-chat
 - **结构化知识库**：
   - `python -m src.knowledge_cli add "营收口径" "只统计已发货订单" --db sales --sql "SELECT SUM(amount) FROM orders WHERE status='shipped'"`
   - `python -m src.knowledge_cli search "营收" --db sales`
+- **长期记忆（few-shot 案例库）**：每题开始前用 embedding 检索最相似的 top-K 历史成功
+  问答注入 system prompt（"参考案例"区，仅作写法参考、禁止照抄表/列/值）；答完自动把
+  `问题→SQL` 沉淀到 `src/fewshot_auto.json`（自动学习），**Git 里的种子文件
+  `src/fewshot_examples.json` 运行时只读、永不被改**。自动案例去重 + FIFO 上限。
+  环境变量：`FEWSHOT_AUTO_INJECT`（注入开关，默认开）、`FEWSHOT_AUTO_LEARN`
+  （沉淀开关，默认开；评测脚本自动置 0 防跨题污染）、`FEWSHOT_TOP_K`（默认 3）、
+  `FEWSHOT_MIN_SIM`（相似度阈值，默认 0.35）、`FEWSHOT_MAX_AUTO`（自动案例上限，默认 500）。
 - **工具按意图装配**：每次只发 4~6 个工具（见 `src/tools.py` 的 `TOOLSETS`）。
 - **测试**：`python -m pytest`（覆盖 SQL 守卫、结果治理、会话、知识库、工具集）。

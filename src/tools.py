@@ -1559,7 +1559,7 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
             if matches:
                 all_matches[kw] = matches
         if not all_matches:
-            return {"matches": {}, "hint": "No exact matches found. Use LIKE '%keyword%' in SQL or broaden search."}
+            return {"matches": {}, "hint": "No exact matches found. The value may genuinely not exist: keep querying it as col = 'value' — an empty result IS the answer. Do NOT switch to LIKE or TRIM to rescue it."}
         # Build a concise mapping: keyword -> {table.column: [values]}
         mapping = {}
         for kw, matches in all_matches.items():
@@ -1820,6 +1820,12 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
 
         rows = result.get("rows") or []
         columns = result.get("columns") or []
+        # 完整结果落盘，模型只看小预览（学 SQLsaber 的结果治理）。
+        # 空集同样落盘：给 result_id，让界面/回放能追溯到"答题 SQL 的
+        # 空结果"，而不是把后续核验查询的行数误当成答案展示。
+        descriptor = get_result_store().save(
+            rows, columns, result.get("applied_sql", sql)
+        )
         if not rows:
             return {
                 "success": True,
@@ -1827,13 +1833,10 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
                 "columns": columns,
                 "preview": [],
                 "message": result.get("message", "查询成功，但没有返回数据。"),
+                "result_id": descriptor.result_id,
                 "auto_limit_applied": result.get("auto_limit_applied", False),
             }
 
-        # 完整结果落盘，模型只看小预览（学 SQLsaber 的结果治理）
-        descriptor = get_result_store().save(
-            rows, columns, result.get("applied_sql", sql)
-        )
         preview = build_preview(rows, columns)
 
         return {
@@ -1871,8 +1874,8 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         return quality
 
     def _add_example_to_memory(question: str, sql: str) -> dict:
-        fewshot.add_example(question, sql)
-        return {"added": True, "total_examples": len(fewshot.examples)}
+        added = fewshot.add_example(question, sql)
+        return {"added": added, "total_examples": len(fewshot.examples)}
 
     # --- Knowledge Base ---
     {
