@@ -1,6 +1,6 @@
 # T2S
 Test To SQL
-# <ins>青岛大学最牛逼的团队准备进行一项名为开发Test To SQL方向agent之后又进化成获取所有数据的DataHub的雷霆运动</ins> 
+# <ins>我们的团队准备进行一项名为开发Test To SQL方向agent之后又进化成获取所有数据的DataHub的雷霆运动</ins> 
 
 ## 快速开始（换电脑也能跑）
 
