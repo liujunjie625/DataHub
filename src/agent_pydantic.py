@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+import sqlglot
 from pydantic import BaseModel
 from pydantic_ai import Agent, UsageLimits
 from pydantic_ai.messages import ModelMessagesTypeAdapter
@@ -32,6 +33,8 @@ from src.config import (
     LLM_API_KEY,
     LLM_BASE_URL,
     LLM_MODEL,
+    FEWSHOT_TOP_K,
+    FEWSHOT_MIN_SIM,
     get_llm_credentials,
 )
 from src.query_results import allows_previous_results, get_result_store
@@ -138,6 +141,30 @@ SYSTEM_PROMPT = """你是数桥 DataBridge，一个多平台数据分析助手�
   **不要重新查询数据**；成功后把返回的文件完整路径原样告诉用户。
 """
 
+# 空集处理的两套追加规则：业务默认允许"严格查询空集后跑放宽补充"（仅供
+# 参考、不许顶替交卷 SQL）；评测把 ALLOW_EMPTY_SUPPLEMENT=0 关掉补充，
+# 只认空集为最终答案。见 evals/run_spider.py 与 tests/test_supplement_gate.py。
+_SUPPLEMENT_RULE = """
+
+## 空集后的补充查询（业务模式）
+"空集也是答案"仍是前提：先忠实题意写出严格查询并交卷。
+- 只有在严格查询拿到空集之后才可跑放宽条件的补充查询（LIKE 模糊、TRIM、
+  大小写变体、去掉可疑筛选条件等），用来判断数据里是否存在近似记录。
+- 补充查询的结果**仅供参考**：只能写进 `answer` 向用户说明"严格按题意
+  没有匹配数据，但近似条件下有……"；`final_sql` 必须仍是那条严格查询，
+  **禁止用补充查询顶替交卷 SQL**。
+- "多少/有没有"这类计数、存在性问题**不跑补充查询**：严格查询返回 0 或
+  不存在，答案就是 0 / 没有。
+"""
+
+_EMPTY_ONLY_RULE = """
+
+## 空集处理（严格模式）
+查询执行成功但返回 0 行时，空集就是最终答案：如实回答"没有匹配的数据"。
+**禁止**再跑任何放宽条件的补充查询（LIKE、TRIM、大小写变体、删减筛选等）
+去"挽救"空结果；`final_sql` 保持那条忠实于题意的严格查询不变。
+"""
+
 
 class FinalAnswer(BaseModel):
     """结构化最终输出：给用户的回答 + 回答问题所依据的那条 SQL。"""
@@ -156,6 +183,13 @@ def _fewshot_enabled() -> bool:
 
 def _auto_learn_enabled() -> bool:
     return (os.getenv("FEWSHOT_AUTO_LEARN", "1") or "").strip().lower() \
+        not in ("0", "false", "no", "off")
+
+
+def _supplement_enabled() -> bool:
+    """业务场景默认开"空集后放宽条件补充查询"；评测置
+    ALLOW_EMPTY_SUPPLEMENT=0 关闭。"""
+    return (os.getenv("ALLOW_EMPTY_SUPPLEMENT", "1") or "").strip().lower() \
         not in ("0", "false", "no", "off")
 
 
@@ -290,6 +324,34 @@ class AgentContext:
             if _norm_sql(data.get("sql") or "") == target:
                 return rid
         return None
+
+
+_LIMIT_TAIL_RE = re.compile(r"\s+limit\s+\d+\s*(?:offset\s+\d+)?\s*$")
+
+
+def _norm_sql(sql: str | None) -> str:
+    """"同一条查询"的归一化键,供 final_sql 反查 result_id。
+
+    落盘的 applied_sql 是 sql_guard 自动补 LIMIT 后经 sqlglot 重写的文本,
+    与模型原句在大小写、空白、引号风格及补的 LIMIT 上都有出入。优先走
+    sqlglot 等价归一(剥掉顶层 LIMIT 后统一重生成、转小写);解析不了就
+    退回"去注释/压空白/转小写 + 正则去尾部 LIMIT"的字符串粗归一。
+    """
+    text = (sql or "").strip()
+    if not text:
+        return ""
+    try:
+        parsed = sqlglot.parse_one(text, error_level=sqlglot.ErrorLevel.IGNORE)
+        if parsed is not None:
+            parsed = parsed.copy()
+            parsed.args.pop("limit", None)
+            out = " ".join(parsed.sql(comments=False, normalize=True).split())
+            return out.lower().rstrip(";").strip()
+    except Exception:  # noqa: BLE001 - 非标准 SQL 走字符串兜底
+        pass
+    s = re.sub(r"--[^\n]*|/\*.*?\*/", " ", text, flags=re.S)
+    s = " ".join(s.split()).lower().rstrip(";")
+    return _LIMIT_TAIL_RE.sub("", s)
 
 
 def _brief(args: dict) -> str:

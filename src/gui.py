@@ -920,7 +920,7 @@ def normalize_clarifications(items):
 class Text2SQLGUI:
     def __init__(self, root):
         self.root = root
-        root.title("数桥 DataBridge —— 多平台数据助手")
+        root.title("DataHub —— 多平台数据助手")
         root.geometry("1050x780")
         root.minsize(900, 650)
         root.configure(bg='#F4F7FA')
@@ -989,7 +989,7 @@ class Text2SQLGUI:
         top = ttk.Frame(self.root, padding=(8, 6))
         top.pack(fill=tk.X)
 
-        title = tk.Label(top, text="❄ 数桥 DataBridge",
+        title = tk.Label(top, text="❄ DataHub",
                          font=('Microsoft YaHei', 15, 'bold'),
                          fg='#37474F', bg='#F4F7FA')
         title.pack(side=tk.LEFT)
@@ -1200,7 +1200,7 @@ class Text2SQLGUI:
         self._welcome_frame = welcome
 
         msg = tk.Label(welcome,
-                       text="👋 你好，我是数桥。直接说需求就行——"
+                       text="👋  你好，我是 DataHub。直接说需求就行——"
                             "查文件/SQLite 发路径，查网站给网址或关键词，免配置。",
                        font=('Microsoft YaHei', 11),
                        fg='#5A6B7A', bg='#F4F7FA', justify='left')

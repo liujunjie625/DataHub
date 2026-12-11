@@ -2366,13 +2366,14 @@ def create_tool_map(db, linker, fewshot, clarifier, llm=None):
         u, err = _validate_public_url(url)
         if err:
             return {"error": err}
-        spw = _playwright()
-        if spw is None:
-            return {"error": _PW_INSTALL_HINT}
+        # 忙碌门控在前：心跳新鲜即窗口占着，先让人关窗，再谈依赖是否装齐
         host = _host_of(u)
         if _is_login_open(host):
             return {"error": "该站登录窗口还开着（线程心跳确认中）：请在窗口里完成登录并关闭它；"
                              "关掉后最多 20 秒自动恢复。若你确认已关，直接再试一次本工具即可"}
+        spw = _playwright()
+        if spw is None:
+            return {"error": _PW_INSTALL_HINT}
         if not _render_claim():
             return {"error": "浏览器正忙（另一次取数进行中），等 10 秒再试"}
 
